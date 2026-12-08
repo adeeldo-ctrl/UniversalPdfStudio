@@ -10,6 +10,7 @@ public sealed class AppSettings
     public bool IsDarkTheme { get; set; } = false;
     public List<string> RecentFiles { get; set; } = [];
     public List<string> PinnedFiles { get; set; } = [];
+    public Dictionary<string, DateTimeOffset> LastOpenedUtc { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 }
 
 public static class AppSettingsService
