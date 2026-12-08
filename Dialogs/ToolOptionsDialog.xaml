@@ -44,6 +44,13 @@
                 <RadioButton x:Name="ExportRangeRadio" Content="Custom Range:" GroupName="ExportPages" Width="115"/>
                 <TextBox x:Name="ExportRangeBox" Text="1" ToolTip="Example: 1, 3-5"/>
             </DockPanel>
+            <StackPanel x:Name="ExcelModePanel" Visibility="Collapsed" Margin="0,0,0,10">
+                <TextBlock Text="Export Mode:" Margin="0,0,0,4"/>
+                <RadioButton x:Name="ExcelEditableRadio" Content="Editable cells — best-effort table extraction"
+                             IsChecked="True" Checked="ExcelMode_Checked" Margin="0,2"/>
+                <RadioButton x:Name="ExcelVisualRadio" Content="Visual page images — preserve original appearance"
+                             Checked="ExcelMode_Checked" Margin="0,2"/>
+            </StackPanel>
             <StackPanel x:Name="ExcelLayoutPanel" Visibility="Collapsed" Margin="0,0,0,10">
                 <TextBlock Text="Worksheet Layout:" Margin="0,0,0,4"/>
                 <RadioButton x:Name="ExcelSingleSheetRadio" Content="All Pages in One Worksheet" GroupName="ExcelLayout" IsChecked="True" Margin="0,2"/>
