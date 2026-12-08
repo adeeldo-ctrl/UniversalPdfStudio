@@ -428,16 +428,27 @@ public static class OfficeConversionService
         workbookPart.Workbook.Save();
     }
 
+    public static Task<byte[]> ExcelToPdfAsync(string xlsxPath)
+    {
+        // Native Excel automation runs away from the WPF dispatcher on its own
+        // STA thread. The Open XML/PdfSharp fallback remains on the caller's
+        // dispatcher because its Windows font backend can touch WPF-owned fonts.
+        if (ExcelNativePdfExport.IsAvailable)
+            return Task.Run(() => ExcelNativePdfExport.TryExportWithInstalledExcel(xlsxPath)
+                ?? throw new InvalidOperationException("Microsoft Excel was detected but its native PDF export could not be started."));
+
+        return Task.FromResult(ExcelToPdfFallback(xlsxPath));
+    }
+
     public static byte[] ExcelToPdf(string xlsxPath)
     {
-        // Prefer Excel's native PDF renderer when Microsoft Excel is installed.
-        // This preserves workbook print layout, cell formatting, merged cells,
-        // row heights, column widths, formulas, and visible worksheets far more
-        // faithfully than reconstructing a table from Open XML cell values.
+        // Synchronous compatibility entry point. Call ExcelToPdfAsync from UI code.
         var nativePdf = ExcelNativePdfExport.TryExportWithInstalledExcel(xlsxPath);
-        if (nativePdf is not null)
-            return nativePdf;
+        return nativePdf ?? ExcelToPdfFallback(xlsxPath);
+    }
 
+    private static byte[] ExcelToPdfFallback(string xlsxPath)
+    {
         PdfFontHelper.EnsureInitialized();
         using var spreadsheet = SpreadsheetDocument.Open(xlsxPath, false);
         var wbPart = spreadsheet.WorkbookPart ?? throw new InvalidOperationException("Invalid Excel workbook.");
