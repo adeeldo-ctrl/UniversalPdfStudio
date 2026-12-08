@@ -39,7 +39,8 @@ public static class PdfFormService
                 case PdfTextField text:
                     result.Add(new PdfFormFieldViewModel(
                         name, displayName, "Text", value: text.Text,
-                        isTextField: true, isEnabled: enabled));
+                        isTextField: true, isEnabled: enabled,
+                        isMultiline: text.MultiLine, maxLength: text.MaxLength));
                     break;
 
                 case PdfCheckBoxField checkBox:
