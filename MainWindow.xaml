@@ -57,6 +57,7 @@
                     <Button Content="New" Style="{StaticResource ToolbarButtonStyle}" Click="NewBlank_Click" ToolTip="Create Blank PDF (Ctrl+N)"/>
                     <Button Content="Save" Style="{StaticResource ToolbarButtonStyle}" Click="Save_Click" ToolTip="Save PDF (Ctrl+S)"/>
                     <Button Content="Save As" Style="{StaticResource ToolbarButtonStyle}" Click="SaveAs_Click" ToolTip="Save As (Ctrl+Shift+S)"/>
+                    <Button Content="Compare PDFs" Style="{StaticResource ToolbarButtonStyle}" Click="ComparePdfs_Click" ToolTip="Compare two PDF documents side by side"/>
                     <Rectangle Width="1" Fill="{DynamicResource BorderBrush}" Margin="6,3"/>
                     <Button Content="↶ Undo" Style="{StaticResource ToolbarButtonStyle}" Click="Undo_Click" IsEnabled="{Binding CanUndo}" ToolTip="Undo (Ctrl+Z)"/>
                     <Button Content="↷ Redo" Style="{StaticResource ToolbarButtonStyle}" Click="Redo_Click" IsEnabled="{Binding CanRedo}" ToolTip="Redo (Ctrl+Y)"/>
