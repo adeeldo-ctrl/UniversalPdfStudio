@@ -120,6 +120,33 @@ No paid cloud conversion API, subscription SDK, or user-document upload service 
 8. Consolidated regression verification and documentation.
 9. Completion report; ask user before final build.
 
+
+### G. Scanned-document recovery and editable OCR
+- Add a dedicated **Editable OCR** workflow alongside the existing searchable-text OCR mode; never silently replace the original scan.
+- Keep an untouched page-image backup layer so the user can revert to the original scan.
+- OCR each selected page with word/line bounding boxes and confidence values; allow language selection and page-range selection.
+- Reconstruct selectable/editable text at the detected page positions, retaining line breaks, alignment, columns, and approximate spacing.
+- Estimate font size, weight, slant, and text color from the scan where practical; match against locally available fonts and show the selected match before applying.
+- Preserve the original page size, rotation, margins, graphics, tables, and non-text regions. Avoid painting over neighboring content when masking scanned text.
+- Provide an OCR review step for low-confidence words and a way to correct text before saving.
+- Clearly explain that an exact original font cannot always be recovered from a raster scan; use the closest available font and retain the original page image as the visual reference.
+- Acceptance: edit OCR text in Edit PDF, save, close, reopen, and verify text remains editable/searchable and the page layout remains legible.
+
+### H. Compare Two PDFs
+- Add a dedicated **Compare PDFs** workspace with two independent file selectors and clear Original / Revised labels.
+- Support different page counts and page sizes; align matching pages and report inserted, removed, reordered, and changed pages.
+- Provide side-by-side synchronized page viewing and an overlay/blink comparison mode.
+- Highlight visual differences with adjustable sensitivity and text differences with added/removed/changed wording.
+- Produce a comparison summary and exportable report; do not modify either source PDF.
+- Acceptance: compare identical files, text-only edits, image/layout edits, added/removed pages, rotated pages, and PDFs with different page dimensions.
+
+### I. Additional practical PDF tools
+- Add only tools that have a real action, clear output, and safe undo/source-preservation behavior.
+- Evaluate and implement missing high-value tools where supported: Bates/page numbering, headers and footers, crop/resize pages, flatten annotations/forms, extract images, redact sensitive content, optimize/compress PDF, repair/recover readable pages, and batch operations.
+- Redaction must permanently remove selected content from the saved output (not merely draw a black rectangle); provide a confirmation and preserve the untouched source.
+- Add clear capability messages for unsupported, encrypted, malformed, XFA, and image-only documents. Do not expose decorative or nonfunctional buttons.
+- Keep tools local/offline where practical and document any required Windows capability or optional installed application.
+
 ## Current implementation status
 
 - [x] User approved Hybrid as the default theme.
