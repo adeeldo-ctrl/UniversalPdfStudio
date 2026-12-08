@@ -24,6 +24,8 @@ public sealed class MainViewModel : ObservableObject
     public ObservableCollection<PdfDocumentTab> Tabs { get; } = [];
 
     public ObservableCollection<string> RecentFiles { get; } = [];
+    public ObservableCollection<PdfFormFieldViewModel> FormFields { get; } = [];
+
 
     public PdfDocumentTab? ActiveTab
     {
@@ -113,6 +115,73 @@ public sealed class MainViewModel : ObservableObject
         RefreshDefaultAppStatus();
         // Create an initial blank document tab so user can start immediately or open files
         CreateNewBlankTab();
+    }
+
+    public Task LoadFormFieldsAsync()
+    {
+        if (ActiveTab is null)
+        {
+            StatusMessage = "Open a PDF before loading form fields.";
+            MessageBox.Show("Open a PDF document first.", "PDF Forms", MessageBoxButton.OK, MessageBoxImage.Information);
+            return Task.CompletedTask;
+        }
+
+        var tab = ActiveTab;
+        return RunBusyAsync("Detecting interactive PDF form fields...", async () =>
+        {
+            var fields = PdfFormService.ReadFields(tab.WorkingPdfBytes);
+            FormFields.Clear();
+            foreach (var field in fields)
+                FormFields.Add(field);
+
+            int supported = fields.Count(field => !field.IsUnsupported);
+            int unsupported = fields.Count - supported;
+            StatusMessage = fields.Count == 0
+                ? "No AcroForm fields were found. XFA-only forms are not supported yet."
+                : $"Found {fields.Count} form field(s): {supported} supported, {unsupported} unsupported.";
+
+            if (fields.Count == 0)
+                MessageBox.Show(
+                    "This PDF has no standard interactive AcroForm fields. Scanned paper forms and XFA-only forms need a different workflow.",
+                    "No Supported Form Fields", MessageBoxButton.OK, MessageBoxImage.Information);
+
+            await Task.CompletedTask;
+        });
+    }
+
+    public Task ApplyFormFieldsAsync()
+    {
+        if (ActiveTab is null)
+        {
+            StatusMessage = "Open a PDF before applying form values.";
+            return Task.CompletedTask;
+        }
+
+        var changed = FormFields.Where(field => field.IsModified && field.IsEnabled && !field.IsUnsupported).ToList();
+        if (changed.Count == 0)
+        {
+            StatusMessage = "No form field changes to apply.";
+            return Task.CompletedTask;
+        }
+
+        var tab = ActiveTab;
+        return RunBusyAsync("Applying form values to the PDF...", async () =>
+        {
+            PushUndoSnapshot();
+            tab.WorkingPdfBytes = PdfFormService.FillFields(tab.WorkingPdfBytes, changed);
+            tab.IsDirty = true;
+            await ReloadTabPagesAsync(tab, preserveAnnotations: true);
+            foreach (var field in changed)
+                field.AcceptChanges();
+
+            StatusMessage = $"Applied {changed.Count} form field change(s). Use Save to write the updated PDF to disk.";
+        });
+    }
+
+    public void ClearFormFields()
+    {
+        FormFields.Clear();
+        StatusMessage = "Form field list cleared.";
     }
 
     public void RecordRecentFile(string path)
