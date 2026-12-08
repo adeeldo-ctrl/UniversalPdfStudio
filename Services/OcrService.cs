@@ -69,7 +69,6 @@ public static class OcrService
 
         long inkPixels = 0;
         long coloredPixels = 0;
-        long totalPixels = (long)bitmap.Width * bitmap.Height;
         int stride = Math.Max(1, Math.Min(bitmap.Width, bitmap.Height) / 300);
         for (int y = 0; y < bitmap.Height; y += stride)
         {
