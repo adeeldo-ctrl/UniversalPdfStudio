@@ -249,13 +249,116 @@
             </StackPanel>
         </Border>
 
-        <!-- ROW 3: 3-Pane Workspace -->
+        <!-- ROW 3: Application navigation + active workspace -->
         <Grid Grid.Row="3">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
+
+            <Border x:Name="AppNavigationSidebar" Grid.Column="0" Width="214"
+                    Background="{DynamicResource SidebarBackgroundBrush}" Padding="10,14">
+                <DockPanel LastChildFill="True">
+                    <StackPanel DockPanel.Dock="Top" Margin="4,2,4,18">
+                        <DockPanel>
+                            <Image Source="Assets/MadeByMA_Logo.png" Width="34" Height="34" Stretch="Uniform"
+                                   DockPanel.Dock="Left" Margin="0,0,9,0"/>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="PDF EDITOR" Foreground="{DynamicResource SidebarTextBrush}"
+                                           FontWeight="Bold" FontSize="14"/>
+                                <TextBlock Text="MADE BY M ADEEL" Foreground="{DynamicResource SidebarMutedBrush}"
+                                           FontSize="8.5" FontWeight="SemiBold"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <Button Content="☰  Collapse menu" Style="{StaticResource SidebarUtilityButtonStyle}"
+                                Click="ToggleAppNavigation_Click" Margin="0,14,0,0" HorizontalContentAlignment="Left"/>
+                    </StackPanel>
+
+                    <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+                        <Separator Background="#36516E" Margin="8,4,8,10"/>
+                        <RadioButton x:Name="NavSettings" GroupName="AppNavigation" Tag="Settings"
+                                     Style="{StaticResource SidebarNavItemStyle}" Checked="WorkspaceNavigation_Checked"
+                                     ToolTip="Settings">
+                            <StackPanel Orientation="Horizontal"><TextBlock Text="⚙" Width="28"/><TextBlock Text="Settings"/></StackPanel>
+                        </RadioButton>
+                    </StackPanel>
+
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel>
+                            <TextBlock Text="WORKSPACE" Foreground="{DynamicResource SidebarMutedBrush}"
+                                       FontSize="10" FontWeight="Bold" Margin="12,0,0,8"/>
+                            <RadioButton x:Name="NavHome" GroupName="AppNavigation" Tag="Home"
+                                         Style="{StaticResource SidebarNavItemStyle}" Checked="WorkspaceNavigation_Checked"
+                                         ToolTip="Home">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="⌂" Width="28"/><TextBlock Text="Home"/></StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="NavViewPdf" GroupName="AppNavigation" Tag="View PDF" IsChecked="True"
+                                         Style="{StaticResource SidebarNavItemStyle}" Checked="WorkspaceNavigation_Checked"
+                                         ToolTip="View PDF">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="▤" Width="28"/><TextBlock Text="View PDF"/></StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="NavEditPdf" GroupName="AppNavigation" Tag="Edit PDF"
+                                         Style="{StaticResource SidebarNavItemStyle}" Checked="WorkspaceNavigation_Checked"
+                                         ToolTip="Edit PDF">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="✎" Width="28"/><TextBlock Text="Edit PDF"/></StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="NavOrganizePages" GroupName="AppNavigation" Tag="Organize Pages"
+                                         Style="{StaticResource SidebarNavItemStyle}" Checked="WorkspaceNavigation_Checked"
+                                         ToolTip="Organize Pages">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="▦" Width="28"/><TextBlock Text="Organize Pages"/></StackPanel>
+                            </RadioButton>
+
+                            <TextBlock Text="CONVERT &amp; CREATE" Foreground="{DynamicResource SidebarMutedBrush}"
+                                       FontSize="10" FontWeight="Bold" Margin="12,20,0,8"/>
+                            <RadioButton x:Name="NavExportPdf" GroupName="AppNavigation" Tag="Export PDF"
+                                         Style="{StaticResource SidebarNavItemStyle}" Checked="WorkspaceNavigation_Checked"
+                                         ToolTip="Export PDF">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="⇧" Width="28"/><TextBlock Text="Export PDF"/></StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="NavCreatePdf" GroupName="AppNavigation" Tag="Create PDF"
+                                         Style="{StaticResource SidebarNavItemStyle}" Checked="WorkspaceNavigation_Checked"
+                                         ToolTip="Create PDF">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="＋" Width="28"/><TextBlock Text="Create PDF"/></StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="NavCombineFiles" GroupName="AppNavigation" Tag="Combine Files"
+                                         Style="{StaticResource SidebarNavItemStyle}" Checked="WorkspaceNavigation_Checked"
+                                         ToolTip="Combine Files">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="▧" Width="28"/><TextBlock Text="Combine Files"/></StackPanel>
+                            </RadioButton>
+
+                            <TextBlock Text="ADVANCED TOOLS" Foreground="{DynamicResource SidebarMutedBrush}"
+                                       FontSize="10" FontWeight="Bold" Margin="12,20,0,8"/>
+                            <RadioButton x:Name="NavScanOcr" GroupName="AppNavigation" Tag="Scan &amp; OCR"
+                                         Style="{StaticResource SidebarNavItemStyle}" Checked="WorkspaceNavigation_Checked"
+                                         ToolTip="Scan &amp; OCR">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="⌕" Width="28"/><TextBlock Text="Scan &amp; OCR"/></StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="NavSignPdf" GroupName="AppNavigation" Tag="Sign PDF"
+                                         Style="{StaticResource SidebarNavItemStyle}" Checked="WorkspaceNavigation_Checked"
+                                         ToolTip="Sign PDF">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="✍" Width="28"/><TextBlock Text="Sign PDF"/></StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="NavProtectPdf" GroupName="AppNavigation" Tag="Protect PDF"
+                                         Style="{StaticResource SidebarNavItemStyle}" Checked="WorkspaceNavigation_Checked"
+                                         ToolTip="Protect PDF">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="◇" Width="28"/><TextBlock Text="Protect PDF"/></StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="NavForms" GroupName="AppNavigation" Tag="Forms"
+                                         Style="{StaticResource SidebarNavItemStyle}" Checked="WorkspaceNavigation_Checked"
+                                         ToolTip="Forms">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="☷" Width="28"/><TextBlock Text="Forms"/></StackPanel>
+                            </RadioButton>
+                        </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+
+            <Grid x:Name="DocumentWorkspaceGrid" Grid.Column="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
 
             <!-- LEFT SIDEBAR: Thumbnails & Search -->
             <Border x:Name="LeftSidebarPanel" Grid.Column="0" Width="245" ClipToBounds="True"
@@ -495,6 +598,22 @@
                                    Text="• Drag &amp; drop PDF, Word, Excel, or image files onto the window.&#x0a;• Use 'Edit Content' to click &amp; edit existing PDF text or images.&#x0a;• Double-click added text to edit inline.&#x0a;• Drag thumbnails to reorder pages.&#x0a;• Ctrl + Mouse Wheel zooms smoothly."/>
                     </StackPanel>
                 </ScrollViewer>
+            </Border>
+        </Grid>
+
+            <Border x:Name="WorkspaceLandingPanel" Grid.Column="1" Visibility="Collapsed"
+                    Background="{DynamicResource BgPrimaryBrush}" Padding="30,26">
+                <DockPanel LastChildFill="True">
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,22">
+                        <TextBlock x:Name="WorkspaceTitleText" Text="Home" FontSize="28" FontWeight="Bold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        <TextBlock x:Name="WorkspaceSubtitleText" Text="Your PDF workspace, ready when you are."
+                                   FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,6,0,0"/>
+                    </StackPanel>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <WrapPanel x:Name="WorkspaceCardsPanel" ItemWidth="286" ItemHeight="190"/>
+                    </ScrollViewer>
+                </DockPanel>
             </Border>
         </Grid>
 
