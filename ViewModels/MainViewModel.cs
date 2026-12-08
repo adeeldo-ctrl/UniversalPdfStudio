@@ -26,6 +26,7 @@ public sealed class MainViewModel : ObservableObject
 
     public ObservableCollection<string> RecentFiles { get; } = [];
     public ObservableCollection<string> PinnedFiles { get; } = [];
+    public ObservableCollection<RecentActivityEntry> RecentActivity { get; } = [];
     public ObservableCollection<PdfFormFieldViewModel> FormFields { get; } = [];
     public ObservableCollection<CombineFileItem> CombineQueue { get; } = [];
     public bool HasCombineQueueItems => CombineQueue.Count > 0;
@@ -149,6 +150,8 @@ public sealed class MainViewModel : ObservableObject
             if (!string.IsNullOrWhiteSpace(entry.Key))
                 _lastOpenedUtc[entry.Key] = entry.Value;
         }
+        foreach (var activity in settings.RecentActivity ?? [])
+            RecentActivity.Add(activity);
         ThemeManager.ApplyTheme(_isDarkTheme);
         OnPropertyChanged(nameof(ThemeButtonLabel));
         RefreshDefaultAppStatus();
@@ -227,6 +230,7 @@ public sealed class MainViewModel : ObservableObject
                 field.AcceptChanges();
 
             StatusMessage = $"Applied {changed.Count} form field change(s). Use Save to write the updated PDF to disk.";
+            AddActivityEntry("Filled PDF form", tab.DisplayName);
         });
     }
 
@@ -281,6 +285,29 @@ public sealed class MainViewModel : ObservableObject
         settings.PinnedFiles = PinnedFiles.ToList();
         settings.LastOpenedUtc = new Dictionary<string, DateTimeOffset>(_lastOpenedUtc, StringComparer.OrdinalIgnoreCase);
         AppSettingsService.Save(settings);
+        AddActivityEntry("Opened", Path.GetFileName(path));
+    }
+
+    private void AddActivityEntry(string action, string fileName)
+    {
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        bool duplicate = RecentActivity.Any(entry =>
+            entry.Action == action &&
+            string.Equals(entry.FileName, fileName, StringComparison.OrdinalIgnoreCase) &&
+            now - entry.TimestampUtc < TimeSpan.FromMinutes(1));
+        if (duplicate) return;
+
+        RecentActivity.Insert(0, new RecentActivityEntry(action, fileName, now));
+        while (RecentActivity.Count > 12)
+            RecentActivity.RemoveAt(RecentActivity.Count - 1);
+
+        var settings = AppSettingsService.Load();
+        settings.IsDarkTheme = IsDarkTheme;
+        settings.RecentFiles = RecentFiles.ToList();
+        settings.PinnedFiles = PinnedFiles.ToList();
+        settings.LastOpenedUtc = new Dictionary<string, DateTimeOffset>(_lastOpenedUtc, StringComparer.OrdinalIgnoreCase);
+        settings.RecentActivity = RecentActivity.ToList();
+        AppSettingsService.Save(settings);
     }
 
     public bool IsPinnedFile(string path) =>
@@ -328,6 +355,7 @@ public sealed class MainViewModel : ObservableObject
         settings.PinnedFiles = PinnedFiles.ToList();
         settings.LastOpenedUtc = new Dictionary<string, DateTimeOffset>(_lastOpenedUtc, StringComparer.OrdinalIgnoreCase);
         AppSettingsService.Save(settings);
+        AddActivityEntry(existingIndex >= 0 ? "Unpinned" : "Pinned", Path.GetFileName(path));
         OnPropertyChanged(nameof(PinnedFiles));
         StatusMessage = existingIndex >= 0
             ? $"Unpinned {Path.GetFileName(path)}."
@@ -1224,6 +1252,7 @@ public sealed class MainViewModel : ObservableObject
             StatusMessage = appendToCurrent
                 ? $"Appended {queuedFiles.Count} PDF file(s) to the active document."
                 : $"Combined {queuedFiles.Count} PDF file(s) into a new document.";
+            AddActivityEntry(appendToCurrent ? "Appended PDFs" : "Combined PDFs", $"{queuedFiles.Count} file(s)");
         });
     }
 
