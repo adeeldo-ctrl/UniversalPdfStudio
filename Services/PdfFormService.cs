@@ -53,7 +53,7 @@ public static class PdfFormService
                     result.Add(new PdfFormFieldViewModel(
                         name, displayName, "Dropdown",
                         value: combo.Elements.GetString(PdfAcroField.Keys.V),
-                        isChoiceField: true, isEnabled: enabled,
+                        isChoiceField: true, isEditableChoice: true, isEnabled: enabled,
                         options: ReadChoiceOptions(combo)));
                     break;
 
@@ -132,6 +132,8 @@ public static class PdfFormService
                     int selectedIndex = options.IndexOf(item.Value);
                     if (selectedIndex >= 0)
                         combo.SelectedIndex = selectedIndex;
+                    else if (!string.IsNullOrWhiteSpace(item.Value))
+                        combo.Value = new PdfString(item.Value);
                     break;
                 }
 
