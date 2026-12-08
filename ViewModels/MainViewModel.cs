@@ -1127,6 +1127,7 @@ public sealed class MainViewModel : ObservableObject
             ? null
             : CombineQueue[Math.Clamp(index, 0, CombineQueue.Count - 1)];
         OnPropertyChanged(nameof(HasCombineQueueItems));
+        OnPropertyChanged(nameof(HasNoCombineQueueItems));
         StatusMessage = $"Combine queue: {CombineQueue.Count} PDF file(s).";
     }
 
