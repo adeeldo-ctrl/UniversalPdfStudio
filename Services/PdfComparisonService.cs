@@ -22,9 +22,7 @@ public sealed record PdfPageComparisonResult(
     bool PageSizeChanged,
     IReadOnlyList<string> AddedText,
     IReadOnlyList<string> RemovedText,
-    byte[]? DifferenceImagePng,
-    byte[]? OriginalPageImagePng,
-    byte[]? RevisedPageImagePng);
+    byte[]? DifferenceImagePng);
 
 public sealed record PdfComparisonResult(
     int OriginalPageCount,
@@ -104,9 +102,7 @@ public static class PdfComparisonService
                     hasOriginal ? oldIndex + 1 : null,
                     hasRevised ? newIndex + 1 : null,
                     hasOriginal ? PdfPageDifferenceKind.Removed : PdfPageDifferenceKind.Added,
-                    100d, false, added, removed, null,
-                    hasOriginal ? PdfRenderService.RenderPagePngBytes(originalPdf, oldIndex, dpi) : null,
-                    hasRevised ? PdfRenderService.RenderPagePngBytes(revisedPdf, newIndex, dpi) : null));
+                    100d, false, added, removed, null));
                 continue;
             }
 
@@ -135,7 +131,7 @@ public static class PdfComparisonService
                 newIndex + 1,
                 moved ? PdfPageDifferenceKind.Reordered :
                     changed ? PdfPageDifferenceKind.Changed : PdfPageDifferenceKind.Unchanged,
-                visualDifference, sizeChanged, addedText, removedText, diffPng, oldPng, newPng));
+                visualDifference, sizeChanged, addedText, removedText, diffPng));
         }
 
         return new PdfComparisonResult(
