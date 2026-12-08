@@ -740,6 +740,10 @@
                                            Visibility="{Binding HasNoCombineQueueItems, Converter={StaticResource BoolToVis}}"/>
                                 <ListBox x:Name="CombineQueueList" ItemsSource="{Binding CombineQueue}"
                                          SelectedItem="{Binding SelectedCombineFile, Mode=TwoWay}"
+                                         AllowDrop="True"
+                                         PreviewMouseLeftButtonDown="CombineQueue_MouseDown"
+                                         PreviewMouseMove="CombineQueue_MouseMove"
+                                         Drop="CombineQueue_Drop"
                                          Background="Transparent" BorderThickness="0"
                                          Visibility="{Binding HasCombineQueueItems, Converter={StaticResource BoolToVis}}">
                                     <ListBox.ItemContainerStyle>
