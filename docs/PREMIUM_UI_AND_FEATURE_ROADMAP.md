@@ -115,7 +115,8 @@
 - [x] Hybrid palette added and set as the startup theme for new installations.
 - [x] Premium navy navigation shell, collapsible icon-only mode, and workspace host added.
 - [x] Functional Home, Export, Create, Combine, OCR, Sign, and Settings action-card workspaces added as the first navigation layer.
-- [ ] Replace interim Protect PDF and Forms capability notices with complete working tools.
+- [x] Add password-protected PDF export with separate open/owner passwords and configurable permissions.
+- [ ] Implement supported interactive PDF form viewing and filling; retain honest capability messaging.
 - [x] Add persistent recent-file history (up to 12 existing files) and actionable recent-document cards to Home.
 - [ ] Add pinned documents, richer file metadata, and recent activity.
 - [ ] Build dedicated Organize Pages canvas with large thumbnails, multi-select, and full contextual actions.
