@@ -445,6 +445,149 @@ public static class OfficeConversionService
         workbookPart.Workbook.Save();
     }
 
+    public static void PdfToExcelVisual(
+        byte[] pdfBytes,
+        string outputXlsxPath,
+        IReadOnlyList<int>? pageIndices = null,
+        int dpi = 200,
+        IProgress<(int Current, int Total)>? progress = null)
+    {
+        var pageMetas = PdfRenderService.GetPageMetas(pdfBytes);
+        var targets = (pageIndices is { Count: > 0 }
+            ? pageIndices.Where(i => i >= 0 && i < pageMetas.Count).Distinct().ToList()
+            : Enumerable.Range(0, pageMetas.Count).ToList());
+        if (targets.Count == 0)
+            throw new InvalidOperationException("The selected page range contains no pages.");
+
+        XNamespace main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+        XNamespace r = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+        XNamespace rel = "http://schemas.openxmlformats.org/package/2006/relationships";
+        XNamespace ct = "http://schemas.openxmlformats.org/package/2006/content-types";
+        XNamespace xdr = "http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing";
+        XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+
+        string outputFullPath = Path.GetFullPath(outputXlsxPath);
+        Directory.CreateDirectory(Path.GetDirectoryName(outputFullPath)!);
+        using var file = new FileStream(outputFullPath, FileMode.Create, FileAccess.ReadWrite, FileShare.None);
+        using var archive = new ZipArchive(file, ZipArchiveMode.Create, leaveOpen: false);
+
+        var contentTypes = new XElement(ct + "Types",
+            new XElement(ct + "Default", new XAttribute("Extension", "rels"),
+                new XAttribute("ContentType", "application/vnd.openxmlformats-package.relationships+xml")),
+            new XElement(ct + "Default", new XAttribute("Extension", "xml"), new XAttribute("ContentType", "application/xml")),
+            new XElement(ct + "Default", new XAttribute("Extension", "png"), new XAttribute("ContentType", "image/png")),
+            new XElement(ct + "Override", new XAttribute("PartName", "/xl/workbook.xml"),
+                new XAttribute("ContentType", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml")));
+
+        var workbookSheets = new XElement(main + "sheets");
+        var workbookRelationships = new XElement(rel + "Relationships");
+
+        AddOpenXmlPart(archive, "_rels/.rels",
+            new XElement(rel + "Relationships",
+                new XElement(rel + "Relationship",
+                    new XAttribute("Id", "rId1"),
+                    new XAttribute("Type", "http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument"),
+                    new XAttribute("Target", "xl/workbook.xml"))));
+
+        for (int i = 0; i < targets.Count; i++)
+        {
+            int pageIndex = targets[i];
+            int pageNumber = pageIndex + 1;
+            progress?.Report((i + 1, targets.Count));
+
+            var meta = pageMetas[pageIndex];
+            long imageWidthEmu = Math.Max(1, (long)Math.Ceiling(meta.WidthPt * 12700d));
+            long imageHeightEmu = Math.Max(1, (long)Math.Ceiling(meta.HeightPt * 12700d));
+            byte[] pagePng = PdfRenderService.RenderPagePngBytes(pdfBytes, pageIndex, Math.Clamp(dpi, 72, 600));
+
+            string sheetPath = $"xl/worksheets/sheet{i + 1}.xml";
+            string sheetRelsPath = $"xl/worksheets/_rels/sheet{i + 1}.xml.rels";
+            string drawingPath = $"xl/drawings/drawing{i + 1}.xml";
+            string drawingRelsPath = $"xl/drawings/_rels/drawing{i + 1}.xml.rels";
+            string imagePath = $"xl/media/page{i + 1}.png";
+
+            var worksheet = new XElement(main + "worksheet",
+                new XAttribute(XNamespace.Xmlns + "r", r),
+                new XElement(main + "sheetViews",
+                    new XElement(main + "sheetView", new XAttribute("workbookViewId", "0"))),
+                new XElement(main + "sheetFormatPr", new XAttribute("defaultRowHeight", "15")),
+                new XElement(main + "sheetData"),
+                new XElement(main + "drawing", new XAttribute(r + "id", "rId1")));
+            AddOpenXmlPart(archive, sheetPath, worksheet);
+
+            AddOpenXmlPart(archive, sheetRelsPath,
+                new XElement(rel + "Relationships",
+                    new XElement(rel + "Relationship",
+                        new XAttribute("Id", "rId1"),
+                        new XAttribute("Type", "http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing"),
+                        new XAttribute("Target", $"../drawings/drawing{i + 1}.xml"))));
+
+            var picture = new XElement(xdr + "pic",
+                new XElement(xdr + "nvPicPr",
+                    new XElement(xdr + "cNvPr", new XAttribute("id", "1"), new XAttribute("name", $"PDF page {pageNumber}")),
+                    new XElement(xdr + "cNvPicPr", new XElement(a + "picLocks", new XAttribute("noChangeAspect", "1"))),
+                    new XElement(xdr + "nvPr")),
+                new XElement(xdr + "blipFill",
+                    new XElement(a + "blip", new XAttribute(r + "embed", "rId1")),
+                    new XElement(a + "stretch", new XElement(a + "fillRect"))),
+                new XElement(xdr + "spPr",
+                    new XElement(a + "xfrm",
+                        new XElement(a + "off", new XAttribute("x", "0"), new XAttribute("y", "0")),
+                        new XElement(a + "ext", new XAttribute("cx", imageWidthEmu), new XAttribute("cy", imageHeightEmu))),
+                    new XElement(a + "prstGeom", new XAttribute("prst", "rect"), new XElement(a + "avLst"))));
+
+            var drawing = new XElement(xdr + "wsDr",
+                new XAttribute(XNamespace.Xmlns + "xdr", xdr),
+                new XAttribute(XNamespace.Xmlns + "a", a),
+                new XAttribute(XNamespace.Xmlns + "r", r),
+                new XElement(xdr + "oneCellAnchor",
+                    new XElement(xdr + "from",
+                        new XElement(xdr + "col", "0"),
+                        new XElement(xdr + "colOff", "0"),
+                        new XElement(xdr + "row", "0"),
+                        new XElement(xdr + "rowOff", "0")),
+                    new XElement(xdr + "ext", new XAttribute("cx", imageWidthEmu), new XAttribute("cy", imageHeightEmu)),
+                    picture,
+                    new XElement(xdr + "clientData")));
+            AddOpenXmlPart(archive, drawingPath, drawing);
+
+            AddOpenXmlPart(archive, drawingRelsPath,
+                new XElement(rel + "Relationships",
+                    new XElement(rel + "Relationship",
+                        new XAttribute("Id", "rId1"),
+                        new XAttribute("Type", "http://schemas.openxmlformats.org/officeDocument/2006/relationships/image"),
+                        new XAttribute("Target", $"../media/page{i + 1}.png"))));
+
+            var imageEntry = archive.CreateEntry(imagePath, System.IO.Compression.CompressionLevel.Optimal);
+            using (var imageStream = imageEntry.Open())
+                imageStream.Write(pagePng);
+
+            workbookSheets.Add(new XElement(main + "sheet",
+                new XAttribute("name", $"Page {pageNumber}"),
+                new XAttribute("sheetId", i + 1),
+                new XAttribute(r + "id", $"rId{i + 1}")));
+
+            workbookRelationships.Add(new XElement(rel + "Relationship",
+                new XAttribute("Id", $"rId{i + 1}"),
+                new XAttribute("Type", "http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet"),
+                new XAttribute("Target", $"worksheets/sheet{i + 1}.xml")));
+
+            contentTypes.Add(
+                new XElement(ct + "Override", new XAttribute("PartName", $"/xl/worksheets/sheet{i + 1}.xml"),
+                    new XAttribute("ContentType", "application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml")),
+                new XElement(ct + "Override", new XAttribute("PartName", $"/xl/drawings/drawing{i + 1}.xml"),
+                    new XAttribute("ContentType", "application/vnd.openxmlformats-officedocument.drawing+xml")));
+        }
+
+        AddOpenXmlPart(archive, "xl/workbook.xml",
+            new XElement(main + "workbook",
+                new XAttribute(XNamespace.Xmlns + "r", r),
+                new XElement(main + "bookViews", new XElement(main + "workbookView")),
+                workbookSheets));
+        AddOpenXmlPart(archive, "xl/_rels/workbook.xml.rels", workbookRelationships);
+        AddOpenXmlPart(archive, "[Content_Types].xml", contentTypes);
+    }
+
     private static S.Stylesheet CreatePdfExcelStylesheet()
     {
         var stylesheet = new S.Stylesheet();
