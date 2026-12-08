@@ -168,6 +168,16 @@ public partial class MainWindow : Window
                 AddWorkspaceCard("▦", "Organize pages", "Reorder, rotate, insert, extract, or remove pages.", "Organize pages", (_, _) => NavOrganizePages.IsChecked = true);
                 AddWorkspaceCard("▧", "Combine PDFs", "Choose PDF files and merge them into one document.", "Combine files", (_, _) => NavCombineFiles.IsChecked = true);
                 AddWorkspaceCard("⌕", "Scan & OCR", "Make scanned PDF documents searchable.", "Open OCR tools", (_, _) => NavScanOcr.IsChecked = true);
+                foreach (var recentPath in ViewModel.RecentFiles)
+                {
+                    string capturedPath = recentPath;
+                    AddWorkspaceCard("PDF", System.IO.Path.GetFileName(capturedPath), capturedPath,
+                        "Open recent file", (sender, args) =>
+                        {
+                            NavViewPdf.IsChecked = true;
+                            _ = ViewModel.OpenExternalFilesAsync(new[] { capturedPath });
+                        });
+                }
                 break;
 
             case "Export PDF":
