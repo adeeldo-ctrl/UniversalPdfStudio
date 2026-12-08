@@ -1047,8 +1047,27 @@ public partial class MainWindow : Window
     private async void ReplacePageFromPdf_Click(object sender, RoutedEventArgs e) =>
         await ViewModel.ReplaceCurrentPageFromPdfAsync();
 
-    private async void ReloadFormFields_Click(object sender, RoutedEventArgs e) =>
+    private async void ReloadFormFields_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel.FormFields.Any(field => field.IsModified))
+        {
+            var choice = MessageBox.Show(
+                "There are unapplied form changes. Choose Yes to apply them, No to discard them, or Cancel to keep editing.",
+                "Reload Form Fields",
+                MessageBoxButton.YesNoCancel,
+                MessageBoxImage.Warning);
+            if (choice == MessageBoxResult.Cancel) return;
+
+            if (choice == MessageBoxResult.Yes)
+            {
+                await ViewModel.ApplyFormFieldsAsync();
+                if (ViewModel.FormFields.Any(field => field.IsModified))
+                    return;
+            }
+        }
+
         await ViewModel.LoadFormFieldsAsync();
+    }
 
     private async void ApplyFormFields_Click(object sender, RoutedEventArgs e) =>
         await ViewModel.ApplyFormFieldsAsync();
