@@ -230,8 +230,11 @@ public partial class MainWindow : Window
                 AddWorkspaceCard("▧", "Combine PDFs", "Choose multiple PDF files, then arrange and merge them into one document.", "Combine files", (_, _) => NavCombineFiles.IsChecked = true);
                 AddWorkspaceCard("⌕", "Scan & OCR", "Make scanned PDF documents searchable.", "Open OCR tools", (_, _) => NavScanOcr.IsChecked = true);
 
-                if (ViewModel.ActiveTab?.FilePath is string activePath && File.Exists(activePath))
+                bool hasMatchingDocuments = false;
+                if (ViewModel.ActiveTab?.FilePath is string activePath &&
+                    File.Exists(activePath) && IsHomeFileVisible(activePath))
                 {
+                    hasMatchingDocuments = true;
                     string capturedActivePath = activePath;
                     bool activeIsPinned = ViewModel.IsPinnedFile(capturedActivePath);
                     AddWorkspaceCard("★", "Active document", GetFileMetadata(capturedActivePath),
@@ -241,6 +244,7 @@ public partial class MainWindow : Window
 
                 foreach (var pinnedPath in ViewModel.PinnedFiles.Where(IsHomeFileVisible).ToList())
                 {
+                    hasMatchingDocuments = true;
                     string capturedPath = pinnedPath;
                     AddWorkspaceCard("★", System.IO.Path.GetFileName(capturedPath), GetFileMetadata(capturedPath),
                         "Open pinned", (_, _) =>
@@ -257,6 +261,7 @@ public partial class MainWindow : Window
 
                 foreach (var recentPath in ViewModel.RecentFiles.Where(path => !ViewModel.IsPinnedFile(path) && IsHomeFileVisible(path)).ToList())
                 {
+                    hasMatchingDocuments = true;
                     string capturedPath = recentPath;
                     AddWorkspaceCard("PDF", System.IO.Path.GetFileName(capturedPath), GetFileMetadata(capturedPath),
                         "Open recent", (_, _) =>
@@ -270,6 +275,8 @@ public partial class MainWindow : Window
                             ShowLandingWorkspace("Home");
                         });
                 }
+                if (!hasMatchingDocuments)
+                    AddWorkspaceCard("⌕", "No matching documents", "No pinned or recent files match this filter. Open a document to add it to Home.", "Open a document", Open_Click);
                 break;
 
             case "Export PDF":
