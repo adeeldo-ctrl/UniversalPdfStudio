@@ -1,13 +1,7 @@
-name: Windows x64 build
+name: Windows x64 build (manual approval only)
 
 on:
   workflow_dispatch:
-  pull_request:
-    branches: [ main ]
-  push:
-    branches:
-      - main
-      - fix/excel-export-thread-and-formatting
 
 jobs:
   build:
