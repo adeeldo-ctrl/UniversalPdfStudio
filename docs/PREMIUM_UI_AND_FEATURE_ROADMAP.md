@@ -119,7 +119,8 @@
 - [ ] Implement supported interactive PDF form viewing and filling; retain honest capability messaging.
 - [x] Add persistent recent-file history (up to 12 existing files) and actionable recent-document cards to Home.
 - [ ] Add pinned documents, richer file metadata, and recent activity.
-- [ ] Build dedicated Organize Pages canvas with large thumbnails, multi-select, and full contextual actions.
+- [x] Add dedicated Organize Pages workspace with larger thumbnails, drag-to-reorder, and page action toolbar.
+- [ ] Add multi-select page operations, insert-from-file, duplicate, and replace-page actions.
 - [ ] Export/Create/Combine workspaces.
 - [ ] Advanced tools and conversion fidelity improvements.
 - [ ] Consolidated verification.
