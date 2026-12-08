@@ -17,7 +17,7 @@ public sealed class MainViewModel : ObservableObject
     private string _statusMessage = "Ready — Open a PDF, Word, Excel, or image file to begin.";
     private bool _isBusy;
     private int _sidebarTabIndex; // 0 = Thumbnails, 1 = Search
-    private bool _isDarkTheme = true;
+    private bool _isDarkTheme;
     private byte[]? _cachedSignatureBytes;
     private bool _isDefaultPdfApp;
 
@@ -93,7 +93,7 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
-    public string ThemeButtonLabel => IsDarkTheme ? "☀ Light Mode" : "🌙 Dark Mode";
+    public string ThemeButtonLabel => IsDarkTheme ? "☀ Hybrid Mode" : "🌙 Dark Mode";
     public string DefaultPdfAppLabel => _isDefaultPdfApp ? "✓ Default PDF App" : "⚙ Set Default PDF App";
     public bool CanUndo => ActiveTab?.History.CanUndo ?? false;
     public bool CanRedo => ActiveTab?.History.CanRedo ?? false;
@@ -101,6 +101,7 @@ public sealed class MainViewModel : ObservableObject
     public MainViewModel()
     {
         _isDarkTheme = AppSettingsService.Load().IsDarkTheme;
+        ThemeManager.ApplyTheme(_isDarkTheme);
         OnPropertyChanged(nameof(ThemeButtonLabel));
         RefreshDefaultAppStatus();
         // Create an initial blank document tab so user can start immediately or open files
