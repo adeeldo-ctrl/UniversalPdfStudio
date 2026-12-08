@@ -177,6 +177,8 @@ No paid cloud conversion API, subscription SDK, or user-document upload service 
 - [ ] Add Compare PDFs workspace, two-file selection, synchronized side-by-side/overlay views, report export, and inserted/reordered-page alignment.
 - [x] Add a low-quality scan preprocessing pass (300 DPI render, grayscale conversion, percentile-based contrast stretch) before offline OCR; the source PDF page itself remains unchanged.
 - [x] Add an OCR font-family preference populated from locally installed Windows fonts and embed OCR text using the selected family.
-- [ ] Add Editable OCR review/correction and scan-to-native-layout reconstruction; current OCR still creates an invisible searchable text layer and font choice is a user-selected closest match, not automatic original-font recovery.
+- [x] Add an optional visible editable OCR reconstruction mode: mask recognized word regions using sampled nearby background color, then place editable PDF text using OCR word geometry, estimated text color/weight, and the selected local font.
+- [ ] Validate visible reconstruction on plain scans, skewed/faded scans, tables, ruled forms, colored paper, and mixed graphics; add safer fallback when masking would damage page elements.
+- [ ] Add OCR confidence review/correction and improve font-style matching; original font family cannot be guaranteed from raster-only scans.
 - [ ] Consolidated verification (tracked in `docs/FINAL_VERIFICATION_CHECKLIST.md`).
 - [ ] User approval for final build.
