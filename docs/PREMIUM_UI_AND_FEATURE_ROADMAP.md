@@ -152,7 +152,8 @@ No paid cloud conversion API, subscription SDK, or user-document upload service 
 ### I. Additional practical PDF tools
 - Add only tools that have a real action, clear output, and safe undo/source-preservation behavior.
 - [x] Add Bates/page numbering with prefix, suffix, zero-padding, optional total-page count, font size, and top/bottom alignment.
-- Evaluate and implement remaining high-value tools where supported: headers and footers, crop/resize pages, flatten annotations/forms, extract images, redact sensitive content, repair/recover readable pages, and batch operations. PDF compression and page split/merge are already available.
+- [x] Add optional per-page header and footer text in the same source-preserving export workflow.
+- Evaluate and implement remaining high-value tools where supported: crop/resize pages, flatten annotations/forms, extract images, redact sensitive content, repair/recover readable pages, and batch operations. PDF compression and page split/merge are already available.
 - Redaction must permanently remove selected content from the saved output (not merely draw a black rectangle); provide a confirmation and preserve the untouched source.
 - Add clear capability messages for unsupported, encrypted, malformed, XFA, and image-only documents. Do not expose decorative or nonfunctional buttons.
 - Keep tools local/offline where practical and document any required Windows capability or optional installed application.
@@ -179,7 +180,7 @@ No paid cloud conversion API, subscription SDK, or user-document upload service 
 - [x] Add initial Export/Create workspaces with real conversion actions.
 - [x] Build a Combine Files queue with add/remove/clear, move buttons, drag-and-drop ordering, file metadata, and merge-to-new or append-to-current actions.
 - [x] Add optional free LibreOffice headless fallback for Word/Excel/PowerPoint to PDF when installed (no bundled runtime or paid service).
-- [x] Add a dedicated Bates / Page Numbers action to the Optimize & Review toolbar.
+- [x] Add a dedicated Bates / Page Numbers action to the Optimize & Review toolbar, including optional header/footer text.
 - [x] Build a dedicated Forms workspace with live field search, empty states, change indicators, text length/multiline constraints, Apply / Save actions, and safeguards against accidental loss of pending edits.
 - [x] Add PDF-to-Excel visual-preservation export mode with one high-resolution page image per worksheet alongside editable-cell extraction.
 - [x] Complete Forms workspace UI polish: required-field markers/validation, password and unsupported-field safeguards, editable combo support, field search, and unsaved-change prompts.
