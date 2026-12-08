@@ -194,16 +194,47 @@ public partial class MainWindow : Window
                 AddWorkspaceCard("＋", "Create a PDF", "Start with a clean blank PDF document.", "New blank PDF", NewBlank_Click);
                 AddWorkspaceCard("⇧", "Export PDF", "Convert PDF pages into Office documents or images.", "Explore export", (_, _) => NavExportPdf.IsChecked = true);
                 AddWorkspaceCard("▦", "Organize pages", "Reorder, rotate, insert, extract, or remove pages.", "Organize pages", (_, _) => NavOrganizePages.IsChecked = true);
-                AddWorkspaceCard("▧", "Combine PDFs", "Choose PDF files and merge them into one document.", "Combine files", (_, _) => NavCombineFiles.IsChecked = true);
+                AddWorkspaceCard("▧", "Combine PDFs", "Choose multiple PDF files, then arrange and merge them into one document.", "Combine files", (_, _) => NavCombineFiles.IsChecked = true);
                 AddWorkspaceCard("⌕", "Scan & OCR", "Make scanned PDF documents searchable.", "Open OCR tools", (_, _) => NavScanOcr.IsChecked = true);
-                foreach (var recentPath in ViewModel.RecentFiles)
+
+                if (ViewModel.ActiveTab?.FilePath is string activePath && File.Exists(activePath))
                 {
-                    string capturedPath = recentPath;
-                    AddWorkspaceCard("PDF", System.IO.Path.GetFileName(capturedPath), capturedPath,
-                        "Open recent file", (sender, args) =>
+                    string capturedActivePath = activePath;
+                    bool activeIsPinned = ViewModel.IsPinnedFile(capturedActivePath);
+                    AddWorkspaceCard("★", "Active document", GetFileMetadata(capturedActivePath),
+                        activeIsPinned ? "Unpin active" : "Pin active",
+                        (_, _) => { ViewModel.TogglePinnedFile(capturedActivePath); ShowLandingWorkspace("Home"); });
+                }
+
+                foreach (var pinnedPath in ViewModel.PinnedFiles.ToList())
+                {
+                    string capturedPath = pinnedPath;
+                    AddWorkspaceCard("★", System.IO.Path.GetFileName(capturedPath), GetFileMetadata(capturedPath),
+                        "Open pinned", (_, _) =>
                         {
                             NavViewPdf.IsChecked = true;
                             _ = ViewModel.OpenExternalFilesAsync(new[] { capturedPath });
+                        },
+                        "Unpin", (_, _) =>
+                        {
+                            ViewModel.TogglePinnedFile(capturedPath);
+                            ShowLandingWorkspace("Home");
+                        });
+                }
+
+                foreach (var recentPath in ViewModel.RecentFiles.Where(path => !ViewModel.IsPinnedFile(path)).ToList())
+                {
+                    string capturedPath = recentPath;
+                    AddWorkspaceCard("PDF", System.IO.Path.GetFileName(capturedPath), GetFileMetadata(capturedPath),
+                        "Open recent", (_, _) =>
+                        {
+                            NavViewPdf.IsChecked = true;
+                            _ = ViewModel.OpenExternalFilesAsync(new[] { capturedPath });
+                        },
+                        "Pin", (_, _) =>
+                        {
+                            ViewModel.TogglePinnedFile(capturedPath);
+                            ShowLandingWorkspace("Home");
                         });
                 }
                 break;
@@ -252,7 +283,28 @@ public partial class MainWindow : Window
         }
     }
 
-    private void AddWorkspaceCard(string glyph, string title, string description, string actionText, RoutedEventHandler? action)
+    private static string GetFileMetadata(string path)
+    {
+        try
+        {
+            var info = new FileInfo(path);
+            double sizeKb = info.Length / 1024d;
+            return $"{sizeKb:N0} KB · Modified {info.LastWriteTime:dd MMM yyyy}";
+        }
+        catch
+        {
+            return path;
+        }
+    }
+
+    private void AddWorkspaceCard(
+        string glyph,
+        string title,
+        string description,
+        string actionText,
+        RoutedEventHandler? action,
+        string? secondaryActionText = null,
+        RoutedEventHandler? secondaryAction = null)
     {
         var card = new Border
         {
@@ -294,6 +346,7 @@ public partial class MainWindow : Window
             Margin = new Thickness(0, 0, 0, 12)
         });
 
+        var actionRow = new StackPanel { Orientation = Orientation.Horizontal };
         var actionButton = new Button
         {
             Content = actionText,
@@ -303,7 +356,23 @@ public partial class MainWindow : Window
             Padding = new Thickness(12, 6, 12, 6)
         };
         if (action is not null) actionButton.Click += action;
-        content.Children.Add(actionButton);
+        actionRow.Children.Add(actionButton);
+
+        if (secondaryAction is not null)
+        {
+            var secondaryButton = new Button
+            {
+                Content = secondaryActionText ?? "More",
+                Style = (Style)FindResource("SecondaryButtonStyle"),
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Margin = new Thickness(8, 0, 0, 0),
+                Padding = new Thickness(12, 6, 12, 6)
+            };
+            secondaryButton.Click += secondaryAction;
+            actionRow.Children.Add(secondaryButton);
+        }
+
+        content.Children.Add(actionRow);
         card.Child = content;
         WorkspaceCardsPanel.Children.Add(card);
     }
