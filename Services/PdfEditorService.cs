@@ -88,6 +88,67 @@ public static class PdfEditorService
         return outMs.ToArray();
     }
 
+    public static byte[] DuplicatePage(byte[] pdfBytes, int sourceIndex)
+    {
+        using var input = new MemoryStream(pdfBytes, writable: false);
+        using var source = PdfReader.Open(input, PdfDocumentOpenMode.Import);
+        if (sourceIndex < 0 || sourceIndex >= source.PageCount)
+            throw new ArgumentOutOfRangeException(nameof(sourceIndex));
+
+        using var output = new PdfDocument();
+        for (int i = 0; i < source.PageCount; i++)
+        {
+            output.AddPage(source.Pages[i]);
+            if (i == sourceIndex) output.AddPage(source.Pages[i]);
+        }
+
+        using var outputStream = new MemoryStream();
+        output.Save(outputStream, false);
+        return outputStream.ToArray();
+    }
+
+    public static byte[] InsertPageFromPdf(byte[] destinationPdf, byte[] sourcePdf, int sourcePageIndex, int insertAtIndex)
+    {
+        using var destinationStream = new MemoryStream(destinationPdf, writable: false);
+        using var sourceStream = new MemoryStream(sourcePdf, writable: false);
+        using var destination = PdfReader.Open(destinationStream, PdfDocumentOpenMode.Import);
+        using var source = PdfReader.Open(sourceStream, PdfDocumentOpenMode.Import);
+        if (sourcePageIndex < 0 || sourcePageIndex >= source.PageCount)
+            throw new ArgumentOutOfRangeException(nameof(sourcePageIndex));
+
+        int insertAt = Math.Clamp(insertAtIndex, 0, destination.PageCount);
+        using var output = new PdfDocument();
+        for (int i = 0; i <= destination.PageCount; i++)
+        {
+            if (i == insertAt) output.AddPage(source.Pages[sourcePageIndex]);
+            if (i < destination.PageCount) output.AddPage(destination.Pages[i]);
+        }
+
+        using var outputStream = new MemoryStream();
+        output.Save(outputStream, false);
+        return outputStream.ToArray();
+    }
+
+    public static byte[] ReplacePageFromPdf(byte[] destinationPdf, byte[] sourcePdf, int targetPageIndex, int sourcePageIndex)
+    {
+        using var destinationStream = new MemoryStream(destinationPdf, writable: false);
+        using var sourceStream = new MemoryStream(sourcePdf, writable: false);
+        using var destination = PdfReader.Open(destinationStream, PdfDocumentOpenMode.Import);
+        using var source = PdfReader.Open(sourceStream, PdfDocumentOpenMode.Import);
+        if (targetPageIndex < 0 || targetPageIndex >= destination.PageCount)
+            throw new ArgumentOutOfRangeException(nameof(targetPageIndex));
+        if (sourcePageIndex < 0 || sourcePageIndex >= source.PageCount)
+            throw new ArgumentOutOfRangeException(nameof(sourcePageIndex));
+
+        using var output = new PdfDocument();
+        for (int i = 0; i < destination.PageCount; i++)
+            output.AddPage(i == targetPageIndex ? source.Pages[sourcePageIndex] : destination.Pages[i]);
+
+        using var outputStream = new MemoryStream();
+        output.Save(outputStream, false);
+        return outputStream.ToArray();
+    }
+
     public static byte[] ExtractPages(byte[] pdfBytes, IReadOnlyList<int> pageIndices)
     {
         using var inMs = new MemoryStream(pdfBytes);
