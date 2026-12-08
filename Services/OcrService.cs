@@ -7,13 +7,49 @@ using Windows.Graphics.Imaging;
 using Windows.Media.Ocr;
 using Windows.Storage.Streams;
 using SkiaSharp;
+using UglyToad.PdfPig;
 
 namespace UniversalPdfStudio.Services;
+
+public sealed record OcrProgressUpdate(
+    int CurrentPageNumber,
+    int TotalDocumentPages,
+    int CompletedScannedPages,
+    int TotalScannedPages,
+    int RecognizedWords,
+    string Stage);
 
 public static class OcrService
 {
     public static IReadOnlyList<string> GetAvailableLanguages() =>
         OcrEngine.AvailableRecognizerLanguages.Select(l => l.LanguageTag).ToList();
+
+    public static Task<IReadOnlyList<int>> DetectScannedPagesAsync(
+        byte[] pdfBytes,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(pdfBytes);
+        return Task.Run<IReadOnlyList<int>>(() =>
+        {
+            using var document = PdfDocument.Open(pdfBytes);
+            var scannedPages = new List<int>();
+            for (int index = 0; index < document.NumberOfPages; index++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var page = document.GetPage(index + 1);
+                string text = page.Text?.Trim() ?? string.Empty;
+                double pageArea = Math.Max(1, page.Width * page.Height);
+                double textDensity = text.Length / pageArea;
+
+                // Textless pages and pages with only a tiny/partial text layer are
+                // likely scans. OCR still reviews the rendered page before editing.
+                if (text.Length < 40 || textDensity < 0.00012)
+                    scannedPages.Add(index);
+            }
+
+            return scannedPages;
+        }, cancellationToken);
+    }
 
     public static async Task<(byte[] SearchablePdfBytes, string ExtractedText, int RecognizedWordCount)> RunOcrAsync(
         byte[] pdfBytes,
@@ -21,7 +57,9 @@ public static class OcrService
         string? languageTag = null,
         int renderDpi = 300,
         string? fontFamily = null,
-        bool visibleEditableText = false)
+        bool visibleEditableText = false,
+        IProgress<OcrProgressUpdate>? progress = null,
+        int totalDocumentPages = 0)
     {
         PdfFontHelper.EnsureInitialized();
 
@@ -43,7 +81,9 @@ public static class OcrService
         int totalWords = 0;
         double ptPerPixel = 72.0 / renderDpi;
 
-        foreach (int pageIdx in pageIndices.Distinct().OrderBy(x => x))
+        var orderedPages = pageIndices.Distinct().OrderBy(x => x).ToList();
+        int completedScannedPages = 0;
+        foreach (int pageIdx in orderedPages)
         {
             if (pageIdx < 0 || pageIdx >= doc.PageCount) continue;
 
@@ -56,6 +96,7 @@ public static class OcrService
             var decoder = await BitmapDecoder.CreateAsync(ras);
             using var softwareBitmap = await decoder.GetSoftwareBitmapAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied);
             var ocrResult = await engine.RecognizeAsync(softwareBitmap);
+            int wordsOnPage = ocrResult.Lines.Sum(line => line.Words.Count(word => !string.IsNullOrWhiteSpace(word.Text)));
 
             sb.AppendLine($"--- Page {pageIdx + 1} ---");
             sb.AppendLine(ocrResult.Text);
@@ -122,6 +163,15 @@ public static class OcrService
                     }
                 }
             }
+
+            completedScannedPages++;
+            progress?.Report(new OcrProgressUpdate(
+                pageIdx + 1,
+                totalDocumentPages > 0 ? totalDocumentPages : doc.PageCount,
+                completedScannedPages,
+                orderedPages.Count,
+                totalWords,
+                "Recognizing text and rebuilding editable page content"));
         }
 
         using var outMs = new MemoryStream();
