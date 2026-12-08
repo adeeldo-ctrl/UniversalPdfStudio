@@ -24,6 +24,7 @@ public sealed class MainViewModel : ObservableObject
     public ObservableCollection<PdfDocumentTab> Tabs { get; } = [];
 
     public ObservableCollection<string> RecentFiles { get; } = [];
+    public ObservableCollection<string> PinnedFiles { get; } = [];
     public ObservableCollection<PdfFormFieldViewModel> FormFields { get; } = [];
     public ObservableCollection<PdfFormFieldViewModel> VisibleFormFields { get; } = [];
     public bool HasVisibleFormFields => VisibleFormFields.Count > 0;
@@ -130,6 +131,8 @@ public sealed class MainViewModel : ObservableObject
         _isDarkTheme = settings.IsDarkTheme;
         foreach (var path in settings.RecentFiles.Where(File.Exists).Distinct(StringComparer.OrdinalIgnoreCase).Take(12))
             RecentFiles.Add(path);
+        foreach (var path in settings.PinnedFiles.Where(File.Exists).Distinct(StringComparer.OrdinalIgnoreCase).Take(12))
+            PinnedFiles.Add(path);
         ThemeManager.ApplyTheme(_isDarkTheme);
         OnPropertyChanged(nameof(ThemeButtonLabel));
         RefreshDefaultAppStatus();
@@ -241,7 +244,45 @@ public sealed class MainViewModel : ObservableObject
         var settings = AppSettingsService.Load();
         settings.IsDarkTheme = IsDarkTheme;
         settings.RecentFiles = RecentFiles.ToList();
+        settings.PinnedFiles = PinnedFiles.ToList();
         AppSettingsService.Save(settings);
+    }
+
+    public bool IsPinnedFile(string path) =>
+        PinnedFiles.Contains(path, StringComparer.OrdinalIgnoreCase);
+
+    public void TogglePinnedFile(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) return;
+
+        int existingIndex = -1;
+        for (int i = 0; i < PinnedFiles.Count; i++)
+        {
+            if (string.Equals(PinnedFiles[i], path, StringComparison.OrdinalIgnoreCase))
+            {
+                existingIndex = i;
+                break;
+            }
+        }
+
+        if (existingIndex >= 0)
+            PinnedFiles.RemoveAt(existingIndex);
+        else
+        {
+            PinnedFiles.Insert(0, path);
+            while (PinnedFiles.Count > 12)
+                PinnedFiles.RemoveAt(PinnedFiles.Count - 1);
+        }
+
+        var settings = AppSettingsService.Load();
+        settings.IsDarkTheme = IsDarkTheme;
+        settings.RecentFiles = RecentFiles.ToList();
+        settings.PinnedFiles = PinnedFiles.ToList();
+        AppSettingsService.Save(settings);
+        OnPropertyChanged(nameof(PinnedFiles));
+        StatusMessage = existingIndex >= 0
+            ? $"Unpinned {Path.GetFileName(path)}."
+            : $"Pinned {Path.GetFileName(path)} for quick access.";
     }
 
     public void RefreshDefaultAppStatus()
