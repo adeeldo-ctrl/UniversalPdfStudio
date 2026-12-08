@@ -20,6 +20,7 @@ public sealed class MainViewModel : ObservableObject
     private bool _isDarkTheme;
     private byte[]? _cachedSignatureBytes;
     private bool _isDefaultPdfApp;
+    private readonly Dictionary<string, DateTimeOffset> _lastOpenedUtc = new(StringComparer.OrdinalIgnoreCase);
 
     public ObservableCollection<PdfDocumentTab> Tabs { get; } = [];
 
@@ -133,6 +134,11 @@ public sealed class MainViewModel : ObservableObject
             RecentFiles.Add(path);
         foreach (var path in settings.PinnedFiles.Where(File.Exists).Distinct(StringComparer.OrdinalIgnoreCase).Take(12))
             PinnedFiles.Add(path);
+        foreach (var entry in settings.LastOpenedUtc ?? [])
+        {
+            if (!string.IsNullOrWhiteSpace(entry.Key))
+                _lastOpenedUtc[entry.Key] = entry.Value;
+        }
         ThemeManager.ApplyTheme(_isDarkTheme);
         OnPropertyChanged(nameof(ThemeButtonLabel));
         RefreshDefaultAppStatus();
@@ -241,15 +247,35 @@ public sealed class MainViewModel : ObservableObject
         RecentFiles.Insert(0, path);
         while (RecentFiles.Count > 12) RecentFiles.RemoveAt(RecentFiles.Count - 1);
 
+        _lastOpenedUtc[path] = DateTimeOffset.UtcNow;
+        foreach (string stalePath in _lastOpenedUtc.Keys
+                     .Where(key => !RecentFiles.Contains(key, StringComparer.OrdinalIgnoreCase))
+                     .ToList())
+            _lastOpenedUtc.Remove(stalePath);
+
         var settings = AppSettingsService.Load();
         settings.IsDarkTheme = IsDarkTheme;
         settings.RecentFiles = RecentFiles.ToList();
         settings.PinnedFiles = PinnedFiles.ToList();
+        settings.LastOpenedUtc = new Dictionary<string, DateTimeOffset>(_lastOpenedUtc, StringComparer.OrdinalIgnoreCase);
         AppSettingsService.Save(settings);
     }
 
     public bool IsPinnedFile(string path) =>
         PinnedFiles.Contains(path, StringComparer.OrdinalIgnoreCase);
+
+    public string GetLastOpenedLabel(string path)
+    {
+        if (!_lastOpenedUtc.TryGetValue(path, out var openedUtc))
+            return "Opened time unavailable";
+
+        TimeSpan age = DateTimeOffset.UtcNow - openedUtc;
+        if (age < TimeSpan.FromMinutes(1)) return "Opened just now";
+        if (age < TimeSpan.FromHours(1)) return $"Opened {(int)age.TotalMinutes} min ago";
+        if (age < TimeSpan.FromDays(1)) return $"Opened {(int)age.TotalHours} hr ago";
+        if (age < TimeSpan.FromDays(30)) return $"Opened {(int)age.TotalDays} days ago";
+        return $"Last opened {openedUtc.ToLocalTime():dd MMM yyyy}";
+    }
 
     public void TogglePinnedFile(string path)
     {
@@ -278,6 +304,7 @@ public sealed class MainViewModel : ObservableObject
         settings.IsDarkTheme = IsDarkTheme;
         settings.RecentFiles = RecentFiles.ToList();
         settings.PinnedFiles = PinnedFiles.ToList();
+        settings.LastOpenedUtc = new Dictionary<string, DateTimeOffset>(_lastOpenedUtc, StringComparer.OrdinalIgnoreCase);
         AppSettingsService.Save(settings);
         OnPropertyChanged(nameof(PinnedFiles));
         StatusMessage = existingIndex >= 0
