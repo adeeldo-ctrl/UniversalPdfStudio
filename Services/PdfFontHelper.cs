@@ -1,6 +1,7 @@
 using System.IO;
 using PdfSharp.Drawing;
 using PdfSharp.Fonts;
+using System.Windows.Media;
 
 namespace UniversalPdfStudio.Services;
 
@@ -40,6 +41,78 @@ public static class PdfFontHelper
         {
             return new XFont("Arial", sizePt, style);
         }
+    }
+
+    public static string FindClosestInstalledFamily(
+        XGraphics graphics,
+        IEnumerable<(string Text, double WidthPt, double HeightPt)> samples,
+        string preferredFamily,
+        bool bold = false)
+    {
+        ArgumentNullException.ThrowIfNull(graphics);
+        var sampleSet = samples
+            .Where(sample => !string.IsNullOrWhiteSpace(sample.Text) && sample.WidthPt > 0 && sample.HeightPt > 0)
+            .Take(32)
+            .ToList();
+        if (sampleSet.Count == 0) return preferredFamily;
+
+        string[] candidates;
+        try
+        {
+            candidates = Fonts.SystemFontFamilies
+                .Select(family => family.Source)
+                .Append(preferredFamily)
+                .Where(name => !string.IsNullOrWhiteSpace(name))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Take(160)
+                .ToArray();
+        }
+        catch
+        {
+            return preferredFamily;
+        }
+
+        string bestFamily = preferredFamily;
+        double bestScore = double.PositiveInfinity;
+        foreach (string family in candidates)
+        {
+            double totalScore = 0;
+            int measured = 0;
+            foreach (var sample in sampleSet)
+            {
+                double size = Math.Clamp(sample.HeightPt * 0.82, 5, 72);
+                try
+                {
+                    var font = CreateXFont(family, size, bold, false);
+                    XSize measuredSize = graphics.MeasureString(sample.Text, font);
+                    if (measuredSize.Width <= 0 || measuredSize.Height <= 0) continue;
+
+                    double widthError = Math.Abs(Math.Log(Math.Max(0.01, measuredSize.Width) /
+                                                          Math.Max(0.01, sample.WidthPt)));
+                    double heightError = Math.Abs(Math.Log(Math.Max(0.01, measuredSize.Height) /
+                                                           Math.Max(0.01, sample.HeightPt)));
+                    totalScore += widthError * 0.8 + heightError * 0.2;
+                    measured++;
+                }
+                catch
+                {
+                    // Unsupported font families are skipped; the user's preferred family
+                    // remains the fallback if no installed family can be measured.
+                }
+            }
+
+            if (measured == 0) continue;
+            double score = totalScore / measured;
+            if (string.Equals(family, preferredFamily, StringComparison.OrdinalIgnoreCase))
+                score *= 0.98;
+            if (score < bestScore)
+            {
+                bestScore = score;
+                bestFamily = family;
+            }
+        }
+
+        return bestFamily;
     }
 
     private sealed class WindowsFallbackFontResolver : IFontResolver
