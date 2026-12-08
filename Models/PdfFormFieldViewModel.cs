@@ -15,6 +15,7 @@ public sealed class PdfFormFieldViewModel : ObservableObject
     public bool IsTextField { get; }
     public bool IsCheckBox { get; }
     public bool IsChoiceField { get; }
+    public bool IsEditableChoice { get; }
     public bool IsUnsupported { get; }
     public bool IsEnabled { get; }
     public bool IsMultiline { get; }
@@ -56,6 +57,7 @@ public sealed class PdfFormFieldViewModel : ObservableObject
         bool isTextField = false,
         bool isCheckBox = false,
         bool isChoiceField = false,
+        bool isEditableChoice = false,
         bool isUnsupported = false,
         bool isEnabled = true,
         bool isMultiline = false,
@@ -70,6 +72,7 @@ public sealed class PdfFormFieldViewModel : ObservableObject
         IsTextField = isTextField;
         IsCheckBox = isCheckBox;
         IsChoiceField = isChoiceField;
+        IsEditableChoice = isEditableChoice;
         IsUnsupported = isUnsupported;
         IsEnabled = isEnabled;
         IsMultiline = isMultiline;
