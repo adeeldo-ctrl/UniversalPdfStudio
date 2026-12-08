@@ -780,6 +780,7 @@
                                          AllowDrop="True"
                                          PreviewMouseLeftButtonDown="CombineQueue_MouseDown"
                                          PreviewMouseMove="CombineQueue_MouseMove"
+                                         DragOver="CombineQueue_DragOver"
                                          Drop="CombineQueue_Drop"
                                          Background="Transparent" BorderThickness="0"
                                          Visibility="{Binding HasCombineQueueItems, Converter={StaticResource BoolToVis}}">
