@@ -643,6 +643,7 @@ public sealed class MainViewModel : ObservableObject
             ActiveTab.CaptureDiscardBaseline(isDirty: false);
             _ = ReloadTabPagesAsync(ActiveTab, preserveAnnotations: false);
             StatusMessage = $"Saved: {targetPath}";
+            AddActivityEntry("Saved PDF", Path.GetFileName(targetPath));
             return true;
         }
         catch (Exception ex)
