@@ -29,6 +29,7 @@ public sealed class MainViewModel : ObservableObject
     public ObservableCollection<PdfFormFieldViewModel> FormFields { get; } = [];
     public ObservableCollection<CombineFileItem> CombineQueue { get; } = [];
     public bool HasCombineQueueItems => CombineQueue.Count > 0;
+    public bool HasNoCombineQueueItems => CombineQueue.Count == 0;
 
     private CombineFileItem? _selectedCombineFile;
     public CombineFileItem? SelectedCombineFile
@@ -1113,6 +1114,7 @@ public sealed class MainViewModel : ObservableObject
             SelectedCombineFile = CombineQueue[0];
 
         OnPropertyChanged(nameof(HasCombineQueueItems));
+        OnPropertyChanged(nameof(HasNoCombineQueueItems));
         StatusMessage = $"Combine queue: {CombineQueue.Count} PDF file(s).";
     }
 
@@ -1147,6 +1149,7 @@ public sealed class MainViewModel : ObservableObject
         CombineQueue.Clear();
         SelectedCombineFile = null;
         OnPropertyChanged(nameof(HasCombineQueueItems));
+        OnPropertyChanged(nameof(HasNoCombineQueueItems));
         StatusMessage = "Combine queue cleared.";
     }
 
@@ -1192,6 +1195,9 @@ public sealed class MainViewModel : ObservableObject
             }
 
             ClearCombineQueue();
+            StatusMessage = appendToCurrent
+                ? $"Appended {queuedFiles.Count} PDF file(s) to the active document."
+                : $"Combined {queuedFiles.Count} PDF file(s) into a new document.";
         });
     }
 
