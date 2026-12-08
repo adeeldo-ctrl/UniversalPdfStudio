@@ -38,6 +38,7 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 ## Editable OCR and scan recovery
 - [ ] Test clean, skewed, low-resolution, faded, multi-column, table, mixed-language, and rotated scans.
 - [ ] Confirm the original scan remains recoverable and the workflow never overwrites the source file.
+- [ ] Verify the installed-font selector populates, defaults safely, and embeds the chosen font family in the OCR text layer.
 - [ ] Review OCR confidence and correct low-confidence words before applying.
 - [ ] Verify OCR text is selectable and editable in Edit PDF, not only searchable/invisible.
 - [ ] Check font matching, font size, weight, text color, line spacing, columns, and alignment against the scan; confirm fallback-font limitations are disclosed.
@@ -46,7 +47,8 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 ## Compare Two PDFs
 - [ ] Compare identical PDFs and confirm no false differences.
 - [ ] Compare text-only, image-only, layout, rotation, page-size, page-order, inserted-page, and removed-page changes.
-- [ ] Verify synchronized side-by-side view, overlay/blink view, visual-difference sensitivity, and text-difference summary.
+- [ ] Verify the Compare PDFs dialog selects two independent files, shows page statuses, side-by-side previews, visual diff preview, text differences, and exports a TXT report.
+- [ ] Verify synchronized zoom/pan, overlay/blink view, adjustable visual-difference sensitivity, and inserted/reordered-page alignment when implemented.
 - [ ] Export the comparison report and confirm neither input PDF was modified.
 
 ## Additional PDF tools
