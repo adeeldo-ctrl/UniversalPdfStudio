@@ -1040,6 +1040,7 @@ public partial class MainWindow : Window
     private async void Watermark_Click(object sender, RoutedEventArgs e) => await ViewModel.OpenWatermarkManagerAsync();
     private async void Ocr_Click(object sender, RoutedEventArgs e) => await ViewModel.RunOcrAsync();
     private async void Compress_Click(object sender, RoutedEventArgs e) => await ViewModel.CompressPdfAsync();
+    private async void PageNumbers_Click(object sender, RoutedEventArgs e) => await ViewModel.AddPageNumbersAsync();
     private async void PdfToWord_Click(object sender, RoutedEventArgs e) => await ViewModel.ConvertPdfToWordAsync();
     private async void PdfToPowerPoint_Click(object sender, RoutedEventArgs e) => await ViewModel.ConvertPdfToPowerPointAsync();
     private async void PdfToExcel_Click(object sender, RoutedEventArgs e) => await ViewModel.ConvertPdfToExcelAsync();
