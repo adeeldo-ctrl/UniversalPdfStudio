@@ -761,7 +761,7 @@
                                                     </StackPanel>
                                                     <TextBox Grid.Column="1" Grid.RowSpan="2"
                                                              Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                             AcceptsReturn="True" TextWrapping="Wrap"
+                                                             AcceptsReturn="{Binding IsMultiline}" MaxLength="{Binding MaxLength}" TextWrapping="Wrap"
                                                              MinHeight="36" MaxHeight="110"
                                                              VerticalContentAlignment="Center"
                                                              Visibility="{Binding IsTextField, Converter={StaticResource BoolToVis}}"
