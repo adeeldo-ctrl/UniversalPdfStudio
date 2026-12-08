@@ -1,4 +1,5 @@
 using System.IO;
+using PdfSharp.Pdf;
 using PdfSharp.Pdf.AcroForms;
 using PdfSharp.Pdf.IO;
 using UniversalPdfStudio.Models;
@@ -29,9 +30,8 @@ public static class PdfFormService
             var field = acroForm.Fields[name];
             if (field is null)
                 continue;
-            string displayName = string.IsNullOrWhiteSpace(field.AlternateName)
-                ? name
-                : field.AlternateName;
+            string alternateName = field.Elements.GetString("/TU");
+            string displayName = string.IsNullOrWhiteSpace(alternateName) ? name : alternateName;
 
             bool enabled = !field.ReadOnly;
             switch (field)
@@ -51,20 +51,24 @@ public static class PdfFormService
 
                 case PdfComboBoxField combo:
                     result.Add(new PdfFormFieldViewModel(
-                        name, displayName, "Dropdown", value: combo.Value,
-                        isChoiceField: true, isEnabled: enabled, options: combo.Options));
+                        name, displayName, "Dropdown",
+                        value: combo.Elements.GetString(PdfAcroField.Keys.V),
+                        isChoiceField: true, isEnabled: enabled,
+                        options: ReadChoiceOptions(combo)));
                     break;
 
                 case PdfListBoxField list:
                     result.Add(new PdfFormFieldViewModel(
-                        name, displayName, "List", value: list.Value?.FirstOrDefault(),
-                        isChoiceField: true, isEnabled: enabled, options: list.Options));
+                        name, displayName, "List (single selection)",
+                        value: list.Elements.GetString(PdfAcroField.Keys.V),
+                        isChoiceField: true, isEnabled: enabled,
+                        options: ReadChoiceOptions(list)));
                     break;
 
-                case PdfRadioButtonField radio:
+                case PdfRadioButtonField:
                     result.Add(new PdfFormFieldViewModel(
-                        name, displayName, "Radio group", value: radio.Value,
-                        isChoiceField: true, isEnabled: enabled, options: radio.Options));
+                        name, displayName, "Radio group (read-only)",
+                        isUnsupported: true, isEnabled: false));
                     break;
 
                 default:
@@ -75,6 +79,24 @@ public static class PdfFormService
         }
 
         return result;
+    }
+
+    private static List<string> ReadChoiceOptions(PdfAcroField field)
+    {
+        var options = new List<string>();
+        var optionArray = field.Elements.GetArray(PdfChoiceField.Keys.Opt);
+        if (optionArray is null)
+            return options;
+
+        foreach (var item in optionArray.Elements)
+        {
+            if (item is PdfArray pair && pair.Elements.Count > 0)
+                options.Add(pair.Elements[0].ToString() ?? string.Empty);
+            else
+                options.Add(item.ToString() ?? string.Empty);
+        }
+
+        return options;
     }
 
     public static byte[] FillFields(byte[] pdfBytes, IEnumerable<PdfFormFieldViewModel> fields)
@@ -105,22 +127,22 @@ public static class PdfFormService
                     break;
 
                 case PdfComboBoxField combo:
-                    if (combo.Options.Contains(item.Value))
-                        combo.Value = item.Value;
-                    else if (string.IsNullOrEmpty(item.Value))
-                        combo.Value = string.Empty;
+                {
+                    var options = ReadChoiceOptions(combo);
+                    int selectedIndex = options.IndexOf(item.Value);
+                    if (selectedIndex >= 0)
+                        combo.SelectedIndex = selectedIndex;
                     break;
+                }
 
                 case PdfListBoxField list:
-                    list.Value = string.IsNullOrEmpty(item.Value)
-                        ? Array.Empty<string>()
-                        : new[] { item.Value };
+                {
+                    var options = ReadChoiceOptions(list);
+                    int selectedIndex = options.IndexOf(item.Value);
+                    if (selectedIndex >= 0)
+                        list.SelectedIndex = selectedIndex;
                     break;
-
-                case PdfRadioButtonField radio:
-                    if (radio.Options.Contains(item.Value))
-                        radio.Value = item.Value;
-                    break;
+                }
             }
         }
 
