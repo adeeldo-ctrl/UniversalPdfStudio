@@ -1700,6 +1700,8 @@ public sealed class MainViewModel : ObservableObject
                 sourceSnapshot,
                 dialog.Prefix,
                 dialog.Suffix,
+                dialog.HeaderText,
+                dialog.FooterText,
                 dialog.StartingNumber,
                 dialog.DigitWidth,
                 dialog.IncludeTotalPages,
