@@ -672,6 +672,26 @@ public sealed class MainViewModel : ObservableObject
         StatusMessage = $"Rotated page {idx + 1} by {deltaDeg}°.";
     }
 
+    public async Task RotatePagesAsync(IReadOnlyCollection<int> pageIndices, int deltaDegrees)
+    {
+        if (ActiveTab is null) return;
+        var indices = pageIndices.Distinct().Where(i => i >= 0 && i < ActiveTab.PageCount).Order().ToList();
+        if (indices.Count == 0) return;
+
+        var tab = ActiveTab;
+        PushUndoSnapshot();
+        byte[] source = tab.WorkingPdfBytes;
+        tab.WorkingPdfBytes = await Task.Run(() =>
+        {
+            byte[] result = source;
+            foreach (int index in indices)
+                result = PdfEditorService.RotatePage(result, index, deltaDegrees);
+            return result;
+        });
+        await ReloadTabPagesAsync(tab, preserveAnnotations: true);
+        StatusMessage = $"Rotated {indices.Count} selected page(s) by {deltaDegrees}°.";
+    }
+
     public async Task MoveCurrentPageAsync(int offset)
     {
         if (ActiveTab is null) return;
@@ -741,6 +761,54 @@ public sealed class MainViewModel : ObservableObject
             ann.PageIndex--;
         await ReloadTabPagesAsync(ActiveTab, preserveAnnotations: true);
         StatusMessage = $"Deleted page {delIdx + 1}.";
+    }
+
+    public async Task DeletePagesAsync(IReadOnlyCollection<int> pageIndices)
+    {
+        if (ActiveTab is null) return;
+        var tab = ActiveTab;
+        var indices = pageIndices.Distinct().Where(i => i >= 0 && i < tab.PageCount).Order().ToList();
+        if (indices.Count == 0) return;
+        if (indices.Count >= tab.PageCount)
+        {
+            MessageBox.Show("A PDF must contain at least one page. Select fewer pages to delete.",
+                "Delete Pages", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        int oldCurrent = tab.CurrentPageIndex;
+        PushUndoSnapshot();
+        tab.WorkingPdfBytes = await Task.Run(() => PdfEditorService.DeletePages(tab.WorkingPdfBytes, indices));
+
+        foreach (var page in tab.Pages.Where(p => indices.Contains(p.PageIndex)))
+            page.Annotations.Clear();
+        foreach (var annotation in tab.Pages.SelectMany(p => p.Annotations))
+            annotation.PageIndex -= indices.Count(index => index < annotation.PageIndex);
+
+        int removedBeforeCurrent = indices.Count(index => index < oldCurrent);
+        int nextCurrent = indices.Contains(oldCurrent)
+            ? Math.Min(indices[0] - removedBeforeCurrent, tab.PageCount - indices.Count - 1)
+            : oldCurrent - removedBeforeCurrent;
+        tab.CurrentPageIndex = Math.Clamp(nextCurrent, 0, tab.PageCount - indices.Count - 1);
+
+        await ReloadTabPagesAsync(tab, preserveAnnotations: true);
+        StatusMessage = $"Deleted {indices.Count} selected page(s).";
+    }
+
+    public async Task ExtractPagesByIndicesAsync(IReadOnlyList<int> pageIndices)
+    {
+        if (ActiveTab is null) return;
+        var tab = ActiveTab;
+        var indices = pageIndices.Distinct().Where(i => i >= 0 && i < tab.PageCount).Order().ToList();
+        if (indices.Count == 0) return;
+
+        await RunBusyAsync("Extracting selected pages...", async () =>
+        {
+            byte[] baked = BakeForExport(tab);
+            byte[] extracted = await Task.Run(() => PdfEditorService.ExtractPages(baked, indices));
+            OpenPdfBytesInNewTab(extracted, null,
+                $"{Path.GetFileNameWithoutExtension(tab.DisplayName)}_SelectedPages.pdf", isDirty: true);
+        });
     }
 
     public async Task ExtractPagesAsync()
