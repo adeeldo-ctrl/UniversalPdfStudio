@@ -44,6 +44,14 @@
         <DockPanel Grid.Row="2" Margin="0,0,0,12">
             <Button x:Name="CompareButton" Content="Compare PDFs" Click="Compare_Click"
                     Padding="18,9" FontWeight="SemiBold" IsEnabled="False"/>
+            <StackPanel Orientation="Horizontal" Margin="18,0,0,0" VerticalAlignment="Center">
+                <TextBlock Text="Difference sensitivity" VerticalAlignment="Center" Foreground="#FF667085"/>
+                <Slider x:Name="SensitivitySlider" Minimum="5" Maximum="80" Value="28"
+                        Width="125" Margin="9,0,5,0" VerticalAlignment="Center"
+                        IsSnapToTickEnabled="False"/>
+                <TextBlock Text="{Binding ElementName=SensitivitySlider, Path=Value, StringFormat={}{0:0}}"
+                           VerticalAlignment="Center" Foreground="#FF667085"/>
+            </StackPanel>
             <TextBlock x:Name="SummaryText" Margin="16,0,0,0" VerticalAlignment="Center"
                        Foreground="#FF667085" Text="Choose two PDF files to begin."/>
         </DockPanel>
