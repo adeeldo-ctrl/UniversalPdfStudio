@@ -41,7 +41,11 @@
                 <ComboBoxItem Content="Bottom center"/>
                 <ComboBoxItem Content="Bottom right"/>
             </ComboBox>
-            <CheckBox x:Name="IncludeTotalCheckBox" Grid.Row="6" Grid.Column="1"
+            <TextBlock Grid.Row="6" Text="Header" VerticalAlignment="Center" Margin="0,0,12,12"/>
+            <TextBox x:Name="HeaderTextBox" Grid.Row="6" Grid.Column="1" Padding="8" Margin="0,0,0,12"/>
+            <TextBlock Grid.Row="7" Text="Footer" VerticalAlignment="Center" Margin="0,0,12,12"/>
+            <TextBox x:Name="FooterTextBox" Grid.Row="7" Grid.Column="1" Padding="8" Margin="0,0,0,12"/>
+            <CheckBox x:Name="IncludeTotalCheckBox" Grid.Row="8" Grid.Column="1"
                       Content="Include total page count (e.g. 000001 / 25)" IsChecked="False"/>
         </Grid>
         <DockPanel Grid.Row="2" Margin="0,18,0,0">
