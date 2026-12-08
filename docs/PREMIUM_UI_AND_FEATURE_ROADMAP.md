@@ -122,6 +122,7 @@
 - [x] Add dedicated Organize Pages workspace with larger thumbnails, drag-to-reorder, and page action toolbar.
 - [ ] Add multi-select page operations, insert-from-file, duplicate, and replace-page actions.
 - [x] Add initial Export/Create/Combine action-card workspaces with real conversion and merge actions.
+- [x] Add optional free LibreOffice headless fallback for Word/Excel/PowerPoint to PDF when installed (no bundled runtime or paid service).
 - [ ] Finish Forms workspace and advanced tool polish; continue conversion fidelity improvements.
 - [ ] Consolidated verification.
 - [ ] User approval for final build.
