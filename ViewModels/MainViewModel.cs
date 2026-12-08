@@ -1250,6 +1250,7 @@ public sealed class MainViewModel : ObservableObject
         var exportTargets = targets.ToArray();
         var outputPath = dlg.FileName;
         var separateSheets = optDlg.ExcelSeparateSheets;
+        var visualExport = optDlg.ExcelVisualExport;
 
         await RunBusyAsync($"Exporting {targets.Count} page(s) to Excel (.xlsx)...", async () =>
         {
@@ -1269,15 +1270,27 @@ public sealed class MainViewModel : ObservableObject
 
             // PDF extraction/export remains on the WPF dispatcher because the current
             // PDF processing stack may access dispatcher-owned resources.
-            OfficeConversionService.PdfToExcel(
-                baked, outputPath, exportTargets, progress, separateSheets);
+            if (visualExport)
+            {
+                OfficeConversionService.PdfToExcelVisual(baked, outputPath, exportTargets, 200, progress);
+            }
+            else
+            {
+                OfficeConversionService.PdfToExcel(
+                    baked, outputPath, exportTargets, progress, separateSheets);
+            }
 
             await dispatcher.InvokeAsync(() =>
             {
-                StatusMessage = separateSheets
-                    ? $"Exported {exportTargets.Length} worksheet(s) to {Path.GetFileName(outputPath)}."
-                    : $"Exported {exportTargets.Length} page(s) to one worksheet in {Path.GetFileName(outputPath)}.";
-                MessageBox.Show($"Exported {exportTargets.Length} page(s) to Excel:\n{outputPath}",
+                StatusMessage = visualExport
+                    ? $"Created a visual Excel workbook with {exportTargets.Length} page-image worksheet(s)."
+                    : separateSheets
+                        ? $"Exported {exportTargets.Length} worksheet(s) to {Path.GetFileName(outputPath)}."
+                        : $"Exported {exportTargets.Length} page(s) to one worksheet in {Path.GetFileName(outputPath)}.";
+                string modeNote = visualExport
+                    ? "Each worksheet contains a high-resolution page image. The original page appearance is preserved, but the page content is not editable as spreadsheet cells."
+                    : "Detected text is exported as editable cells; complex page layout may need adjustment.";
+                MessageBox.Show($"Exported {exportTargets.Length} page(s) to Excel:\n{outputPath}\n\n{modeNote}",
                     "PDF to Excel", MessageBoxButton.OK, MessageBoxImage.Information);
             });
         });
