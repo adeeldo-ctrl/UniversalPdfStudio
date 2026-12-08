@@ -900,6 +900,24 @@ public partial class MainWindow : Window
             ScrollToPage(ThumbnailList.SelectedIndex);
     }
 
+    private List<int> GetOrganizerSelectedPageIndices()
+    {
+        return OrganizerPageList.SelectedItems.Cast<PdfPageViewModel>()
+            .Select(page => page.PageIndex).Distinct().Order().ToList();
+    }
+
+    private async void RotateSelectedPagesLeft_Click(object sender, RoutedEventArgs e) =>
+        await ViewModel.RotatePagesAsync(GetOrganizerSelectedPageIndices(), -90);
+
+    private async void RotateSelectedPagesRight_Click(object sender, RoutedEventArgs e) =>
+        await ViewModel.RotatePagesAsync(GetOrganizerSelectedPageIndices(), 90);
+
+    private async void DeleteSelectedPages_Click(object sender, RoutedEventArgs e) =>
+        await ViewModel.DeletePagesAsync(GetOrganizerSelectedPageIndices());
+
+    private async void ExtractSelectedPages_Click(object sender, RoutedEventArgs e) =>
+        await ViewModel.ExtractPagesByIndicesAsync(GetOrganizerSelectedPageIndices());
+
     private void OrganizerPageList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (OrganizerPageList.SelectedItem is PdfPageViewModel page && ViewModel.ActiveTab is not null)
