@@ -140,7 +140,7 @@ No paid cloud conversion API, subscription SDK, or user-document upload service 
 - [x] Add multi-select rotate, delete, and extract page operations.
 - [x] Add duplicate page, insert first page from another PDF, and replace current page from another PDF.
 - [x] Add initial Export/Create workspaces with real conversion actions.
-- [x] Build a Combine Files queue with ordered items, add/remove/reorder/clear controls, and merge-to-new or append-to-current actions.
+- [x] Build a Combine Files queue with add/remove/clear, move buttons, drag-and-drop ordering, file metadata, and merge-to-new or append-to-current actions.
 - [x] Add optional free LibreOffice headless fallback for Word/Excel/PowerPoint to PDF when installed (no bundled runtime or paid service).
 - [x] Build a dedicated Forms workspace with live field search, empty states, change indicators, text length/multiline constraints, Apply / Save actions, and safeguards against accidental loss of pending edits.
 - [x] Add PDF-to-Excel visual-preservation export mode with one high-resolution page image per worksheet alongside editable-cell extraction.
