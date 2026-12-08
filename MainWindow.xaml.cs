@@ -8,6 +8,7 @@ using System.Windows.Media.Animation;
 using System.Windows.Media.Media3D;
 using UniversalPdfStudio.Infrastructure;
 using UniversalPdfStudio.Models;
+using UniversalPdfStudio.Services;
 using UniversalPdfStudio.ViewModels;
 
 namespace UniversalPdfStudio;
