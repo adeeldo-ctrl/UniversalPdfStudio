@@ -1665,6 +1665,34 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
+    public async Task AddPageNumbersAsync()
+    {
+        var tab = ActiveTab;
+        if (tab is null) return;
+
+        var dialog = new PageNumberDialog { Owner = Application.Current.MainWindow };
+        if (dialog.ShowDialog() != true) return;
+
+        await RunBusyAsync("Adding Bates and page numbers...", async () =>
+        {
+            PushUndoSnapshot();
+            byte[] sourceSnapshot = tab.WorkingPdfBytes;
+            byte[] numberedPdf = await Task.Run(() => PdfEditorService.AddPageNumbers(
+                sourceSnapshot,
+                dialog.Prefix,
+                dialog.Suffix,
+                dialog.StartingNumber,
+                dialog.DigitWidth,
+                dialog.IncludeTotalPages,
+                dialog.FontSize,
+                dialog.Position));
+            tab.WorkingPdfBytes = numberedPdf;
+            await ReloadTabPagesAsync(tab, preserveAnnotations: true);
+        });
+
+        StatusMessage = "Page numbering applied. Save the PDF to keep the new labels.";
+    }
+
     public async Task CompressPdfAsync()
     {
         if (ActiveTab is null) return;
