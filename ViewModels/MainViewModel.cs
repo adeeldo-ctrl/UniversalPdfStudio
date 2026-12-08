@@ -745,6 +745,76 @@ public sealed class MainViewModel : ObservableObject
         StatusMessage = $"Inserted blank page at {insertAt + 1}.";
     }
 
+    public async Task DuplicateCurrentPageAsync()
+    {
+        if (ActiveTab is null) return;
+        var tab = ActiveTab;
+        int sourceIndex = tab.CurrentPageIndex;
+        int insertAt = sourceIndex + 1;
+        await RunBusyAsync("Duplicating page...", async () =>
+        {
+            byte[] baked = BakeForExport(tab);
+            PushUndoSnapshot();
+            tab.WorkingPdfBytes = await Task.Run(() => PdfEditorService.DuplicatePage(baked, sourceIndex));
+            foreach (var page in tab.Pages) page.Annotations.Clear();
+            await ReloadTabPagesAsync(tab, preserveAnnotations: false);
+            tab.CurrentPageIndex = insertAt;
+            StatusMessage = $"Duplicated page {sourceIndex + 1}.";
+        });
+    }
+
+    public async Task InsertFirstPageFromPdfAsync()
+    {
+        if (ActiveTab is null) return;
+        var dialog = new OpenFileDialog
+        {
+            Filter = "PDF Documents (*.pdf)|*.pdf",
+            Title = "Select a PDF — its first page will be inserted"
+        };
+        if (dialog.ShowDialog() != true) return;
+
+        var tab = ActiveTab;
+        int insertAt = tab.CurrentPageIndex + 1;
+        await RunBusyAsync("Inserting page from PDF...", async () =>
+        {
+            byte[] destination = BakeForExport(tab);
+            byte[] source = await File.ReadAllBytesAsync(dialog.FileName);
+            PushUndoSnapshot();
+            tab.WorkingPdfBytes = await Task.Run(() =>
+                PdfEditorService.InsertPageFromPdf(destination, source, 0, insertAt));
+            foreach (var page in tab.Pages) page.Annotations.Clear();
+            await ReloadTabPagesAsync(tab, preserveAnnotations: false);
+            tab.CurrentPageIndex = insertAt;
+            StatusMessage = $"Inserted the first page from {Path.GetFileName(dialog.FileName)}.";
+        });
+    }
+
+    public async Task ReplaceCurrentPageFromPdfAsync()
+    {
+        if (ActiveTab is null) return;
+        var dialog = new OpenFileDialog
+        {
+            Filter = "PDF Documents (*.pdf)|*.pdf",
+            Title = "Select a PDF — its first page will replace the current page"
+        };
+        if (dialog.ShowDialog() != true) return;
+
+        var tab = ActiveTab;
+        int targetIndex = tab.CurrentPageIndex;
+        await RunBusyAsync("Replacing page...", async () =>
+        {
+            byte[] destination = BakeForExport(tab);
+            byte[] source = await File.ReadAllBytesAsync(dialog.FileName);
+            PushUndoSnapshot();
+            tab.WorkingPdfBytes = await Task.Run(() =>
+                PdfEditorService.ReplacePageFromPdf(destination, source, targetIndex, 0));
+            foreach (var page in tab.Pages) page.Annotations.Clear();
+            await ReloadTabPagesAsync(tab, preserveAnnotations: false);
+            tab.CurrentPageIndex = targetIndex;
+            StatusMessage = $"Replaced page {targetIndex + 1} with the first page from {Path.GetFileName(dialog.FileName)}.";
+        });
+    }
+
     public async Task DeleteCurrentPageAsync()
     {
         if (ActiveTab is null) return;
