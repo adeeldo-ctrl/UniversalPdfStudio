@@ -409,6 +409,8 @@ public static class PdfEditorService
         byte[] pdfBytes,
         string prefix,
         string suffix,
+        string headerText,
+        string footerText,
         int startingNumber,
         int digitWidth,
         bool includeTotalPages,
@@ -453,6 +455,15 @@ public static class PdfEditorService
             };
 
             var font = PdfFontHelper.CreateXFont("Arial", fontSize, false, false);
+            if (!string.IsNullOrWhiteSpace(headerText))
+                graphics.DrawString(headerText, font, XBrushes.DimGray,
+                    new XRect(margin, margin, Math.Max(20, visualWidth - margin * 2), boxHeight),
+                    XStringFormats.TopLeft);
+            if (!string.IsNullOrWhiteSpace(footerText))
+                graphics.DrawString(footerText, font, XBrushes.DimGray,
+                    new XRect(margin, visualHeight - margin - boxHeight,
+                        Math.Max(20, visualWidth - margin * 2), boxHeight),
+                    XStringFormats.BottomLeft);
             graphics.DrawString(label, font, XBrushes.DimGray,
                 new XRect(x, y, boxWidth, boxHeight), XStringFormats.Center);
         }
