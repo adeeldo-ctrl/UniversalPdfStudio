@@ -850,7 +850,9 @@ public sealed class MainViewModel : ObservableObject
             byte[] baked = BakeForExport(ActiveTab);
             var progress = new Progress<(int Current, int Total)>(p =>
                 StatusMessage = $"Exporting PDF to Word: page {p.Current} of {p.Total}...");
-            await Task.Run(() => OfficeConversionService.PdfToWord(baked, dlg.FileName, targets, progress));
+            // Keep this conversion on the WPF dispatcher: PDF render/font backends can
+            // touch dispatcher-owned resources, and a worker causes cross-thread failures.
+            OfficeConversionService.PdfToWord(baked, dlg.FileName, targets, progress);
             StatusMessage = $"Exported {targets.Count} page(s) to {Path.GetFileName(dlg.FileName)}.";
             MessageBox.Show($"Exported {targets.Count} page(s) to Word:\n{dlg.FileName}", "PDF to Word", MessageBoxButton.OK, MessageBoxImage.Information);
         });
@@ -887,7 +889,9 @@ public sealed class MainViewModel : ObservableObject
             byte[] baked = BakeForExport(ActiveTab);
             var progress = new Progress<(int Current, int Total)>(p =>
                 StatusMessage = $"Exporting PowerPoint slide {p.Current} of {p.Total}...");
-            await Task.Run(() => OfficeConversionService.PdfToPowerPoint(baked, dlg.FileName, targets, optDlg.SelectedImageDpi, progress));
+            // Render and package on the owning dispatcher to avoid cross-thread access
+            // inside the PDF rendering stack.
+            OfficeConversionService.PdfToPowerPoint(baked, dlg.FileName, targets, optDlg.SelectedImageDpi, progress);
             StatusMessage = $"Exported {targets.Count} visual slide(s) to {Path.GetFileName(dlg.FileName)}.";
             MessageBox.Show(
                 $"Exported {targets.Count} PDF page(s) as image-based slides:\n{dlg.FileName}\n\nSlide contents are visual snapshots and are not editable PowerPoint text or shapes.",
@@ -940,8 +944,10 @@ public sealed class MainViewModel : ObservableObject
                         StatusMessage = $"Exporting PDF to Excel: page {p.Current} of {p.Total}...");
             });
 
-            await Task.Run(() => OfficeConversionService.PdfToExcel(
-                baked, outputPath, exportTargets, progress, separateSheets));
+            // PDF extraction/export remains on the WPF dispatcher because the current
+            // PDF processing stack may access dispatcher-owned resources.
+            OfficeConversionService.PdfToExcel(
+                baked, outputPath, exportTargets, progress, separateSheets);
 
             await dispatcher.InvokeAsync(() =>
             {
