@@ -13,6 +13,9 @@ public partial class ComparePdfsDialog : Window
     private string? _originalPath;
     private string? _revisedPath;
     private PdfComparisonResult? _comparison;
+    private byte[]? _originalBytes;
+    private byte[]? _revisedBytes;
+    private int _pageSelectionVersion;
 
     public ComparePdfsDialog()
     {
@@ -74,9 +77,9 @@ public partial class ComparePdfsDialog : Window
 
         try
         {
-            byte[] originalBytes = await File.ReadAllBytesAsync(_originalPath);
-            byte[] revisedBytes = await File.ReadAllBytesAsync(_revisedPath);
-            _comparison = await PdfComparisonService.CompareAsync(originalBytes, revisedBytes, pixelThreshold: (byte)Math.Clamp(Math.Round(SensitivitySlider.Value), 1, 255));
+            _originalBytes = await File.ReadAllBytesAsync(_originalPath);
+            _revisedBytes = await File.ReadAllBytesAsync(_revisedPath);
+            _comparison = await PdfComparisonService.CompareAsync(_originalBytes, _revisedBytes, pixelThreshold: (byte)Math.Clamp(Math.Round(SensitivitySlider.Value), 1, 255));
 
             var items = _comparison.Pages.Select(page => new PageResultItem(
                 page,
@@ -115,18 +118,39 @@ public partial class ComparePdfsDialog : Window
         }
     }
 
-    private void PageResultsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private async void PageResultsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (PageResultsList.SelectedItem is not PageResultItem item) return;
+        int selectionVersion = ++_pageSelectionVersion;
         var page = item.Page;
         SelectedPageTitle.Text = item.Title;
         DifferenceImage.Source = page.DifferenceImagePng is { Length: > 0 } png
             ? LoadImage(png)
             : null;
-        OriginalPageImage.Source = page.OriginalPageImagePng is { Length: > 0 } oldPng
-            ? LoadImage(oldPng) : null;
-        RevisedPageImage.Source = page.RevisedPageImagePng is { Length: > 0 } newPng
-            ? LoadImage(newPng) : null;
+
+        byte[]? oldPng = null;
+        byte[]? newPng = null;
+        try
+        {
+            var renderTasks = new List<Task>();
+            if (page.OriginalPageNumber.HasValue && _originalBytes is not null)
+                renderTasks.Add(Task.Run(() => oldPng = PdfRenderService.RenderPagePngBytes(
+                    _originalBytes, page.OriginalPageNumber.Value - 1, 110)));
+            if (page.RevisedPageNumber.HasValue && _revisedBytes is not null)
+                renderTasks.Add(Task.Run(() => newPng = PdfRenderService.RenderPagePngBytes(
+                    _revisedBytes, page.RevisedPageNumber.Value - 1, 110)));
+            await Task.WhenAll(renderTasks);
+        }
+        catch (Exception ex)
+        {
+            if (selectionVersion == _pageSelectionVersion)
+                StatusText.Text = "Could not render selected source page: " + ex.Message;
+            return;
+        }
+
+        if (selectionVersion != _pageSelectionVersion) return;
+        OriginalPageImage.Source = oldPng is not null ? LoadImage(oldPng) : null;
+        RevisedPageImage.Source = newPng is not null ? LoadImage(newPng) : null;
         OverlayOriginalImage.Source = OriginalPageImage.Source;
         OverlayRevisedImage.Source = RevisedPageImage.Source;
         OverlayRevisedImage.Opacity = OverlayOpacitySlider.Value;
@@ -140,7 +164,7 @@ public partial class ComparePdfsDialog : Window
         if (page.PageSizeChanged)
             changes.AppendLine("Page size or rotation changed.");
         if (page.DifferenceImagePng is null && page.Difference is PdfPageDifferenceKind.Added or PdfPageDifferenceKind.Removed)
-            changes.AppendLine("No visual overlay is generated for pages without a matched page.");
+            changes.AppendLine("No visual difference map is generated for pages without a matched page.");
         if (page.Difference == PdfPageDifferenceKind.Reordered)
             changes.AppendLine("This page was matched to a different page position in the revised PDF.");
         TextChanges.Text = changes.Length == 0 ? "No text changes detected." : changes.ToString();
