@@ -74,7 +74,7 @@ public partial class ToolOptionsDialog : Window
             case ToolDialogKind.OcrPdf:
                 Title = "OCR Scanned PDF";
                 HeaderTitle.Text = "Run Optical Character Recognition (OCR)";
-                SubTitle.Text = "Uses Windows built-in offline OCR to embed an invisible searchable text layer and extract text.";
+                SubTitle.Text = "Uses offline Windows OCR to place selectable/searchable text over the scanned page. Choose the closest installed font for later edits; exact font recovery from an image is not guaranteed.";
                 OcrPanel.Visibility = Visibility.Visible;
                 if (ocrLanguages is not null)
                 {
@@ -101,7 +101,7 @@ public partial class ToolOptionsDialog : Window
             case ToolDialogKind.ShowOcrText:
                 Title = "OCR Recognized Text";
                 HeaderTitle.Text = "Recognized Text Output";
-                SubTitle.Text = "A searchable invisible text layer has been embedded into your PDF. You can copy the text below.";
+                SubTitle.Text = "Recognized text is embedded as a selectable/searchable layer. Use Edit PDF to work with recognized text where supported. The chosen font is a closest local match, not guaranteed to be the scan's original font.";
                 OcrResultPanel.Visibility = Visibility.Visible;
                 OcrResultBox.Text = ocrText ?? string.Empty;
                 CancelBtn.Content = "Close";
