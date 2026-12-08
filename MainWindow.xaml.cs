@@ -1053,6 +1053,18 @@ public partial class MainWindow : Window
     private async void ApplyFormFields_Click(object sender, RoutedEventArgs e) =>
         await ViewModel.ApplyFormFieldsAsync();
 
+    private async void SaveFormPdf_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel.FormFields.Any(field => field.IsModified))
+        {
+            await ViewModel.ApplyFormFieldsAsync();
+            if (ViewModel.FormFields.Any(field => field.IsModified))
+                return;
+        }
+
+        await SaveAfterInlineCommitAsync();
+    }
+
     private void OrganizerPageList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (OrganizerPageList.SelectedItem is PdfPageViewModel page && ViewModel.ActiveTab is not null)
