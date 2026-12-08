@@ -175,17 +175,21 @@ public sealed class MainViewModel : ObservableObject
         bool hasExcel = otherPaths.Any(p => Path.GetExtension(p).Equals(".xlsx", StringComparison.OrdinalIgnoreCase));
         bool hasWord = otherPaths.Any(p => Path.GetExtension(p).Equals(".docx", StringComparison.OrdinalIgnoreCase));
         bool hasPowerPoint = otherPaths.Any(p => Path.GetExtension(p).Equals(".pptx", StringComparison.OrdinalIgnoreCase));
-        if ((hasExcel && !ExcelNativePdfExport.IsAvailable) || (hasWord && !OfficeNativePdfExport.IsWordAvailable))
+        bool libreOfficeAvailable = LibreOfficePdfExport.IsAvailable;
+        bool hasBuiltInFallbackOnly =
+            (hasExcel && !ExcelNativePdfExport.IsAvailable && !libreOfficeAvailable) ||
+            (hasWord && !OfficeNativePdfExport.IsWordAvailable && !libreOfficeAvailable);
+        if (hasBuiltInFallbackOnly)
         {
             if (MessageBox.Show(
-                "Microsoft Excel or Word is not installed. The built-in fallback may not preserve every original layout detail, including exact pagination, headers/footers, fonts, and page setup. Continue?",
+                "Neither Microsoft Office nor LibreOffice was detected for at least one selected document. PDF EDITOR will use its built-in fallback, which may not preserve every original layout detail. Continue?",
                 "Office Conversion Limits", MessageBoxButton.OKCancel, MessageBoxImage.Information) != MessageBoxResult.OK)
                 return;
         }
-        if (hasPowerPoint && !OfficeNativePdfExport.IsPowerPointAvailable)
+        if (hasPowerPoint && !OfficeNativePdfExport.IsPowerPointAvailable && !libreOfficeAvailable)
         {
-            MessageBox.Show("PowerPoint-to-PDF requires Microsoft PowerPoint to be installed.",
-                "PowerPoint Required", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show("PowerPoint-to-PDF requires Microsoft PowerPoint or the free LibreOffice desktop application.",
+                "Conversion Application Required", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         if (imagePaths.Count > 0)
