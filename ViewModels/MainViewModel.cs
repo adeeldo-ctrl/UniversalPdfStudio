@@ -1131,6 +1131,18 @@ public sealed class MainViewModel : ObservableObject
         StatusMessage = $"Combine queue: {CombineQueue.Count} PDF file(s).";
     }
 
+    public void ReorderCombineFile(CombineFileItem source, CombineFileItem target)
+    {
+        int sourceIndex = CombineQueue.IndexOf(source);
+        int targetIndex = CombineQueue.IndexOf(target);
+        if (sourceIndex < 0 || targetIndex < 0 || sourceIndex == targetIndex) return;
+
+        CombineQueue.RemoveAt(sourceIndex);
+        CombineQueue.Insert(targetIndex, source);
+        SelectedCombineFile = source;
+        StatusMessage = $"Moved {source.DisplayName} to position {targetIndex + 1}.";
+    }
+
     public void MoveSelectedCombineFile(int direction)
     {
         if (SelectedCombineFile is null || direction == 0) return;
