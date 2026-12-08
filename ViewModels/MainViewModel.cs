@@ -786,8 +786,9 @@ public sealed class MainViewModel : ObservableObject
             annotation.PageIndex -= indices.Count(index => index < annotation.PageIndex);
 
         int removedBeforeCurrent = indices.Count(index => index < oldCurrent);
+        int newPageCount = tab.PageCount - indices.Count;
         int nextCurrent = indices.Contains(oldCurrent)
-            ? Math.Min(indices[0] - removedBeforeCurrent, tab.PageCount - indices.Count - 1)
+            ? Math.Min(indices[0], newPageCount - 1)
             : oldCurrent - removedBeforeCurrent;
         tab.CurrentPageIndex = Math.Clamp(nextCurrent, 0, tab.PageCount - indices.Count - 1);
 
