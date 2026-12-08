@@ -1,0 +1,56 @@
+<Window x:Class="UniversalPdfStudio.Dialogs.PageNumberDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Bates &amp; Page Numbering" Width="520" Height="500"
+        ResizeMode="NoResize" WindowStartupLocation="CenterOwner"
+        Background="#FFF7F8FC">
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <StackPanel Margin="0,0,0,18">
+            <TextBlock Text="BATES &amp; PAGE NUMBERING" FontSize="22" FontWeight="Bold" Foreground="#FF172033"/>
+            <TextBlock Text="Add permanent page labels to a new saved copy of the document."
+                       Margin="0,5,0,0" Foreground="#FF667085" TextWrapping="Wrap"/>
+        </StackPanel>
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <TextBlock Grid.Row="0" Text="Prefix" VerticalAlignment="Center" Margin="0,0,12,12"/>
+            <TextBox x:Name="PrefixTextBox" Grid.Row="0" Grid.Column="1" Text="DOC-" Padding="8" Margin="0,0,0,12"/>
+            <TextBlock Grid.Row="1" Text="Starting number" VerticalAlignment="Center" Margin="0,0,12,12"/>
+            <TextBox x:Name="StartingNumberTextBox" Grid.Row="1" Grid.Column="1" Text="1" Padding="8" Margin="0,0,0,12"/>
+            <TextBlock Grid.Row="2" Text="Number digits" VerticalAlignment="Center" Margin="0,0,12,12"/>
+            <TextBox x:Name="DigitWidthTextBox" Grid.Row="2" Grid.Column="1" Text="6" Padding="8" Margin="0,0,0,12"/>
+            <TextBlock Grid.Row="3" Text="Suffix" VerticalAlignment="Center" Margin="0,0,12,12"/>
+            <TextBox x:Name="SuffixTextBox" Grid.Row="3" Grid.Column="1" Padding="8" Margin="0,0,0,12"/>
+            <TextBlock Grid.Row="4" Text="Font size (pt)" VerticalAlignment="Center" Margin="0,0,12,12"/>
+            <TextBox x:Name="FontSizeTextBox" Grid.Row="4" Grid.Column="1" Text="10" Padding="8" Margin="0,0,0,12"/>
+            <TextBlock Grid.Row="5" Text="Position" VerticalAlignment="Center" Margin="0,0,12,12"/>
+            <ComboBox x:Name="PositionComboBox" Grid.Row="5" Grid.Column="1" SelectedIndex="4" Padding="7" Margin="0,0,0,12">
+                <ComboBoxItem Content="Top left"/>
+                <ComboBoxItem Content="Top center"/>
+                <ComboBoxItem Content="Top right"/>
+                <ComboBoxItem Content="Bottom left"/>
+                <ComboBoxItem Content="Bottom center"/>
+                <ComboBoxItem Content="Bottom right"/>
+            </ComboBox>
+            <CheckBox x:Name="IncludeTotalCheckBox" Grid.Row="6" Grid.Column="1"
+                      Content="Include total page count (e.g. 000001 / 25)" IsChecked="False"/>
+        </Grid>
+        <DockPanel Grid.Row="2" Margin="0,18,0,0">
+            <TextBlock Text="Original PDF remains unchanged; use Save As for the numbered result."
+                       Foreground="#FF667085" VerticalAlignment="Center" TextWrapping="Wrap" Width="275"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" DockPanel.Dock="Right">
+                <Button Content="Cancel" IsCancel="True" Padding="16,8" Margin="0,0,8,0"/>
+                <Button Content="Apply" IsDefault="True" Click="Apply_Click" Padding="18,8"/>
+            </StackPanel>
+        </DockPanel>
+    </Grid>
+</Window>
