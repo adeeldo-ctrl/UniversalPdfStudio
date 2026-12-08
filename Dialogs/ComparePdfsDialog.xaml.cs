@@ -3,7 +3,9 @@ using System.IO;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using UniversalPdfStudio.Services;
 
 namespace UniversalPdfStudio.Dialogs;
@@ -16,10 +18,16 @@ public partial class ComparePdfsDialog : Window
     private byte[]? _originalBytes;
     private byte[]? _revisedBytes;
     private int _pageSelectionVersion;
+    private DispatcherTimer? _blinkTimer;
+    private bool _blinkRevisedVisible;
 
     public ComparePdfsDialog()
     {
         InitializeComponent();
+        _blinkTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(650) };
+        _blinkTimer.Tick += BlinkTimer_Tick;
+        Closed += (_, _) => _blinkTimer?.Stop();
+        ApplyPreviewZoom(PreviewZoomSlider.Value);
     }
 
     private void ChooseOriginal_Click(object sender, RoutedEventArgs e)
@@ -182,16 +190,54 @@ public partial class ComparePdfsDialog : Window
     {
         if (PreviewModeCombo is null || DifferencePreview is null || SideBySidePreview is null ||
             OverlayPreview is null || OverlayControls is null) return;
-        DifferencePreview.Visibility = PreviewModeCombo.SelectedIndex == 0 ? Visibility.Visible : Visibility.Collapsed;
-        SideBySidePreview.Visibility = PreviewModeCombo.SelectedIndex == 1 ? Visibility.Visible : Visibility.Collapsed;
-        OverlayPreview.Visibility = PreviewModeCombo.SelectedIndex == 2 ? Visibility.Visible : Visibility.Collapsed;
-        OverlayControls.Visibility = PreviewModeCombo.SelectedIndex == 2 ? Visibility.Visible : Visibility.Collapsed;
+        int mode = PreviewModeCombo.SelectedIndex;
+        DifferencePreview.Visibility = mode == 0 ? Visibility.Visible : Visibility.Collapsed;
+        SideBySidePreview.Visibility = mode == 1 ? Visibility.Visible : Visibility.Collapsed;
+        OverlayPreview.Visibility = mode >= 2 ? Visibility.Visible : Visibility.Collapsed;
+        OverlayControls.Visibility = mode == 2 ? Visibility.Visible : Visibility.Collapsed;
+        ZoomControls.Visibility = mode == 0 ? Visibility.Collapsed : Visibility.Visible;
+        BlinkHint.Visibility = mode == 3 ? Visibility.Visible : Visibility.Collapsed;
+
+        _blinkTimer?.Stop();
+        if (mode == 3)
+        {
+            _blinkRevisedVisible = false;
+            if (OverlayRevisedImage is not null) OverlayRevisedImage.Opacity = 0;
+            _blinkTimer?.Start();
+        }
+        else if (OverlayRevisedImage is not null)
+        {
+            OverlayRevisedImage.Opacity = mode == 2 ? OverlayOpacitySlider.Value : 1;
+        }
+        ApplyPreviewZoom(PreviewZoomSlider.Value);
     }
 
     private void OverlayOpacitySlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         if (OverlayRevisedImage is not null)
+            if (PreviewModeCombo.SelectedIndex == 2)
             OverlayRevisedImage.Opacity = e.NewValue;
+    }
+
+    private void PreviewZoomSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e) =>
+        ApplyPreviewZoom(e.NewValue);
+
+    private void ApplyPreviewZoom(double zoom)
+    {
+        if (DifferenceImage is null || OriginalPageImage is null || RevisedPageImage is null ||
+            OverlayOriginalImage is null || OverlayRevisedImage is null) return;
+        DifferenceImage.LayoutTransform = new ScaleTransform(zoom, zoom);
+        OriginalPageImage.LayoutTransform = new ScaleTransform(zoom, zoom);
+        RevisedPageImage.LayoutTransform = new ScaleTransform(zoom, zoom);
+        OverlayOriginalImage.LayoutTransform = new ScaleTransform(zoom, zoom);
+        OverlayRevisedImage.LayoutTransform = new ScaleTransform(zoom, zoom);
+    }
+
+    private void BlinkTimer_Tick(object? sender, EventArgs e)
+    {
+        if (PreviewModeCombo.SelectedIndex != 3 || OverlayRevisedImage is null) return;
+        _blinkRevisedVisible = !_blinkRevisedVisible;
+        OverlayRevisedImage.Opacity = _blinkRevisedVisible ? 1 : 0;
     }
 
     private static BitmapImage LoadImage(byte[] bytes)
