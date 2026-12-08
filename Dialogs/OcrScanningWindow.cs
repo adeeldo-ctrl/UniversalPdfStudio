@@ -152,4 +152,11 @@ public sealed class OcrScanningWindow : Window
         _progress.Value = _progress.Maximum;
         Close();
     }
+
+    public void CloseAfterFailure()
+    {
+        _allowClose = true;
+        _scanTransform.BeginAnimation(TranslateTransform.YProperty, null);
+        Close();
+    }
 }
