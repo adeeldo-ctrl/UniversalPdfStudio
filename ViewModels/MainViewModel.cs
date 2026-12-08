@@ -1601,7 +1601,7 @@ public sealed class MainViewModel : ObservableObject
         await RunBusyAsync("Running Windows OCR on PDF pages...", async () =>
         {
             PushUndoSnapshot();
-            var res = await OcrService.RunOcrAsync(ActiveTab.WorkingPdfBytes, pageIndices, dlg.SelectedOcrLanguage, fontFamily: dlg.SelectedOcrFontFamily);
+            var res = await OcrService.RunOcrAsync(ActiveTab.WorkingPdfBytes, pageIndices, dlg.SelectedOcrLanguage, fontFamily: dlg.SelectedOcrFontFamily, visibleEditableText: dlg.OcrVisibleEditableResult);
             ActiveTab.WorkingPdfBytes = res.SearchablePdfBytes;
             extracted = res.ExtractedText;
             wordCount = res.RecognizedWordCount;
@@ -1615,7 +1615,9 @@ public sealed class MainViewModel : ObservableObject
 
         if (extracted is not null)
         {
-            StatusMessage = $"OCR complete — recognized {wordCount} words and embedded a selectable/searchable text layer. Use Edit PDF to work with recognized text where supported.";
+            StatusMessage = dlg.OcrVisibleEditableResult
+                ? $"Editable OCR complete — rebuilt {wordCount} recognized words as visible PDF text. Review the page carefully, then use Edit PDF to adjust text."
+                : $"OCR complete — recognized {wordCount} words and embedded a selectable/searchable text layer. Use Edit PDF to work with recognized text where supported.";
             var resDlg = new ToolOptionsDialog(ToolDialogKind.ShowOcrText, ActiveTab.PageCount, ocrText: extracted)
             {
                 Owner = Application.Current.MainWindow
