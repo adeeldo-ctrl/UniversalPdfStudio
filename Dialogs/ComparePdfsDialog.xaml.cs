@@ -72,7 +72,7 @@ public partial class ComparePdfsDialog : Window
         {
             byte[] originalBytes = await File.ReadAllBytesAsync(_originalPath);
             byte[] revisedBytes = await File.ReadAllBytesAsync(_revisedPath);
-            _comparison = await PdfComparisonService.CompareAsync(originalBytes, revisedBytes);
+            _comparison = await PdfComparisonService.CompareAsync(originalBytes, revisedBytes, pixelThreshold: (byte)Math.Clamp(Math.Round(SensitivitySlider.Value), 1, 255));
 
             var items = _comparison.Pages.Select(page => new PageResultItem(
                 page,
@@ -164,7 +164,7 @@ public partial class ComparePdfsDialog : Window
         report.AppendLine($"Revised: {_revisedPath}");
         report.AppendLine($"Original pages: {_comparison.OriginalPageCount}");
         report.AppendLine($"Revised pages: {_comparison.RevisedPageCount}");
-        report.AppendLine($"Changed: {_comparison.ChangedPageCount}; Added: {_comparison.AddedPageCount}; Removed: {_comparison.RemovedPageCount}");
+        report.AppendLine($"Changed / moved: {_comparison.ChangedPageCount}; Added: {_comparison.AddedPageCount}; Removed: {_comparison.RemovedPageCount}");
         report.AppendLine();
         foreach (var page in _comparison.Pages)
         {
