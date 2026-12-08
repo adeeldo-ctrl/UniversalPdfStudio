@@ -36,6 +36,12 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 
 
 ## Editable OCR and scan recovery
+- [ ] Enter Edit PDF on a mixed native-text/scanned PDF and confirm scan detection identifies only likely scan/low-text pages.
+- [ ] Confirm the Yes / No / Cancel permission choices behave correctly and no OCR changes occur on No or Cancel.
+- [ ] On Yes, verify the animated scanning window stays responsive and updates the current page, scanned-page count, and recognized-word count across the document.
+- [ ] Verify OCR completes before Edit PDF opens, and the user can immediately select/edit reconstructed text.
+- [ ] Verify OCR errors close the progress window cleanly, restore the main window, and leave the original PDF content recoverable.
+- [ ] Test blank pages, sparse text pages, mixed PDFs, long PDFs, rotated scans, and low-quality scans to tune detection thresholds.
 - [ ] Test clean, skewed, low-resolution, faded, multi-column, table, mixed-language, and rotated scans.
 - [ ] Confirm the original scan remains recoverable and the workflow never overwrites the source file.
 - [ ] Verify the installed-font selector populates, defaults safely, and embeds the chosen font family in OCR text.
