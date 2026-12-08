@@ -61,7 +61,11 @@ public partial class MainWindow : Window
         ViewModel.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(MainViewModel.ActiveTab))
+            {
                 ReturnToViewMode();
+                if (FormsWorkspacePanel.Visibility == Visibility.Visible)
+                    _ = ViewModel.LoadFormFieldsAsync();
+            }
         };
         Activated += (_, _) => ViewModel.RefreshDefaultAppStatus();
     }
@@ -140,8 +144,8 @@ public partial class MainWindow : Window
             FormsWorkspacePanel.Visibility = Visibility.Visible;
             NormalActionRibbon.Visibility = Visibility.Collapsed;
             EditPdfRibbon.Visibility = Visibility.Collapsed;
-            _ = ViewModel.LoadFormFieldsAsync();
             ViewModel.StatusMessage = "PDF Forms — detect and fill supported interactive fields.";
+            _ = ViewModel.LoadFormFieldsAsync();
             return;
         }
 
