@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text.Json;
+using UniversalPdfStudio.Models;
 
 namespace UniversalPdfStudio.Services;
 
@@ -11,6 +12,7 @@ public sealed class AppSettings
     public List<string> RecentFiles { get; set; } = [];
     public List<string> PinnedFiles { get; set; } = [];
     public Dictionary<string, DateTimeOffset> LastOpenedUtc { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    public List<RecentActivityEntry> RecentActivity { get; set; } = [];
 }
 
 public static class AppSettingsService
