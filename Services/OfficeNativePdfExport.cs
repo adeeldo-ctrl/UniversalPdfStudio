@@ -24,6 +24,7 @@ internal static class OfficeNativePdfExport
                 appObject = app;
                 app.Visible = false;
                 app.DisplayAlerts = 0;
+                app.AutomationSecurity = 3; // msoAutomationSecurityForceDisable
                 docsObject = app.Documents;
                 dynamic docs = docsObject;
                 docObject = docs.Open(Path.GetFullPath(path), false, true, false);
@@ -52,6 +53,7 @@ internal static class OfficeNativePdfExport
             {
                 dynamic app = Activator.CreateInstance(type) ?? throw new InvalidOperationException("Microsoft PowerPoint could not be started.");
                 appObject = app;
+                app.AutomationSecurity = 3; // msoAutomationSecurityForceDisable
                 presentationsObject = app.Presentations;
                 dynamic presentations = presentationsObject;
                 presentationObject = presentations.Open(Path.GetFullPath(path), true, false, false);
