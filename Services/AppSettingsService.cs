@@ -9,6 +9,7 @@ public sealed class AppSettings
     // start in the Hybrid theme (light canvas + navy navigation).
     public bool IsDarkTheme { get; set; } = false;
     public List<string> RecentFiles { get; set; } = [];
+    public List<string> PinnedFiles { get; set; } = [];
 }
 
 public static class AppSettingsService
