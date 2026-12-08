@@ -1,6 +1,7 @@
 name: Windows x64 build
 
 on:
+  workflow_dispatch:
   pull_request:
     branches: [ main ]
   push:
@@ -25,3 +26,13 @@ jobs:
 
       - name: Build Release x64
         run: dotnet build UniversalPdfStudio.csproj --configuration Release --no-restore --property:Platform=x64
+
+      - name: Publish self-contained Windows x64
+        run: dotnet publish UniversalPdfStudio.csproj --configuration Release --runtime win-x64 --self-contained true --no-restore --property:Platform=x64 --output publish
+
+      - name: Upload publish output
+        uses: actions/upload-artifact@v4
+        with:
+          name: PDF-EDITOR-Windows-x64
+          path: publish/
+          if-no-files-found: error
