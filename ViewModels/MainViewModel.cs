@@ -1574,6 +1574,45 @@ public sealed class MainViewModel : ObservableObject
         await OpenExternalFilesAsync(dlg.FileNames);
     }
 
+    // Automatic scan detection when the user enters Edit PDF.
+    public Task<IReadOnlyList<int>> DetectScannedPagesForEditingAsync()
+    {
+        if (ActiveTab is null)
+            return Task.FromResult<IReadOnlyList<int>>(Array.Empty<int>());
+
+        byte[] snapshot = ActiveTab.WorkingPdfBytes;
+        return OcrService.DetectScannedPagesAsync(snapshot);
+    }
+
+    public async Task<int> RunAutomaticEditableOcrAsync(
+        IReadOnlyList<int> scannedPageIndices,
+        IProgress<OcrProgressUpdate> progress)
+    {
+        var tab = ActiveTab ?? throw new InvalidOperationException("No active PDF is open.");
+        if (scannedPageIndices.Count == 0) return 0;
+
+        var languages = OcrService.GetAvailableLanguages();
+        if (languages.Count == 0)
+            throw new InvalidOperationException("Windows OCR language packs are not installed. Install a language pack to make scanned text editable.");
+
+        PushUndoSnapshot();
+        var result = await OcrService.RunOcrAsync(
+            tab.WorkingPdfBytes,
+            scannedPageIndices,
+            languages.FirstOrDefault(),
+            fontFamily: "Arial",
+            visibleEditableText: true,
+            progress: progress,
+            totalDocumentPages: tab.PageCount);
+
+        tab.WorkingPdfBytes = result.SearchablePdfBytes;
+        await ReloadTabPagesAsync(tab, preserveAnnotations: true);
+        StatusMessage = result.RecognizedWordCount > 0
+            ? $"Automatic OCR complete — rebuilt {result.RecognizedWordCount} words on {scannedPageIndices.Count} scanned page(s). Review the reconstructed text before saving."
+            : "The selected pages were scanned, but no readable text was recognized. The original page content is retained.";
+        return result.RecognizedWordCount;
+    }
+
     // OCR & Compression
     public async Task RunOcrAsync()
     {
