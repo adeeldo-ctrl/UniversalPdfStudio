@@ -127,6 +127,7 @@ public static class OcrService
 
         var orderedPages = pageIndices.Distinct().OrderBy(x => x).ToList();
         int completedScannedPages = 0;
+        string? documentMatchedFontFamily = null;
         foreach (int pageIdx in orderedPages)
         {
             if (pageIdx < 0 || pageIdx >= doc.PageCount) continue;
@@ -188,17 +189,20 @@ public static class OcrService
             PdfEditorService.ApplyVisualTransform(gfx, page);
             var invisibleBrush = new XSolidBrush(XColor.FromArgb(1, 0, 0, 0));
             string selectedFontFamily = string.IsNullOrWhiteSpace(fontFamily) ? "Arial" : fontFamily.Trim();
-            string matchedFontFamily = visibleEditableText
-                ? PdfFontHelper.FindClosestInstalledFamily(
-                    gfx,
-                    ocrResult.Lines.SelectMany(line => line.Words)
-                        .Where(word => !string.IsNullOrWhiteSpace(word.Text))
-                        .Select(word => (
-                            word.Text,
-                            Math.Max(2, word.BoundingRect.Width * ptPerPixel),
-                            Math.Max(6, word.BoundingRect.Height * ptPerPixel))),
-                    selectedFontFamily)
-                : selectedFontFamily;
+            if (visibleEditableText && documentMatchedFontFamily is null)
+            {
+                var fontSamples = ocrResult.Lines.SelectMany(line => line.Words)
+                    .Where(word => !string.IsNullOrWhiteSpace(word.Text))
+                    .Select(word => (
+                        word.Text,
+                        Math.Max(2, word.BoundingRect.Width * ptPerPixel),
+                        Math.Max(6, word.BoundingRect.Height * ptPerPixel)))
+                    .ToList();
+                if (fontSamples.Count > 0)
+                    documentMatchedFontFamily = PdfFontHelper.FindClosestInstalledFamily(
+                        gfx, fontSamples, selectedFontFamily);
+            }
+            string matchedFontFamily = documentMatchedFontFamily ?? selectedFontFamily;
 
             foreach (var line in ocrResult.Lines)
             {
