@@ -122,6 +122,10 @@ No paid cloud conversion API, subscription SDK, or user-document upload service 
 
 
 ### G. Scanned-document recovery and editable OCR
+- [x] Detect textless / very-low-text-density pages when the user enters Edit PDF and ask permission before automatic OCR.
+- [x] On approval, show an animated scan window with current PDF page, scan-page progress, and recognized-word count; OCR likely scanned pages and rebuild visible editable text before opening the editor.
+- [ ] Validate detection thresholds against mixed native-text/scanned PDFs and blank pages; tune false positives/false negatives.
+- [ ] Verify the animation and OCR workflow on long PDFs, mixed language scans, rotated pages, and failure/retry scenarios.
 - Add a dedicated **Editable OCR** workflow alongside the existing searchable-text OCR mode; never silently replace the original scan.
 - Keep an untouched page-image backup layer so the user can revert to the original scan.
 - OCR each selected page with word/line bounding boxes and confidence values; allow language selection and page-range selection.
