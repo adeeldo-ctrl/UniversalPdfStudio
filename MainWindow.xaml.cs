@@ -189,9 +189,9 @@ public partial class MainWindow : Window
                 break;
 
             case "Export PDF":
-                AddWorkspaceCard("W", "PDF to Word", "Extract document text and images into a Word file.", "Export to Word", PdfToWord_Click);
-                AddWorkspaceCard("X", "PDF to Excel", "Extract detected PDF table content into a workbook.", "Export to Excel", PdfToExcel_Click);
-                AddWorkspaceCard("P", "PDF to PowerPoint", "Create slides that preserve the visual appearance of each selected page.", "Export to PowerPoint", PdfToPowerPoint_Click);
+                AddWorkspaceCard("W", "PDF to Word — visual copy", "Each PDF page is embedded as a high-resolution image to preserve its appearance. Text is not editable.", "Export visual Word file", PdfToWord_Click);
+                AddWorkspaceCard("X", "PDF to Excel — editable tables", "Extract detected text and table structure into editable cells. Complex page layout may need adjustment.", "Export to Excel", PdfToExcel_Click);
+                AddWorkspaceCard("P", "PDF to PowerPoint — visual copy", "Each selected PDF page becomes a slide image, preserving the original page appearance.", "Export visual slides", PdfToPowerPoint_Click);
                 AddWorkspaceCard("▧", "PDF to JPEG", "Render pages as high-quality JPEG images.", "Export JPEG", PdfToJpg_Click);
                 AddWorkspaceCard("▧", "PDF to PNG", "Render pages as lossless PNG images.", "Export PNG", PdfToPng_Click);
                 AddWorkspaceCard("DOC", "Word to PDF", "Convert a Word document to PDF using native Office export when available.", "Convert Word", WordToPdf_Click);
