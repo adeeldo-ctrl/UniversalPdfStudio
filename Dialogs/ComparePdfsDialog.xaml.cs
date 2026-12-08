@@ -64,6 +64,7 @@ public partial class ComparePdfsDialog : Window
         if (_originalPath is null || _revisedPath is null) return;
 
         CompareButton.IsEnabled = false;
+        _pageSelectionVersion++;
         ExportReportButton.IsEnabled = false;
         PageResultsList.ItemsSource = null;
         DifferenceImage.Source = null;
@@ -77,9 +78,11 @@ public partial class ComparePdfsDialog : Window
 
         try
         {
-            _originalBytes = await File.ReadAllBytesAsync(_originalPath);
-            _revisedBytes = await File.ReadAllBytesAsync(_revisedPath);
-            _comparison = await PdfComparisonService.CompareAsync(_originalBytes, _revisedBytes, pixelThreshold: (byte)Math.Clamp(Math.Round(SensitivitySlider.Value), 1, 255));
+            byte[] originalBytes = await File.ReadAllBytesAsync(_originalPath);
+            byte[] revisedBytes = await File.ReadAllBytesAsync(_revisedPath);
+            _originalBytes = originalBytes;
+            _revisedBytes = revisedBytes;
+            _comparison = await PdfComparisonService.CompareAsync(originalBytes, revisedBytes, pixelThreshold: (byte)Math.Clamp(Math.Round(SensitivitySlider.Value), 1, 255));
 
             var items = _comparison.Pages.Select(page => new PageResultItem(
                 page,
@@ -130,15 +133,17 @@ public partial class ComparePdfsDialog : Window
 
         byte[]? oldPng = null;
         byte[]? newPng = null;
+        byte[]? originalSource = _originalBytes;
+        byte[]? revisedSource = _revisedBytes;
         try
         {
             var renderTasks = new List<Task>();
-            if (page.OriginalPageNumber.HasValue && _originalBytes is not null)
+            if (page.OriginalPageNumber.HasValue && originalSource is not null)
                 renderTasks.Add(Task.Run(() => oldPng = PdfRenderService.RenderPagePngBytes(
-                    _originalBytes, page.OriginalPageNumber.Value - 1, 110)));
-            if (page.RevisedPageNumber.HasValue && _revisedBytes is not null)
+                    originalSource, page.OriginalPageNumber.Value - 1, 110)));
+            if (page.RevisedPageNumber.HasValue && revisedSource is not null)
                 renderTasks.Add(Task.Run(() => newPng = PdfRenderService.RenderPagePngBytes(
-                    _revisedBytes, page.RevisedPageNumber.Value - 1, 110)));
+                    revisedSource, page.RevisedPageNumber.Value - 1, 110)));
             await Task.WhenAll(renderTasks);
         }
         catch (Exception ex)
