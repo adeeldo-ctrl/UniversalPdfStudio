@@ -918,16 +918,39 @@ public sealed class MainViewModel : ObservableObject
         };
         if (dlg.ShowDialog() != true) return;
 
+        var dispatcher = Application.Current.Dispatcher;
+        var exportTab = ActiveTab;
+        var exportTargets = targets.ToArray();
+        var outputPath = dlg.FileName;
+        var separateSheets = optDlg.ExcelSeparateSheets;
+
         await RunBusyAsync($"Exporting {targets.Count} page(s) to Excel (.xlsx)...", async () =>
         {
-            byte[] baked = BakeForExport(ActiveTab);
-            var progress = new Progress<(int Current, int Total)>(p =>
-                StatusMessage = $"Exporting PDF to Excel: page {p.Current} of {p.Total}...");
-            await Task.Run(() => OfficeConversionService.PdfToExcel(baked, dlg.FileName, targets, progress, optDlg.ExcelSeparateSheets));
-            StatusMessage = optDlg.ExcelSeparateSheets
-                ? $"Exported {targets.Count} worksheet(s) to {Path.GetFileName(dlg.FileName)}."
-                : $"Exported {targets.Count} page(s) to one worksheet in {Path.GetFileName(dlg.FileName)}.";
-            MessageBox.Show($"Exported {targets.Count} page(s) to Excel:\n{dlg.FileName}", "PDF to Excel", MessageBoxButton.OK, MessageBoxImage.Information);
+            // Snapshot all WPF-bound document state on the UI thread before starting
+            // the worker. The conversion worker must never touch the view model.
+            byte[] baked = BakeForExport(exportTab);
+            IProgress<(int Current, int Total)> progress = new Progress<(int Current, int Total)>(p =>
+            {
+                // Marshal explicitly: do not depend on whichever SynchronizationContext
+                // happens to be current when this operation is invoked.
+                if (dispatcher.CheckAccess())
+                    StatusMessage = $"Exporting PDF to Excel: page {p.Current} of {p.Total}...";
+                else
+                    dispatcher.BeginInvoke(() =>
+                        StatusMessage = $"Exporting PDF to Excel: page {p.Current} of {p.Total}...");
+            });
+
+            await Task.Run(() => OfficeConversionService.PdfToExcel(
+                baked, outputPath, exportTargets, progress, separateSheets));
+
+            await dispatcher.InvokeAsync(() =>
+            {
+                StatusMessage = separateSheets
+                    ? $"Exported {exportTargets.Length} worksheet(s) to {Path.GetFileName(outputPath)}."
+                    : $"Exported {exportTargets.Length} page(s) to one worksheet in {Path.GetFileName(outputPath)}.";
+                MessageBox.Show($"Exported {exportTargets.Length} page(s) to Excel:\n{outputPath}",
+                    "PDF to Excel", MessageBoxButton.OK, MessageBoxImage.Information);
+            });
         });
     }
 
