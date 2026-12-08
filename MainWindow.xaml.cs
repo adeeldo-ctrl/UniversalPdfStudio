@@ -27,6 +27,8 @@ public partial class MainWindow : Window
 
     private Point _thumbDragStart;
     private PdfPageViewModel? _draggedPage;
+    private Point _combineQueueDragStart;
+    private CombineFileItem? _draggedCombineFile;
     private Task _pendingCanvasChange = Task.CompletedTask;
     private bool _isPdfEditMode;
     private bool _isLeftSidebarVisible = true;
@@ -1093,6 +1095,37 @@ public partial class MainWindow : Window
 
     private async void ReplacePageFromPdf_Click(object sender, RoutedEventArgs e) =>
         await ViewModel.ReplaceCurrentPageFromPdfAsync();
+
+    private void CombineQueue_MouseDown(object sender, MouseButtonEventArgs e)
+    {
+        _combineQueueDragStart = e.GetPosition(null);
+        var item = FindAncestor<ListBoxItem>((DependencyObject)e.OriginalSource);
+        _draggedCombineFile = item?.DataContext as CombineFileItem;
+    }
+
+    private void CombineQueue_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (e.LeftButton != MouseButtonState.Pressed || _draggedCombineFile is null)
+            return;
+
+        var difference = _combineQueueDragStart - e.GetPosition(null);
+        if (Math.Abs(difference.Y) > SystemParameters.MinimumVerticalDragDistance)
+        {
+            DragDrop.DoDragDrop(CombineQueueList, _draggedCombineFile, DragDropEffects.Move);
+            _draggedCombineFile = null;
+        }
+    }
+
+    private void CombineQueue_Drop(object sender, DragEventArgs e)
+    {
+        if (!e.Data.GetDataPresent(typeof(CombineFileItem)))
+            return;
+
+        var source = e.Data.GetData(typeof(CombineFileItem)) as CombineFileItem;
+        var targetItem = FindAncestor<ListBoxItem>((DependencyObject)e.OriginalSource);
+        if (source is not null && targetItem?.DataContext is CombineFileItem target)
+            ViewModel.ReorderCombineFile(source, target);
+    }
 
     private void AddPdfsToCombine_Click(object sender, RoutedEventArgs e) =>
         ViewModel.AddPdfsToCombine();
