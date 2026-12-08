@@ -315,12 +315,23 @@ public partial class MainWindow : Window
 
         try
         {
-            var protectedBytes = await Task.Run(() => UniversalPdfStudio.Services.PdfSecurityService.Protect(
-                ViewModel.ActiveTab.WorkingPdfBytes, dialog.Options));
+            var activeTab = ViewModel.ActiveTab;
+            foreach (var canvas in FindVisualChildren<Controls.PdfPageCanvas>(PagesItemsControl))
+                canvas.CommitInlineTextEdit();
+            await _pendingCanvasChange;
+
+            byte[] sourceBytes = activeTab.WorkingPdfBytes;
+            var pendingAnnotations = activeTab.Pages.SelectMany(page => page.Annotations).ToList();
+            if (pendingAnnotations.Count > 0)
+                sourceBytes = UniversalPdfStudio.Services.PdfEditorService.BakeAnnotations(sourceBytes, pendingAnnotations);
+
+            var protectedBytes = await Task.Run(() =>
+                UniversalPdfStudio.Services.PdfSecurityService.Protect(sourceBytes, dialog.Options));
             await System.IO.File.WriteAllBytesAsync(saveDialog.FileName, protectedBytes);
-            await ViewModel.OpenExternalFilesAsync(new[] { saveDialog.FileName });
-            NavViewPdf.IsChecked = true;
-            ViewModel.StatusMessage = "Password-protected PDF created.";
+
+            ViewModel.StatusMessage = "Password-protected PDF saved.";
+            MessageBox.Show(this, "Your protected PDF was saved successfully.\n\n" + saveDialog.FileName,
+                "PDF protected", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
