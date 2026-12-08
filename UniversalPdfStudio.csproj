@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <AssemblyName>UniversalPdfStudio</AssemblyName>
+    <RootNamespace>UniversalPdfStudio</RootNamespace>
+    <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
+    <ApplicationTitle>PDF EDITOR</ApplicationTitle>
+    <AssemblyTitle>PDF EDITOR</AssemblyTitle>
+    <Product>PDF EDITOR</Product>
+    <Authors>MADE BY M ADEEL</Authors>
+    <Company>MADE BY M ADEEL</Company>
+    <Copyright>Copyright © 2026 MADE BY M ADEEL</Copyright>
+    <Description>PDF EDITOR - Standalone Windows PDF editor made by M Adeel</Description>
+    <Version>1.0.0</Version>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Content Include="Assets\AppIcon.ico">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Assets\PdfFileIcon.ico">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Resource Include="Assets\MadeByMA_Logo.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="PDFiumCore" Version="157.0.8100" />
+    <PackageReference Include="PDFtoImage" Version="5.1.1" />
+    <PackageReference Include="PdfPig" Version="0.1.11" />
+    <PackageReference Include="PDFsharp" Version="6.2.0" />
+    <PackageReference Include="DocumentFormat.OpenXml" Version="3.3.0" />
+    <PackageReference Include="SkiaSharp" Version="3.119.0" />
+  </ItemGroup>
+
+</Project>

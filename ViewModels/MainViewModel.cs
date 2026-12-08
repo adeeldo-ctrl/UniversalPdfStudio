@@ -1,0 +1,1138 @@
+using System.Collections.ObjectModel;
+using System.IO;
+using System.Windows;
+using Microsoft.Win32;
+using UniversalPdfStudio.Dialogs;
+using UniversalPdfStudio.Infrastructure;
+using UniversalPdfStudio.Models;
+using UniversalPdfStudio.Services;
+
+namespace UniversalPdfStudio.ViewModels;
+
+public sealed class MainViewModel : ObservableObject
+{
+    private PdfDocumentTab? _activeTab;
+    private ToolMode _activeTool = ToolMode.Select;
+    private string _activeColorHex = "#EF4444";
+    private string _statusMessage = "Ready — Open a PDF, Word, Excel, or image file to begin.";
+    private bool _isBusy;
+    private int _sidebarTabIndex; // 0 = Thumbnails, 1 = Search
+    private bool _isDarkTheme = true;
+    private byte[]? _cachedSignatureBytes;
+    private bool _isDefaultPdfApp;
+
+    public ObservableCollection<PdfDocumentTab> Tabs { get; } = [];
+
+    public PdfDocumentTab? ActiveTab
+    {
+        get => _activeTab;
+        set
+        {
+            if (SetProperty(ref _activeTab, value))
+            {
+                OnPropertyChanged(nameof(HasActiveDocument));
+                OnPropertyChanged(nameof(CanUndo));
+                OnPropertyChanged(nameof(CanRedo));
+                if (value is not null && ActiveTool == ToolMode.EditContent)
+                    _ = EnsurePageInspectedAsync(value, value.CurrentPageIndex);
+            }
+        }
+    }
+
+    public bool HasActiveDocument => ActiveTab is not null;
+
+    public ToolMode ActiveTool
+    {
+        get => _activeTool;
+        set
+        {
+            if (SetProperty(ref _activeTool, value))
+            {
+                if (value == ToolMode.EditContent && ActiveTab is not null)
+                    _ = InspectAllPagesAsync(ActiveTab);
+                StatusMessage = $"Tool: {value}";
+            }
+        }
+    }
+
+    public string ActiveColorHex
+    {
+        get => _activeColorHex;
+        set => SetProperty(ref _activeColorHex, value);
+    }
+
+    public string StatusMessage
+    {
+        get => _statusMessage;
+        set => SetProperty(ref _statusMessage, value);
+    }
+
+    public bool IsBusy
+    {
+        get => _isBusy;
+        set => SetProperty(ref _isBusy, value);
+    }
+
+    public int SidebarTabIndex
+    {
+        get => _sidebarTabIndex;
+        set => SetProperty(ref _sidebarTabIndex, value);
+    }
+
+    public bool IsDarkTheme
+    {
+        get => _isDarkTheme;
+        set
+        {
+            if (SetProperty(ref _isDarkTheme, value))
+            {
+                ThemeManager.ApplyTheme(value);
+                AppSettingsService.Save(new AppSettings { IsDarkTheme = value });
+                OnPropertyChanged(nameof(ThemeButtonLabel));
+            }
+        }
+    }
+
+    public string ThemeButtonLabel => IsDarkTheme ? "☀ Light Mode" : "🌙 Dark Mode";
+    public string DefaultPdfAppLabel => _isDefaultPdfApp ? "✓ Default PDF App" : "⚙ Set Default PDF App";
+    public bool CanUndo => ActiveTab?.History.CanUndo ?? false;
+    public bool CanRedo => ActiveTab?.History.CanRedo ?? false;
+
+    public MainViewModel()
+    {
+        _isDarkTheme = AppSettingsService.Load().IsDarkTheme;
+        OnPropertyChanged(nameof(ThemeButtonLabel));
+        RefreshDefaultAppStatus();
+        // Create an initial blank document tab so user can start immediately or open files
+        CreateNewBlankTab();
+    }
+
+    public void RefreshDefaultAppStatus()
+    {
+        _isDefaultPdfApp = FileAssociationService.IsDefaultPdfHandler();
+        OnPropertyChanged(nameof(DefaultPdfAppLabel));
+    }
+
+    public void OpenDefaultPdfAppSettings()
+    {
+        FileAssociationService.OpenWindowsDefaultAppsSettings();
+        RefreshDefaultAppStatus();
+        StatusMessage = "Windows Default Apps opened — choose PDF EDITOR for .pdf files.";
+    }
+
+    public void CreateNewBlankTab()
+    {
+        var bytes = PdfEditorService.CreateBlankPdf();
+        OpenPdfBytesInNewTab(bytes, null, "Untitled.pdf", isDirty: false);
+    }
+
+    public async void OpenFilesDialog()
+    {
+        var dlg = new OpenFileDialog
+        {
+            Multiselect = true,
+            Filter = "Supported Files|*.pdf;*.docx;*.xlsx;*.png;*.jpg;*.jpeg;*.bmp;*.webp|PDF Documents|*.pdf|Word Documents|*.docx|Excel Workbooks|*.xlsx|Images|*.png;*.jpg;*.jpeg;*.bmp;*.webp"
+        };
+        if (dlg.ShowDialog() != true) return;
+        await OpenExternalFilesAsync(dlg.FileNames);
+    }
+
+    public async Task OpenExternalFilesAsync(IEnumerable<string> paths)
+    {
+        var pathList = paths.Where(File.Exists).ToList();
+        if (pathList.Count == 0) return;
+
+        var imagePaths = pathList.Where(p => IsImageExtension(Path.GetExtension(p))).ToList();
+        var otherPaths = pathList.Where(p => !IsImageExtension(Path.GetExtension(p))).ToList();
+        bool hasExcel = otherPaths.Any(p => Path.GetExtension(p).Equals(".xlsx", StringComparison.OrdinalIgnoreCase));
+        bool hasWord = otherPaths.Any(p => Path.GetExtension(p).Equals(".docx", StringComparison.OrdinalIgnoreCase));
+        if ((hasExcel || hasWord) && MessageBox.Show(
+                "These office conversions use the built-in document renderer. They preserve extracted content and basic layout, but do not reproduce every source feature such as exact page setup, headers/footers, formula recalculation, or all cell/paragraph formatting. Continue?",
+                "Office Conversion Limits", MessageBoxButton.OKCancel, MessageBoxImage.Information) != MessageBoxResult.OK)
+            return;
+
+        if (imagePaths.Count > 0)
+        {
+            await RunBusyAsync("Converting image(s) to PDF...", async () =>
+            {
+                var pdfBytes = await Task.Run(() => OfficeConversionService.ImagesToPdf(imagePaths));
+                string title = imagePaths.Count == 1
+                    ? Path.ChangeExtension(Path.GetFileName(imagePaths[0]), ".pdf")
+                    : "Images_Combined.pdf";
+                OpenPdfBytesInNewTab(pdfBytes, null, title, isDirty: true);
+            });
+        }
+
+        foreach (var path in otherPaths)
+        {
+            string ext = Path.GetExtension(path).ToLowerInvariant();
+            if (ext == ".pdf")
+            {
+                var existing = Tabs.FirstOrDefault(t => string.Equals(t.FilePath, path, StringComparison.OrdinalIgnoreCase));
+                if (existing is not null)
+                {
+                    ActiveTab = existing;
+                    continue;
+                }
+                await RunBusyAsync($"Opening {Path.GetFileName(path)}...", async () =>
+                {
+                    byte[] bytes = await File.ReadAllBytesAsync(path);
+                    OpenPdfBytesInNewTab(bytes, path, Path.GetFileName(path), isDirty: false);
+                });
+            }
+            else if (ext == ".docx")
+            {
+                await RunBusyAsync($"Converting {Path.GetFileName(path)} to PDF...", async () =>
+                {
+                    byte[] pdfBytes = await Task.Run(() => OfficeConversionService.WordToPdf(path));
+                    OpenPdfBytesInNewTab(pdfBytes, null, Path.ChangeExtension(Path.GetFileName(path), ".pdf"), isDirty: true);
+                });
+            }
+            else if (ext == ".xlsx")
+            {
+                await RunBusyAsync($"Converting {Path.GetFileName(path)} to PDF...", async () =>
+                {
+                    byte[] pdfBytes = await Task.Run(() => OfficeConversionService.ExcelToPdf(path));
+                    OpenPdfBytesInNewTab(pdfBytes, null, Path.ChangeExtension(Path.GetFileName(path), ".pdf"), isDirty: true);
+                });
+            }
+        }
+    }
+
+    private void OpenPdfBytesInNewTab(byte[] pdfBytes, string? filePath, string displayName, bool isDirty)
+    {
+        var tab = new PdfDocumentTab
+        {
+            WorkingPdfBytes = pdfBytes,
+            FilePath = filePath,
+            DisplayName = displayName,
+            IsDirty = isDirty
+        };
+        foreach (var wm in WatermarkService.ReadWatermarks(pdfBytes))
+            tab.Watermarks.Add(wm);
+        tab.CaptureDiscardBaseline(isDirty);
+
+        // Replace untouched initial empty tab if it has no path, no edits, and 1 blank page
+        if (Tabs.Count == 1 && Tabs[0].FilePath is null && !Tabs[0].IsDirty && Tabs[0].Pages.Count == 1 &&
+            Tabs[0].Pages[0].Annotations.Count == 0 && filePath is not null)
+        {
+            Tabs.RemoveAt(0);
+        }
+
+        Tabs.Add(tab);
+        ActiveTab = tab;
+        _ = ReloadTabPagesAsync(tab, preserveAnnotations: false);
+    }
+
+    public async Task ReloadTabPagesAsync(PdfDocumentTab tab, bool preserveAnnotations)
+    {
+        var savedAnnotations = preserveAnnotations
+            ? tab.Pages.SelectMany(p => p.Annotations).ToList()
+            : [];
+
+        var metas = await Task.Run(() => PdfRenderService.GetPageMetas(tab.WorkingPdfBytes));
+        var dispatcher = Application.Current?.Dispatcher;
+
+        void RebuildPageModels()
+        {
+            tab.Pages.Clear();
+            for (int i = 0; i < metas.Count; i++)
+            {
+                var pvm = new PdfPageViewModel
+                {
+                    PageIndex = i,
+                    WidthPt = metas[i].WidthPt,
+                    HeightPt = metas[i].HeightPt
+                };
+                foreach (var ann in savedAnnotations.Where(a => a.PageIndex == i))
+                    pvm.Annotations.Add(ann);
+                tab.Pages.Add(pvm);
+            }
+
+            tab.CurrentPageIndex = Math.Clamp(tab.CurrentPageIndex, 0, Math.Max(0, tab.Pages.Count - 1));
+            tab.NotifyPageCountChanged();
+        }
+
+        if (dispatcher is null || dispatcher.CheckAccess())
+            RebuildPageModels();
+        else
+            await dispatcher.InvokeAsync(RebuildPageModels);
+
+        // PDFium/Skia rasterization stays on worker threads. They return PNG
+        // bytes only; WPF BitmapImage objects are created on the UI Dispatcher.
+        var bytesSnapshot = tab.WorkingPdfBytes;
+        var rendered = await Task.Run(() =>
+        {
+            var pages = new List<(byte[] Page, byte[] Thumbnail)>(metas.Count);
+            for (int i = 0; i < metas.Count; i++)
+            {
+                pages.Add((
+                    PdfRenderService.RenderPagePngBytes(bytesSnapshot, i, 150),
+                    PdfRenderService.RenderThumbnailPngBytes(bytesSnapshot, i, 160)));
+            }
+            return pages;
+        });
+
+        void ApplyRenderedPages()
+        {
+            for (int i = 0; i < rendered.Count && i < tab.Pages.Count; i++)
+            {
+                tab.Pages[i].PageImage = PdfRenderService.BitmapSourceFromPng(rendered[i].Page);
+                tab.Pages[i].ThumbnailImage = PdfRenderService.BitmapSourceFromPng(rendered[i].Thumbnail);
+            }
+        }
+
+        if (dispatcher is null || dispatcher.CheckAccess())
+            ApplyRenderedPages();
+        else
+            await dispatcher.InvokeAsync(ApplyRenderedPages);
+
+        if (ActiveTool == ToolMode.EditContent)
+            await InspectAllPagesAsync(tab);
+    }
+
+    private async Task EnsurePageInspectedAsync(PdfDocumentTab tab, int pageIndex)
+    {
+        if (pageIndex < 0 || pageIndex >= tab.Pages.Count) return;
+        var pvm = tab.Pages[pageIndex];
+        if (pvm.DetectedTextBlocks.Count > 0 || pvm.DetectedImages.Count > 0) return;
+
+        var (blocks, images) = await Task.Run(() => PdfInspectService.InspectPage(tab.WorkingPdfBytes, pageIndex));
+        void ApplyInspection()
+        {
+            pvm.DetectedTextBlocks.Clear();
+            foreach (var b in blocks) pvm.DetectedTextBlocks.Add(b);
+            pvm.DetectedImages.Clear();
+            foreach (var im in images) pvm.DetectedImages.Add(im);
+        }
+
+        var dispatcher = Application.Current?.Dispatcher;
+        if (dispatcher is null || dispatcher.CheckAccess())
+            ApplyInspection();
+        else
+            await dispatcher.InvokeAsync(ApplyInspection);
+    }
+
+    private async Task InspectAllPagesAsync(PdfDocumentTab tab)
+    {
+        for (int i = 0; i < tab.Pages.Count; i++)
+            await EnsurePageInspectedAsync(tab, i);
+    }
+
+    public bool SaveActiveDocument(bool forceSaveAs = false)
+    {
+        if (ActiveTab is null) return false;
+        string? targetPath = ActiveTab.FilePath;
+
+        if (forceSaveAs || string.IsNullOrWhiteSpace(targetPath))
+        {
+            var dlg = new SaveFileDialog
+            {
+                Filter = "PDF Document (*.pdf)|*.pdf",
+                FileName = ActiveTab.DisplayName.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)
+                    ? ActiveTab.DisplayName
+                    : ActiveTab.DisplayName + ".pdf"
+            };
+            if (dlg.ShowDialog() != true) return false;
+            targetPath = dlg.FileName;
+        }
+
+        try
+        {
+            var allAnns = ActiveTab.Pages.SelectMany(p => p.Annotations).ToList();
+            byte[] outputBytes = ActiveTab.WorkingPdfBytes;
+            if (allAnns.Count > 0)
+            {
+                outputBytes = PdfEditorService.BakeAnnotations(outputBytes, allAnns);
+                foreach (var p in ActiveTab.Pages)
+                    p.Annotations.Clear();
+                ActiveTab.SelectedAnnotation = null;
+                ActiveTab.WorkingPdfBytes = outputBytes;
+            }
+
+            File.WriteAllBytes(targetPath, outputBytes);
+            ActiveTab.FilePath = targetPath;
+            ActiveTab.IsDirty = false;
+            ActiveTab.CaptureDiscardBaseline(isDirty: false);
+            _ = ReloadTabPagesAsync(ActiveTab, preserveAnnotations: false);
+            StatusMessage = $"Saved: {targetPath}";
+            return true;
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Failed to save PDF:\n{ex.Message}", "Save Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            return false;
+        }
+    }
+
+    public void CloseTab(PdfDocumentTab tab)
+    {
+        if (tab.IsDirty)
+        {
+            var res = MessageBox.Show(
+                $"Save changes to \"{tab.DisplayName}\" before closing?",
+                "Unsaved Changes",
+                MessageBoxButton.YesNoCancel,
+                MessageBoxImage.Question);
+
+            if (res == MessageBoxResult.Cancel) return;
+            if (res == MessageBoxResult.Yes)
+            {
+                ActiveTab = tab;
+                if (!SaveActiveDocument()) return;
+            }
+        }
+
+        int idx = Tabs.IndexOf(tab);
+        Tabs.Remove(tab);
+        if (Tabs.Count > 0)
+            ActiveTab = Tabs[Math.Clamp(idx, 0, Tabs.Count - 1)];
+        else
+            ActiveTab = null;
+    }
+
+    public void PushUndoSnapshot()
+    {
+        if (ActiveTab is null) return;
+        ActiveTab.History.PushUndo(ActiveTab.CaptureSnapshot());
+        ActiveTab.IsDirty = true;
+        OnPropertyChanged(nameof(CanUndo));
+        OnPropertyChanged(nameof(CanRedo));
+    }
+
+    public async void Undo()
+    {
+        if (ActiveTab is null || !ActiveTab.History.CanUndo) return;
+        var prev = ActiveTab.History.Undo(ActiveTab.CaptureSnapshot());
+        if (prev is null) return;
+        await RestoreSnapshotAsync(ActiveTab, prev);
+    }
+
+    public async void Redo()
+    {
+        if (ActiveTab is null || !ActiveTab.History.CanRedo) return;
+        var next = ActiveTab.History.Redo(ActiveTab.CaptureSnapshot());
+        if (next is null) return;
+        await RestoreSnapshotAsync(ActiveTab, next);
+    }
+
+    private async Task RestoreSnapshotAsync(PdfDocumentTab tab, DocumentSnapshot snap, bool isDirty = true)
+    {
+        bool pdfBytesChanged = !tab.WorkingPdfBytes.AsSpan().SequenceEqual(snap.PdfBytes);
+        tab.WorkingPdfBytes = snap.PdfBytes;
+        tab.SelectedAnnotation = null;
+        tab.Watermarks.Clear();
+        foreach (var wm in snap.Watermarks) tab.Watermarks.Add(wm);
+
+        if (pdfBytesChanged)
+        {
+            foreach (var p in tab.Pages) p.Annotations.Clear();
+            await ReloadTabPagesAsync(tab, preserveAnnotations: false);
+        }
+
+        foreach (var p in tab.Pages) p.Annotations.Clear();
+        foreach (var ann in snap.Annotations)
+        {
+            if (ann.PageIndex >= 0 && ann.PageIndex < tab.Pages.Count)
+                tab.Pages[ann.PageIndex].Annotations.Add(ann);
+        }
+
+        tab.CurrentPageIndex = snap.CurrentPageIndex;
+        tab.IsDirty = isDirty;
+        OnPropertyChanged(nameof(CanUndo));
+        OnPropertyChanged(nameof(CanRedo));
+        StatusMessage = "Action restored.";
+    }
+
+    public async Task DiscardUnsavedChangesAsync(PdfDocumentTab tab)
+    {
+        if (tab.DiscardBaseline is not { } baseline) return;
+        await RestoreSnapshotAsync(tab, baseline, tab.DiscardBaselineIsDirty);
+        tab.SelectedAnnotation = null;
+        StatusMessage = "Unsaved changes discarded.";
+    }
+
+    // Annotation lifecycle callbacks from PdfPageCanvas
+    public void AddAnnotationWithUndo(PdfPageViewModel page, PageAnnotation ann)
+    {
+        if (ActiveTab is null) return;
+        // Native text annotations are temporary edit-session hosts. Do not dirty the document
+        // or add an undo item until the user actually changes the text/formatting.
+        if (!ann.IsNativePdfTextEdit) PushUndoSnapshot();
+        // Set selection first: its canvas refresh must not detach the newly queued inline editor host.
+        ActiveTab.SelectedAnnotation = ann;
+        page.Annotations.Add(ann);
+        ActiveTab.CurrentPageIndex = page.PageIndex;
+        if (ActiveTool is ToolMode.AddText or ToolMode.AddImage or ToolMode.Signature)
+            ActiveTool = ToolMode.Select;
+    }
+
+    public void RecordAnnotationChange()
+    {
+        if (ActiveTab is null) return;
+        ActiveTab.IsDirty = true;
+        OnPropertyChanged(nameof(CanUndo));
+        OnPropertyChanged(nameof(CanRedo));
+    }
+
+    public async Task RecordAnnotationChangeAsync(PdfDocumentTab tab, PageAnnotation ann)
+    {
+        if (!ann.IsNativePdfTextEdit)
+        {
+            if (!ReferenceEquals(ActiveTab, tab))
+            {
+                tab.IsDirty = true;
+                OnPropertyChanged(nameof(CanUndo));
+                OnPropertyChanged(nameof(CanRedo));
+            }
+            else
+            {
+                RecordAnnotationChange();
+            }
+            return;
+        }
+
+        try
+        {
+            byte[] editedBytes = await Task.Run(() => PdfEditorService.BakeAnnotations(tab.WorkingPdfBytes, [ann]));
+            tab.WorkingPdfBytes = editedBytes;
+            if (ann.PageIndex >= 0 && ann.PageIndex < tab.Pages.Count)
+                tab.Pages[ann.PageIndex].Annotations.Remove(ann);
+            if (ReferenceEquals(tab.SelectedAnnotation, ann)) tab.SelectedAnnotation = null;
+            tab.IsDirty = true;
+            await ReloadTabPagesAsync(tab, preserveAnnotations: true);
+            StatusMessage = "Updated the selected PDF text object.";
+            OnPropertyChanged(nameof(CanUndo));
+            OnPropertyChanged(nameof(CanRedo));
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"The PDF text could not be updated with its original font encoding:\n{ex.Message}\n\nThe edit remains pending and the original PDF content has not been replaced.",
+                "Text Edit Not Applied", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    public void PushNativeTextEditUndoSnapshot(PdfDocumentTab tab, PageAnnotation ann)
+    {
+        var snapshot = tab.CaptureSnapshot();
+        snapshot.Annotations.RemoveAll(item => string.Equals(item.Id, ann.Id, StringComparison.Ordinal));
+        tab.History.PushUndo(snapshot);
+        OnPropertyChanged(nameof(CanUndo));
+        OnPropertyChanged(nameof(CanRedo));
+    }
+
+    public void DeleteSelectedAnnotation()
+    {
+        if (ActiveTab?.SelectedAnnotation is not { } sel) return;
+        PushUndoSnapshot();
+
+        if (sel.Type is AnnotationType.EditedText or AnnotationType.EditedImage && sel.OriginalBounds is not null)
+        {
+            // Mark as deleted replacement so original PDF item stays covered cleanly
+            sel.IsDeletedReplacement = true;
+            sel.Text = string.Empty;
+            sel.ImageBytes = null;
+            ActiveTab.SelectedAnnotation = null;
+        }
+        else if (sel.PageIndex >= 0 && sel.PageIndex < ActiveTab.Pages.Count)
+        {
+            ActiveTab.Pages[sel.PageIndex].Annotations.Remove(sel);
+            ActiveTab.SelectedAnnotation = null;
+        }
+    }
+
+    public void PlaceImageAt(PdfPageViewModel page, Point pos)
+    {
+        var dlg = new OpenFileDialog { Filter = "Image Files|*.png;*.jpg;*.jpeg;*.bmp;*.webp" };
+        if (dlg.ShowDialog() != true) return;
+        var pngBytes = OfficeConversionService.NormalizeImageForXImage(File.ReadAllBytes(dlg.FileName));
+        if (pngBytes is null) return;
+
+        var ann = new PageAnnotation
+        {
+            PageIndex = page.PageIndex,
+            Type = AnnotationType.AddedImage,
+            X = pos.X,
+            Y = pos.Y,
+            Width = 180,
+            Height = 130,
+            ImageBytes = pngBytes
+        };
+        AddAnnotationWithUndo(page, ann);
+    }
+
+    public void PlaceSignatureAt(PdfPageViewModel page, Point pos)
+    {
+        byte[]? sigBytes = _cachedSignatureBytes;
+        if (sigBytes is null)
+        {
+            var dlg = new SignatureDialog { Owner = Application.Current.MainWindow };
+            if (dlg.ShowDialog() != true || dlg.ResultPngBytes is null) return;
+            sigBytes = dlg.ResultPngBytes;
+            _cachedSignatureBytes = sigBytes;
+        }
+
+        var ann = new PageAnnotation
+        {
+            PageIndex = page.PageIndex,
+            Type = AnnotationType.Signature,
+            X = pos.X,
+            Y = pos.Y,
+            Width = 170,
+            Height = 68,
+            ImageBytes = sigBytes
+        };
+        AddAnnotationWithUndo(page, ann);
+    }
+
+    public void OpenNewSignatureCreator()
+    {
+        var dlg = new SignatureDialog { Owner = Application.Current.MainWindow };
+        if (dlg.ShowDialog() != true || dlg.ResultPngBytes is null) return;
+        _cachedSignatureBytes = dlg.ResultPngBytes;
+        ActiveTool = ToolMode.Signature;
+        StatusMessage = "Signature ready — click anywhere on a page to place it.";
+    }
+
+    public void ReplaceSelectedAnnotationImage()
+    {
+        if (ActiveTab?.SelectedAnnotation is not { IsImageType: true } sel) return;
+        var dlg = new OpenFileDialog { Filter = "Image Files|*.png;*.jpg;*.jpeg;*.bmp;*.webp" };
+        if (dlg.ShowDialog() != true) return;
+        var png = OfficeConversionService.NormalizeImageForXImage(File.ReadAllBytes(dlg.FileName));
+        if (png is null) return;
+        PushUndoSnapshot();
+        sel.ImageBytes = png;
+        sel.IsDeletedReplacement = false;
+    }
+
+    // Page Manipulation
+    public async Task RotateCurrentPageAsync(int deltaDeg)
+    {
+        if (ActiveTab is null) return;
+        int idx = ActiveTab.CurrentPageIndex;
+        PushUndoSnapshot();
+        ActiveTab.WorkingPdfBytes = await Task.Run(() => PdfEditorService.RotatePage(ActiveTab.WorkingPdfBytes, idx, deltaDeg));
+        await ReloadTabPagesAsync(ActiveTab, preserveAnnotations: true);
+        StatusMessage = $"Rotated page {idx + 1} by {deltaDeg}°.";
+    }
+
+    public async Task MoveCurrentPageAsync(int offset)
+    {
+        if (ActiveTab is null) return;
+        int from = ActiveTab.CurrentPageIndex;
+        int to = from + offset;
+        if (to < 0 || to >= ActiveTab.PageCount) return;
+
+        PushUndoSnapshot();
+        ActiveTab.WorkingPdfBytes = await Task.Run(() => PdfEditorService.ReorderPage(ActiveTab.WorkingPdfBytes, from, to));
+        foreach (var p in ActiveTab.Pages)
+        {
+            foreach (var a in p.Annotations)
+            {
+                if (a.PageIndex == from) a.PageIndex = to;
+                else if (a.PageIndex == to) a.PageIndex = from;
+            }
+        }
+        ActiveTab.CurrentPageIndex = to;
+        await ReloadTabPagesAsync(ActiveTab, preserveAnnotations: true);
+        StatusMessage = $"Moved page {from + 1} to position {to + 1}.";
+    }
+
+    public async Task ReorderPageAsync(int fromIndex, int toIndex)
+    {
+        if (ActiveTab is null || fromIndex == toIndex) return;
+        if (fromIndex < 0 || toIndex < 0 || fromIndex >= ActiveTab.PageCount || toIndex >= ActiveTab.PageCount) return;
+
+        PushUndoSnapshot();
+        ActiveTab.WorkingPdfBytes = await Task.Run(() => PdfEditorService.ReorderPage(ActiveTab.WorkingPdfBytes, fromIndex, toIndex));
+        foreach (var ann in ActiveTab.Pages.SelectMany(p => p.Annotations))
+        {
+            if (ann.PageIndex == fromIndex) ann.PageIndex = toIndex;
+            else if (fromIndex < toIndex && ann.PageIndex > fromIndex && ann.PageIndex <= toIndex) ann.PageIndex--;
+            else if (fromIndex > toIndex && ann.PageIndex >= toIndex && ann.PageIndex < fromIndex) ann.PageIndex++;
+        }
+        ActiveTab.CurrentPageIndex = toIndex;
+        await ReloadTabPagesAsync(ActiveTab, preserveAnnotations: true);
+        StatusMessage = $"Reordered page {fromIndex + 1} → {toIndex + 1}.";
+    }
+
+    public async Task InsertBlankPageAfterCurrentAsync()
+    {
+        if (ActiveTab is null) return;
+        int insertAt = ActiveTab.CurrentPageIndex + 1;
+        PushUndoSnapshot();
+        ActiveTab.WorkingPdfBytes = await Task.Run(() => PdfEditorService.InsertBlankPage(ActiveTab.WorkingPdfBytes, insertAt));
+        foreach (var ann in ActiveTab.Pages.SelectMany(p => p.Annotations).Where(a => a.PageIndex >= insertAt))
+            ann.PageIndex++;
+        await ReloadTabPagesAsync(ActiveTab, preserveAnnotations: true);
+        ActiveTab.CurrentPageIndex = insertAt;
+        StatusMessage = $"Inserted blank page at {insertAt + 1}.";
+    }
+
+    public async Task DeleteCurrentPageAsync()
+    {
+        if (ActiveTab is null) return;
+        if (ActiveTab.PageCount <= 1)
+        {
+            MessageBox.Show("A PDF must contain at least 1 page.", "Delete Page", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        int delIdx = ActiveTab.CurrentPageIndex;
+        PushUndoSnapshot();
+        ActiveTab.WorkingPdfBytes = await Task.Run(() => PdfEditorService.DeletePages(ActiveTab.WorkingPdfBytes, [delIdx]));
+        ActiveTab.Pages[delIdx].Annotations.Clear();
+        foreach (var ann in ActiveTab.Pages.SelectMany(p => p.Annotations).Where(a => a.PageIndex > delIdx))
+            ann.PageIndex--;
+        await ReloadTabPagesAsync(ActiveTab, preserveAnnotations: true);
+        StatusMessage = $"Deleted page {delIdx + 1}.";
+    }
+
+    public async Task ExtractPagesAsync()
+    {
+        if (ActiveTab is null) return;
+        var dlg = new ToolOptionsDialog(ToolDialogKind.ExtractPages, ActiveTab.PageCount) { Owner = Application.Current.MainWindow };
+        if (dlg.ShowDialog() != true) return;
+
+        var indices = PageRangeParser.Parse(dlg.PageRangeResult, ActiveTab.PageCount);
+        if (indices.Count == 0)
+        {
+            MessageBox.Show("No valid pages matched that range.", "Extract Pages", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        await RunBusyAsync("Extracting pages...", async () =>
+        {
+            byte[] baked = BakeForExport(ActiveTab);
+            byte[] extracted = await Task.Run(() => PdfEditorService.ExtractPages(baked, indices));
+            OpenPdfBytesInNewTab(extracted, null, $"{Path.GetFileNameWithoutExtension(ActiveTab.DisplayName)}_Extracted.pdf", isDirty: true);
+        });
+    }
+
+    public async Task MergePdfsAsync()
+    {
+        var dlg = new OpenFileDialog
+        {
+            Multiselect = true,
+            Title = "Select PDF Files to Merge",
+            Filter = "PDF Documents (*.pdf)|*.pdf"
+        };
+        if (dlg.ShowDialog() != true || dlg.FileNames.Length == 0) return;
+
+        bool appendToCurrent = ActiveTab is not null &&
+            MessageBox.Show("Append selected PDF(s) to the current document?\n(Click 'No' to merge selected files into a brand-new tab.)",
+                "Merge PDFs", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+
+        await RunBusyAsync("Merging PDFs...", async () =>
+        {
+            var list = new List<byte[]>();
+            if (appendToCurrent && ActiveTab is not null)
+                list.Add(BakeForExport(ActiveTab));
+            foreach (var f in dlg.FileNames)
+                list.Add(await File.ReadAllBytesAsync(f));
+
+            byte[] merged = await Task.Run(() => PdfEditorService.MergePdfs(list));
+            if (appendToCurrent && ActiveTab is not null)
+            {
+                PushUndoSnapshot();
+                ActiveTab.WorkingPdfBytes = merged;
+                foreach (var p in ActiveTab.Pages) p.Annotations.Clear();
+                await ReloadTabPagesAsync(ActiveTab, preserveAnnotations: false);
+            }
+            else
+            {
+                OpenPdfBytesInNewTab(merged, null, "Merged_Document.pdf", isDirty: true);
+            }
+        });
+    }
+
+    public async Task SplitPdfAsync()
+    {
+        if (ActiveTab is null) return;
+        var optDlg = new ToolOptionsDialog(ToolDialogKind.SplitPdf, ActiveTab.PageCount) { Owner = Application.Current.MainWindow };
+        if (optDlg.ShowDialog() != true) return;
+
+        var folderDlg = new OpenFolderDialog { Title = "Select Output Folder for Split PDFs" };
+        if (folderDlg.ShowDialog() != true) return;
+
+        await RunBusyAsync("Splitting PDF...", async () =>
+        {
+            byte[] baked = BakeForExport(ActiveTab);
+            string baseName = Path.GetFileNameWithoutExtension(ActiveTab.DisplayName);
+            var files = await Task.Run(() => PdfEditorService.SplitPdf(baked, folderDlg.FolderName, baseName, optDlg.SplitStepResult));
+            MessageBox.Show($"Created {files.Count} PDF file(s) in:\n{folderDlg.FolderName}", "Split Complete", MessageBoxButton.OK, MessageBoxImage.Information);
+        });
+    }
+
+    // Watermark Management System
+    public async Task OpenWatermarkManagerAsync()
+    {
+        if (ActiveTab is null) return;
+        var selectedPages = ActiveTab.Pages.Where(p => p.IsSelectedThumbnail).Select(p => p.PageIndex).ToList();
+        var dlg = new WatermarkDialog(
+            ActiveTab.WorkingPdfBytes,
+            ActiveTab.Pages,
+            ActiveTab.Watermarks,
+            ActiveTab.CurrentPageIndex,
+            selectedPages)
+        {
+            Owner = Application.Current.MainWindow
+        };
+
+        if (dlg.ShowDialog() != true) return;
+
+        await RunBusyAsync("Applying non-destructive watermarks...", async () =>
+        {
+            PushUndoSnapshot();
+            var newList = dlg.Watermarks.Select(w => w.Clone()).ToList();
+            byte[] updated = await Task.Run(() =>
+                WatermarkService.SyncWatermarksToPdf(
+                    ActiveTab.WorkingPdfBytes,
+                    newList,
+                    ActiveTab.CurrentPageIndex,
+                    selectedPages));
+
+            ActiveTab.WorkingPdfBytes = updated;
+            ActiveTab.Watermarks.Clear();
+            foreach (var wm in newList) ActiveTab.Watermarks.Add(wm);
+            await ReloadTabPagesAsync(ActiveTab, preserveAnnotations: true);
+            StatusMessage = $"Watermarks updated ({newList.Count(w => w.IsEnabled)} active).";
+        });
+    }
+
+    // Conversions
+    public async Task ConvertPdfToWordAsync()
+    {
+        if (ActiveTab is null) return;
+        var optDlg = new ToolOptionsDialog(ToolDialogKind.ExportDocument, ActiveTab.PageCount) { Owner = Application.Current.MainWindow };
+        if (optDlg.ShowDialog() != true) return;
+
+        var targets = optDlg.ExportAllPages
+            ? Enumerable.Range(0, ActiveTab.PageCount).ToList()
+            : PageRangeParser.Parse(optDlg.ExportPageRangeText, ActiveTab.PageCount);
+        if (targets.Count == 0)
+        {
+            MessageBox.Show("No valid pages matched the selected range.", "PDF to Word", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        var dlg = new SaveFileDialog
+        {
+            Filter = "Word Document (*.docx)|*.docx",
+            FileName = Path.ChangeExtension(ActiveTab.DisplayName, ".docx")
+        };
+        if (dlg.ShowDialog() != true) return;
+
+        await RunBusyAsync($"Exporting {targets.Count} page(s) to Word (.docx)...", async () =>
+        {
+            byte[] baked = BakeForExport(ActiveTab);
+            var progress = new Progress<(int Current, int Total)>(p =>
+                StatusMessage = $"Exporting PDF to Word: page {p.Current} of {p.Total}...");
+            await Task.Run(() => OfficeConversionService.PdfToWord(baked, dlg.FileName, targets, progress));
+            StatusMessage = $"Exported {targets.Count} page(s) to {Path.GetFileName(dlg.FileName)}.";
+            MessageBox.Show($"Exported {targets.Count} page(s) to Word:\n{dlg.FileName}", "PDF to Word", MessageBoxButton.OK, MessageBoxImage.Information);
+        });
+    }
+
+    public async Task ConvertPdfToPowerPointAsync()
+    {
+        if (ActiveTab is null) return;
+        var optDlg = new ToolOptionsDialog(ToolDialogKind.ExportPowerPoint, ActiveTab.PageCount)
+        {
+            Owner = Application.Current.MainWindow
+        };
+        if (optDlg.ShowDialog() != true) return;
+
+        var targets = optDlg.ExportAllPages
+            ? Enumerable.Range(0, ActiveTab.PageCount).ToList()
+            : PageRangeParser.Parse(optDlg.ExportPageRangeText, ActiveTab.PageCount);
+        targets = targets.Distinct().ToList();
+        if (targets.Count == 0)
+        {
+            MessageBox.Show("No valid pages matched the selected range.", "PDF to PowerPoint", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        var dlg = new SaveFileDialog
+        {
+            Filter = "PowerPoint Presentation (*.pptx)|*.pptx",
+            FileName = Path.ChangeExtension(ActiveTab.DisplayName, ".pptx")
+        };
+        if (dlg.ShowDialog() != true) return;
+
+        await RunBusyAsync($"Exporting {targets.Count} page(s) to PowerPoint...", async () =>
+        {
+            byte[] baked = BakeForExport(ActiveTab);
+            var progress = new Progress<(int Current, int Total)>(p =>
+                StatusMessage = $"Exporting PowerPoint slide {p.Current} of {p.Total}...");
+            await Task.Run(() => OfficeConversionService.PdfToPowerPoint(baked, dlg.FileName, targets, optDlg.SelectedImageDpi, progress));
+            StatusMessage = $"Exported {targets.Count} visual slide(s) to {Path.GetFileName(dlg.FileName)}.";
+            MessageBox.Show(
+                $"Exported {targets.Count} PDF page(s) as image-based slides:\n{dlg.FileName}\n\nSlide contents are visual snapshots and are not editable PowerPoint text or shapes.",
+                "PDF to PowerPoint", MessageBoxButton.OK, MessageBoxImage.Information);
+        });
+    }
+
+    public async Task ConvertPdfToExcelAsync()
+    {
+        if (ActiveTab is null) return;
+        var optDlg = new ToolOptionsDialog(ToolDialogKind.ExportExcel, ActiveTab.PageCount) { Owner = Application.Current.MainWindow };
+        if (optDlg.ShowDialog() != true) return;
+
+        var targets = optDlg.ExportAllPages
+            ? Enumerable.Range(0, ActiveTab.PageCount).ToList()
+            : PageRangeParser.Parse(optDlg.ExportPageRangeText, ActiveTab.PageCount);
+        targets = targets.Distinct().ToList();
+        if (targets.Count == 0)
+        {
+            MessageBox.Show("No valid pages matched the selected range.", "PDF to Excel", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        var dlg = new SaveFileDialog
+        {
+            Filter = "Excel Workbook (*.xlsx)|*.xlsx",
+            FileName = Path.ChangeExtension(ActiveTab.DisplayName, ".xlsx")
+        };
+        if (dlg.ShowDialog() != true) return;
+
+        await RunBusyAsync($"Exporting {targets.Count} page(s) to Excel (.xlsx)...", async () =>
+        {
+            byte[] baked = BakeForExport(ActiveTab);
+            var progress = new Progress<(int Current, int Total)>(p =>
+                StatusMessage = $"Exporting PDF to Excel: page {p.Current} of {p.Total}...");
+            await Task.Run(() => OfficeConversionService.PdfToExcel(baked, dlg.FileName, targets, progress, optDlg.ExcelSeparateSheets));
+            StatusMessage = optDlg.ExcelSeparateSheets
+                ? $"Exported {targets.Count} worksheet(s) to {Path.GetFileName(dlg.FileName)}."
+                : $"Exported {targets.Count} page(s) to one worksheet in {Path.GetFileName(dlg.FileName)}.";
+            MessageBox.Show($"Exported {targets.Count} page(s) to Excel:\n{dlg.FileName}", "PDF to Excel", MessageBoxButton.OK, MessageBoxImage.Information);
+        });
+    }
+
+    public async Task ConvertPdfToImagesAsync(ExportImageFormat defaultFormat)
+    {
+        if (ActiveTab is null) return;
+        var optDlg = new ToolOptionsDialog(ToolDialogKind.ExportImages, ActiveTab.PageCount, defaultImgFmt: defaultFormat)
+        {
+            Owner = Application.Current.MainWindow
+        };
+        if (optDlg.ShowDialog() != true) return;
+
+        var targets = optDlg.ExportAllPages
+            ? Enumerable.Range(0, ActiveTab.PageCount).ToList()
+            : PageRangeParser.Parse(optDlg.ExportPageRangeText, ActiveTab.PageCount);
+        if (targets.Count == 0)
+        {
+            MessageBox.Show("No valid pages matched the selected range.", "Export Images", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        var fmt = optDlg.SelectedImageFormat;
+        int dpi = optDlg.SelectedImageDpi;
+        var folderDlg = new OpenFolderDialog { Title = $"Select Folder for {fmt.ToString().ToUpperInvariant()} Export" };
+        if (folderDlg.ShowDialog() != true) return;
+
+        await RunBusyAsync($"Exporting {targets.Count} page(s) to {fmt.ToString().ToUpperInvariant()}...", async () =>
+        {
+            byte[] baked = BakeForExport(ActiveTab);
+            string baseName = Path.GetFileNameWithoutExtension(ActiveTab.DisplayName);
+            var progress = new Progress<(int Current, int Total)>(p =>
+                StatusMessage = $"Exporting image {p.Current} of {p.Total}...");
+            var files = await Task.Run(() => OfficeConversionService.PdfToImages(baked, folderDlg.FolderName, baseName, fmt, targets, dpi, progress));
+            StatusMessage = $"Exported {files.Count} {fmt.ToString().ToUpperInvariant()} image(s).";
+            MessageBox.Show($"Exported {files.Count} image(s) to:\n{folderDlg.FolderName}", "Export Images", MessageBoxButton.OK, MessageBoxImage.Information);
+        });
+    }
+
+    public async Task ConvertWordToPdfAsync()
+    {
+        var dlg = new OpenFileDialog { Filter = "Word Documents (*.docx)|*.docx" };
+        if (dlg.ShowDialog() != true) return;
+        await OpenExternalFilesAsync([dlg.FileName]);
+    }
+
+    public async Task ConvertExcelToPdfAsync()
+    {
+        var dlg = new OpenFileDialog { Filter = "Excel Workbooks (*.xlsx)|*.xlsx" };
+        if (dlg.ShowDialog() != true) return;
+        await OpenExternalFilesAsync([dlg.FileName]);
+    }
+
+    public async Task ConvertImagesToPdfAsync()
+    {
+        var dlg = new OpenFileDialog
+        {
+            Multiselect = true,
+            Filter = "Image Files|*.png;*.jpg;*.jpeg;*.bmp;*.webp"
+        };
+        if (dlg.ShowDialog() != true || dlg.FileNames.Length == 0) return;
+        await OpenExternalFilesAsync(dlg.FileNames);
+    }
+
+    // OCR & Compression
+    public async Task RunOcrAsync()
+    {
+        if (ActiveTab is null) return;
+        var langs = OcrService.GetAvailableLanguages();
+        if (langs.Count == 0)
+        {
+            MessageBox.Show("No Windows OCR language packs were detected on this system.", "OCR Unavailable", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        var dlg = new ToolOptionsDialog(ToolDialogKind.OcrPdf, ActiveTab.PageCount, langs) { Owner = Application.Current.MainWindow };
+        if (dlg.ShowDialog() != true) return;
+
+        var rangeInput = dlg.OcrRangeResult.Trim();
+        var pageIndices = string.IsNullOrEmpty(rangeInput) || rangeInput.Equals("all", StringComparison.OrdinalIgnoreCase)
+            ? Enumerable.Range(0, ActiveTab.PageCount).ToList()
+            : PageRangeParser.Parse(rangeInput, ActiveTab.PageCount);
+
+        if (pageIndices.Count == 0) return;
+
+        string? extracted = null;
+        int wordCount = 0;
+
+        await RunBusyAsync("Running Windows OCR on PDF pages...", async () =>
+        {
+            PushUndoSnapshot();
+            var res = await OcrService.RunOcrAsync(ActiveTab.WorkingPdfBytes, pageIndices, dlg.SelectedOcrLanguage);
+            ActiveTab.WorkingPdfBytes = res.SearchablePdfBytes;
+            extracted = res.ExtractedText;
+            wordCount = res.RecognizedWordCount;
+            foreach (var p in ActiveTab.Pages)
+            {
+                p.DetectedTextBlocks.Clear();
+                p.DetectedImages.Clear();
+            }
+            await ReloadTabPagesAsync(ActiveTab, preserveAnnotations: true);
+        });
+
+        if (extracted is not null)
+        {
+            StatusMessage = $"OCR complete — recognized {wordCount} words and embedded searchable text layer.";
+            var resDlg = new ToolOptionsDialog(ToolDialogKind.ShowOcrText, ActiveTab.PageCount, ocrText: extracted)
+            {
+                Owner = Application.Current.MainWindow
+            };
+            resDlg.ShowDialog();
+        }
+    }
+
+    public async Task CompressPdfAsync()
+    {
+        if (ActiveTab is null) return;
+        var dlg = new ToolOptionsDialog(ToolDialogKind.CompressPdf, ActiveTab.PageCount) { Owner = Application.Current.MainWindow };
+        if (dlg.ShowDialog() != true) return;
+
+        long beforeBytes = ActiveTab.WorkingPdfBytes.LongLength;
+        long afterBytes = beforeBytes;
+
+        await RunBusyAsync("Compressing PDF...", async () =>
+        {
+            PushUndoSnapshot();
+            byte[] baked = BakeForExport(ActiveTab);
+            beforeBytes = baked.LongLength;
+            byte[] compressed = await Task.Run(() => PdfEditorService.CompressPdf(baked, dlg.CompressionResult));
+            afterBytes = compressed.LongLength;
+
+            if (afterBytes < beforeBytes)
+            {
+                ActiveTab.WorkingPdfBytes = compressed;
+                foreach (var p in ActiveTab.Pages) p.Annotations.Clear();
+                await ReloadTabPagesAsync(ActiveTab, preserveAnnotations: false);
+            }
+        });
+
+        double pct = beforeBytes > 0 ? Math.Max(0, (1.0 - (double)afterBytes / beforeBytes) * 100.0) : 0;
+        MessageBox.Show(
+            $"Original size: {beforeBytes / 1024.0:N1} KB\nCompressed size: {afterBytes / 1024.0:N1} KB\nReduction: {pct:N1}%",
+            "Compress PDF", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    // Search
+    public async Task ExecuteSearchAsync()
+    {
+        if (ActiveTab is null) return;
+        string q = ActiveTab.SearchQuery;
+        foreach (var p in ActiveTab.Pages) p.SearchHighlights.Clear();
+        ActiveTab.SearchResults.Clear();
+
+        if (string.IsNullOrWhiteSpace(q))
+        {
+            StatusMessage = "Search cleared.";
+            return;
+        }
+
+        SidebarTabIndex = 1;
+        var results = await Task.Run(() => PdfInspectService.Search(ActiveTab.WorkingPdfBytes, q));
+        foreach (var res in results)
+        {
+            ActiveTab.SearchResults.Add(res);
+            if (res.PageIndex >= 0 && res.PageIndex < ActiveTab.Pages.Count)
+            {
+                foreach (var b in res.Boxes)
+                    ActiveTab.Pages[res.PageIndex].SearchHighlights.Add(b);
+            }
+        }
+        StatusMessage = $"Found {results.Count} match(es) for \"{q}\".";
+    }
+
+    public void OpenPrintDialog()
+    {
+        if (ActiveTab is null || ActiveTab.Pages.Count == 0) return;
+        byte[] printableBytes = BakeForExport(ActiveTab);
+        var dlg = new PrintPreviewDialog(printableBytes, ActiveTab.Pages, ActiveTab.CurrentPageIndex, ActiveTab.DisplayName)
+        {
+            Owner = Application.Current.MainWindow
+        };
+        dlg.ShowDialog();
+    }
+
+    public void ClearSearch()
+    {
+        if (ActiveTab is null) return;
+        ActiveTab.SearchQuery = string.Empty;
+        ActiveTab.SearchResults.Clear();
+        foreach (var p in ActiveTab.Pages) p.SearchHighlights.Clear();
+    }
+
+    private static byte[] BakeForExport(PdfDocumentTab tab)
+    {
+        var anns = tab.Pages.SelectMany(p => p.Annotations).ToList();
+        return anns.Count == 0 ? tab.WorkingPdfBytes : PdfEditorService.BakeAnnotations(tab.WorkingPdfBytes, anns);
+    }
+
+    private static bool IsImageExtension(string ext) =>
+        ext.Equals(".png", StringComparison.OrdinalIgnoreCase) ||
+        ext.Equals(".jpg", StringComparison.OrdinalIgnoreCase) ||
+        ext.Equals(".jpeg", StringComparison.OrdinalIgnoreCase) ||
+        ext.Equals(".bmp", StringComparison.OrdinalIgnoreCase) ||
+        ext.Equals(".webp", StringComparison.OrdinalIgnoreCase);
+
+    private async Task RunBusyAsync(string message, Func<Task> action)
+    {
+        var dispatcher = Application.Current?.Dispatcher;
+        if (dispatcher is not null && !dispatcher.CheckAccess())
+        {
+            await dispatcher.InvokeAsync(() => RunBusyAsync(message, action)).Task.Unwrap();
+            return;
+        }
+
+        try
+        {
+            IsBusy = true;
+            StatusMessage = message;
+            await action();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Operation Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            StatusMessage = $"Error: {ex.Message}";
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+}

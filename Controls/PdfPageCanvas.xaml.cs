@@ -1,0 +1,925 @@
+using System.Collections.Specialized;
+using System.ComponentModel;
+using System.IO;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Media3D;
+using System.Windows.Media.Imaging;
+using System.Windows.Shapes;
+using System.Windows.Threading;
+using UniversalPdfStudio.Models;
+
+namespace UniversalPdfStudio.Controls;
+
+public partial class PdfPageCanvas : UserControl
+{
+    public static readonly DependencyProperty ZoomProperty =
+        DependencyProperty.Register(nameof(Zoom), typeof(double), typeof(PdfPageCanvas), new PropertyMetadata(1.0));
+
+    public static readonly DependencyProperty ActiveToolProperty =
+        DependencyProperty.Register(nameof(ActiveTool), typeof(ToolMode), typeof(PdfPageCanvas),
+            new PropertyMetadata(ToolMode.Select, (d, _) => ((PdfPageCanvas)d).RebuildDetectedLayer()));
+
+    public static readonly DependencyProperty ActiveColorHexProperty =
+        DependencyProperty.Register(nameof(ActiveColorHex), typeof(string), typeof(PdfPageCanvas), new PropertyMetadata("#EF4444"));
+
+    public static readonly DependencyProperty SelectedAnnotationProperty =
+        DependencyProperty.Register(nameof(SelectedAnnotation), typeof(PageAnnotation), typeof(PdfPageCanvas),
+            new PropertyMetadata(null, (d, _) => ((PdfPageCanvas)d).RebuildAnnotationLayer()));
+
+    public double Zoom
+    {
+        get => (double)GetValue(ZoomProperty);
+        set => SetValue(ZoomProperty, value);
+    }
+
+    public ToolMode ActiveTool
+    {
+        get => (ToolMode)GetValue(ActiveToolProperty);
+        set => SetValue(ActiveToolProperty, value);
+    }
+
+    public string ActiveColorHex
+    {
+        get => (string)GetValue(ActiveColorHexProperty);
+        set => SetValue(ActiveColorHexProperty, value);
+    }
+
+    public PageAnnotation? SelectedAnnotation
+    {
+        get => (PageAnnotation?)GetValue(SelectedAnnotationProperty);
+        set => SetValue(SelectedAnnotationProperty, value);
+    }
+
+    public event Action<PdfPageViewModel, PageAnnotation>? AnnotationCreated;
+    public event Action<PageAnnotation>? AnnotationSelected;
+    public event Action<PageAnnotation>? AnnotationChanged;
+    public event Action<PageAnnotation>? InlineTextEditorFocused;
+    public event Action<PdfPageViewModel, Point>? ImagePlacementRequested;
+    public event Action<PdfPageViewModel, Point>? SignaturePlacementRequested;
+    public event Action<PdfPageViewModel>? PageFocused;
+
+    private PdfPageViewModel? _vm;
+    private bool _isDrawing;
+    private Point _drawStart;
+    private FrameworkElement? _drawPreview;
+    private string? _pendingInlineEditId;
+    private TextBox? _activeInlineBox;
+    private PageAnnotation? _activeInlineAnnotation;
+    private Point? _pendingInlineCaretPoint;
+
+    public PdfPageCanvas()
+    {
+        InitializeComponent();
+        DataContextChanged += OnDataContextChanged;
+    }
+
+    private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (_vm is not null)
+        {
+            _vm.Annotations.CollectionChanged -= OnCollectionChanged;
+            _vm.SearchHighlights.CollectionChanged -= OnCollectionChanged;
+            _vm.DetectedTextBlocks.CollectionChanged -= OnCollectionChanged;
+            _vm.DetectedImages.CollectionChanged -= OnCollectionChanged;
+        }
+
+        _vm = e.NewValue as PdfPageViewModel;
+        if (_vm is not null)
+        {
+            _vm.Annotations.CollectionChanged += OnCollectionChanged;
+            _vm.SearchHighlights.CollectionChanged += OnCollectionChanged;
+            _vm.DetectedTextBlocks.CollectionChanged += OnCollectionChanged;
+            _vm.DetectedImages.CollectionChanged += OnCollectionChanged;
+        }
+
+        RebuildSearchLayer();
+        RebuildDetectedLayer();
+        RebuildAnnotationLayer();
+    }
+
+    private void OnCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        if (ReferenceEquals(sender, _vm?.SearchHighlights))
+            RebuildSearchLayer();
+        else if (ReferenceEquals(sender, _vm?.Annotations))
+        {
+            if (e.NewItems is not null)
+                foreach (PageAnnotation item in e.NewItems)
+                    item.PropertyChanged += OnAnnotationItemPropertyChanged;
+            if (e.OldItems is not null)
+                foreach (PageAnnotation item in e.OldItems)
+                    item.PropertyChanged -= OnAnnotationItemPropertyChanged;
+            RebuildAnnotationLayer();
+        }
+        else
+        {
+            RebuildDetectedLayer();
+        }
+    }
+
+    private void OnAnnotationItemPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (sender is not PageAnnotation ann) return;
+
+        if (e.PropertyName is nameof(PageAnnotation.X) or nameof(PageAnnotation.Y)
+            or nameof(PageAnnotation.Width) or nameof(PageAnnotation.Height))
+        {
+            UpdateAnnotationElementPosition(ann);
+            return;
+        }
+
+        if (ReferenceEquals(ann, _activeInlineAnnotation) && _activeInlineBox is not null)
+        {
+            ApplyTextFormattingToTextBox(_activeInlineBox, ann);
+            return;
+        }
+
+        RebuildAnnotationLayer();
+    }
+
+    private void RebuildSearchLayer()
+    {
+        SearchLayer.Children.Clear();
+        if (_vm is null) return;
+
+        var brush = new SolidColorBrush(Color.FromArgb(110, 250, 204, 21));
+        var stroke = new SolidColorBrush(Color.FromArgb(220, 234, 179, 8));
+
+        foreach (var box in _vm.SearchHighlights)
+        {
+            var rect = new Rectangle
+            {
+                Width = box.Width + 2,
+                Height = box.Height + 2,
+                Fill = brush,
+                Stroke = stroke,
+                StrokeThickness = 0.8,
+                RadiusX = 2,
+                RadiusY = 2
+            };
+            Canvas.SetLeft(rect, box.X - 1);
+            Canvas.SetTop(rect, box.Y - 1);
+            SearchLayer.Children.Add(rect);
+        }
+    }
+
+    private void RebuildDetectedLayer()
+    {
+        DetectedLayer.Children.Clear();
+        if (_vm is null || ActiveTool is not (ToolMode.EditContent or ToolMode.SelectImage or ToolMode.MoveContent))
+        {
+            DetectedLayer.IsHitTestVisible = false;
+            AnnotationLayer.Background = Brushes.Transparent;
+            return;
+        }
+
+        // Allow clicks on unedited background areas to pass cleanly through AnnotationLayer to DetectedLayer
+        AnnotationLayer.Background = null;
+        DetectedLayer.IsHitTestVisible = true;
+
+        if (ActiveTool is ToolMode.EditContent or ToolMode.MoveContent)
+        foreach (var tb in _vm.DetectedTextBlocks)
+        {
+            if (tb.IsEdited) continue;
+            var border = new Border
+            {
+                Width = tb.Width + 4,
+                Height = tb.Height + 4,
+                BorderBrush = new SolidColorBrush(Color.FromArgb(165, 56, 189, 248)),
+                BorderThickness = new Thickness(1),
+                Background = new SolidColorBrush(Color.FromArgb(24, 56, 189, 248)),
+                Cursor = ActiveTool == ToolMode.EditContent ? Cursors.IBeam : Cursors.SizeAll,
+                ToolTip = $"Click to edit: \"{tb.Text}\""
+            };
+            border.MouseLeftButtonDown += (_, args) =>
+            {
+                args.Handled = true;
+                PageFocused?.Invoke(_vm);
+                if (ActiveTool == ToolMode.MoveContent)
+                {
+                    var move = new PageAnnotation { PageIndex = _vm.PageIndex, Type = AnnotationType.EditedText,
+                        SourceDetectedId = tb.Id, OriginalBounds = new RectPt(tb.X, tb.Y, tb.Width, tb.Height),
+                        X = tb.X, Y = tb.Y, Width = tb.Width, Height = tb.Height, Text = tb.Text,
+                        FontFamily = tb.FontName, FontSize = tb.FontSize, IsBold = tb.IsBold, IsItalic = tb.IsItalic,
+                        ColorHex = tb.ColorHex, BackgroundColorHex = "#FFFFFFFF" };
+                    tb.IsEdited = true; RebuildDetectedLayer(); AnnotationCreated?.Invoke(_vm, move); return;
+                }
+                var click = args.GetPosition(border);
+                _pendingInlineCaretPoint = new Point(click.X + 2, click.Y + 2);
+                tb.IsEdited = true;
+                var ann = new PageAnnotation
+                {
+                    PageIndex = _vm.PageIndex,
+                    Type = AnnotationType.EditedText,
+                    SourceDetectedId = tb.Id,
+                    PdfiumObjectIndex = tb.PdfiumObjectIndex,
+                    IsNativePdfTextEdit = true,
+                    OriginalBounds = new RectPt(tb.X, tb.Y, tb.Width, tb.Height),
+                    X = tb.X,
+                    Y = tb.Y,
+                    Width = Math.Max(80, tb.Width + 28),
+                    Height = Math.Max(tb.FontSize * 1.45, tb.Height + 6),
+                    Text = tb.Text,
+                    FontFamily = tb.FontName,
+                    FontSize = tb.FontSize,
+                    OriginalNativeFontSize = tb.FontSize,
+                    OriginalNativeColorHex = tb.ColorHex,
+                    IsBold = tb.IsBold,
+                    IsItalic = tb.IsItalic,
+                    ColorHex = tb.ColorHex,
+                    BackgroundColorHex = "#FFFFFFFF"
+                };
+                _pendingInlineEditId = ann.Id;
+                RebuildDetectedLayer();
+                AnnotationCreated?.Invoke(_vm, ann);
+            };
+            Canvas.SetLeft(border, tb.X - 2);
+            Canvas.SetTop(border, tb.Y - 2);
+            DetectedLayer.Children.Add(border);
+        }
+
+        if (ActiveTool is ToolMode.SelectImage or ToolMode.MoveContent)
+        foreach (var img in _vm.DetectedImages)
+        {
+            if (img.IsEdited) continue;
+            var border = new Border
+            {
+                Width = img.Width,
+                Height = img.Height,
+                BorderBrush = new SolidColorBrush(Color.FromArgb(200, 168, 85, 247)),
+                BorderThickness = new Thickness(1.5),
+                Background = new SolidColorBrush(Color.FromArgb(25, 168, 85, 247)),
+                Cursor = Cursors.SizeAll,
+                ToolTip = "Click to move, resize, replace, or delete this image"
+            };
+            border.MouseLeftButtonDown += (_, args) =>
+            {
+                args.Handled = true;
+                img.IsEdited = true;
+                var ann = new PageAnnotation
+                {
+                    PageIndex = _vm.PageIndex,
+                    Type = AnnotationType.EditedImage,
+                    SourceDetectedId = img.Id,
+                    OriginalBounds = new RectPt(img.X, img.Y, img.Width, img.Height),
+                    X = img.X,
+                    Y = img.Y,
+                    Width = img.Width,
+                    Height = img.Height,
+                    ImageBytes = img.PngBytes,
+                    BackgroundColorHex = "#FFFFFFFF"
+                };
+                RebuildDetectedLayer();
+                AnnotationCreated?.Invoke(_vm, ann);
+            };
+            Canvas.SetLeft(border, img.X);
+            Canvas.SetTop(border, img.Y);
+            DetectedLayer.Children.Add(border);
+        }
+    }
+
+    private void RebuildAnnotationLayer()
+    {
+        AnnotationLayer.Children.Clear();
+        if (_vm is null) return;
+
+        foreach (var ann in _vm.Annotations)
+        {
+            // Cover patch if replacing/deleting existing PDF content
+            if (!ann.IsNativePdfTextEdit && ann.OriginalBounds is { } orig && ann.Type is AnnotationType.EditedText or AnnotationType.EditedImage)
+            {
+                var cover = new Rectangle
+                {
+                    Width = orig.Width + 2,
+                    Height = orig.Height + 2,
+                    Fill = ParseBrush(ann.BackgroundColorHex, 1.0),
+                    IsHitTestVisible = false
+                };
+                Canvas.SetLeft(cover, orig.X - 1);
+                Canvas.SetTop(cover, orig.Y - 1);
+                AnnotationLayer.Children.Add(cover);
+                if (ann.IsDeletedReplacement) continue;
+            }
+
+            var container = CreateAnnotationVisual(ann);
+            container.Tag = ann;
+            Canvas.SetLeft(container, ann.X);
+            Canvas.SetTop(container, ann.Y);
+            AnnotationLayer.Children.Add(container);
+
+            if (ann.IsTextType && string.Equals(_pendingInlineEditId, ann.Id, StringComparison.Ordinal))
+            {
+                _pendingInlineEditId = null;
+                Dispatcher.BeginInvoke(() =>
+                {
+                    // A selection refresh can replace this visual before the dispatcher callback runs.
+                    var attachedHost = AnnotationLayer.Children
+                        .OfType<Grid>()
+                        .FirstOrDefault(candidate => ReferenceEquals(candidate.Tag, ann));
+                    if (attachedHost is not null)
+                        OpenInlineTextEditor(attachedHost, ann);
+                });
+            }
+        }
+    }
+
+    private void UpdateAnnotationElementPosition(PageAnnotation ann)
+    {
+        foreach (FrameworkElement child in AnnotationLayer.Children)
+        {
+            if (ReferenceEquals(child.Tag, ann))
+            {
+                Canvas.SetLeft(child, ann.X);
+                Canvas.SetTop(child, ann.Y);
+                child.Width = ann.Width;
+                child.Height = ann.Height;
+                break;
+            }
+        }
+    }
+
+    private Grid CreateAnnotationVisual(PageAnnotation ann)
+    {
+        bool isSelected = ReferenceEquals(SelectedAnnotation, ann) || ann.IsSelected;
+        var host = new Grid
+        {
+            Width = ann.Width,
+            Height = ann.Height,
+            Cursor = ActiveTool == ToolMode.EditContent ? Cursors.IBeam :
+                ActiveTool == ToolMode.MoveContent ? Cursors.SizeAll : Cursors.Arrow,
+            Background = Brushes.Transparent
+        };
+
+        FrameworkElement content = ann.Type switch
+        {
+            AnnotationType.AddedText or AnnotationType.EditedText => CreateTextVisual(ann),
+            AnnotationType.AddedImage or AnnotationType.EditedImage or AnnotationType.Signature => CreateImageVisual(ann),
+            AnnotationType.Highlight => new Rectangle
+            {
+                Fill = ParseBrush(ann.ColorHex, Math.Min(0.45, ann.Opacity)),
+                RadiusX = 2,
+                RadiusY = 2
+            },
+            AnnotationType.ShapeRect => new Rectangle
+            {
+                Stroke = ParseBrush(ann.ColorHex, ann.Opacity),
+                StrokeThickness = ann.StrokeThickness,
+                Fill = ParseOptionalBrush(ann.FillColorHex, ann.Opacity)
+            },
+            AnnotationType.ShapeEllipse => new Ellipse
+            {
+                Stroke = ParseBrush(ann.ColorHex, ann.Opacity),
+                StrokeThickness = ann.StrokeThickness,
+                Fill = ParseOptionalBrush(ann.FillColorHex, ann.Opacity)
+            },
+            AnnotationType.ShapeLine => CreateLineVisual(ann, false),
+            AnnotationType.ShapeArrow => CreateLineVisual(ann, true),
+            _ => new Border()
+        };
+
+        host.Children.Add(content);
+
+        if (isSelected)
+        {
+            host.Children.Add(new Border
+            {
+                BorderBrush = new SolidColorBrush(Color.FromRgb(59, 130, 246)),
+                BorderThickness = new Thickness(1.2),
+                IsHitTestVisible = false
+            });
+
+            var resizeThumb = new Thumb
+            {
+                Width = 9,
+                Height = 9,
+                HorizontalAlignment = HorizontalAlignment.Right,
+                VerticalAlignment = VerticalAlignment.Bottom,
+                Margin = new Thickness(0, 0, -4, -4),
+                Cursor = Cursors.SizeNWSE,
+                Background = new SolidColorBrush(Color.FromRgb(59, 130, 246))
+            };
+            resizeThumb.DragDelta += (_, e) =>
+            {
+                ann.Width = Math.Max(12, ann.Width + e.HorizontalChange);
+                ann.Height = Math.Max(12, ann.Height + e.VerticalChange);
+            };
+            resizeThumb.DragCompleted += (_, _) => AnnotationChanged?.Invoke(ann);
+            host.Children.Add(resizeThumb);
+        }
+
+        // Drag to move
+        Point dragStart = default;
+        double origX = 0, origY = 0;
+        bool dragging = false;
+
+        host.MouseLeftButtonDown += (_, e) =>
+        {
+            if (_vm is not null) PageFocused?.Invoke(_vm);
+            e.Handled = true;
+            AnnotationSelected?.Invoke(ann);
+
+            if (ann.IsTextType && ActiveTool == ToolMode.EditContent)
+            {
+                _pendingInlineCaretPoint = e.GetPosition(host);
+                OpenInlineTextEditor(host, ann);
+                return;
+            }
+
+            if (ann.IsTextType && ActiveTool == ToolMode.Select)
+            {
+                if (e.ClickCount < 2 || ann.IsNativePdfTextEdit) return;
+                _pendingInlineCaretPoint = e.GetPosition(host);
+                OpenInlineTextEditor(host, ann);
+                return;
+            }
+
+            if (ActiveTool != ToolMode.MoveContent) return;
+
+            dragging = true;
+            dragStart = e.GetPosition(AnnotationLayer);
+            origX = ann.X;
+            origY = ann.Y;
+            host.CaptureMouse();
+        };
+
+        host.MouseMove += (_, e) =>
+        {
+            if (!dragging) return;
+            var cur = e.GetPosition(AnnotationLayer);
+            ann.X = Math.Clamp(origX + (cur.X - dragStart.X), 0, Math.Max(0, (_vm?.WidthPt ?? 612) - ann.Width));
+            ann.Y = Math.Clamp(origY + (cur.Y - dragStart.Y), 0, Math.Max(0, (_vm?.HeightPt ?? 792) - ann.Height));
+        };
+
+        host.MouseLeftButtonUp += (_, e) =>
+        {
+            if (!dragging) return;
+            dragging = false;
+            host.ReleaseMouseCapture();
+            bool moved = Math.Abs(ann.X - origX) > 1.5 || Math.Abs(ann.Y - origY) > 1.5;
+            if (moved)
+            {
+                AnnotationChanged?.Invoke(ann);
+            }
+            else if (ann.IsTextType && (ActiveTool == ToolMode.EditContent ||
+                     ActiveTool == ToolMode.Select && e.ClickCount >= 2))
+            {
+                OpenInlineTextEditor(host, ann);
+            }
+        };
+
+        return host;
+    }
+
+    private void OpenInlineTextEditor(Grid host, PageAnnotation ann)
+    {
+        if (_activeInlineBox is not null && ReferenceEquals(_activeInlineAnnotation, ann))
+        {
+            _activeInlineBox.Focus();
+            return;
+        }
+
+        var initialState = new InlineTextState(ann.Text, ann.FontFamily, ann.FontSize,
+            ann.IsBold, ann.IsItalic, ann.ColorHex, ann.TextAlign);
+        bool completed = false;
+        var tb = new TextBox
+        {
+            Text = ann.Text,
+            AcceptsReturn = true,
+            TextWrapping = TextWrapping.Wrap,
+            Background = new SolidColorBrush(Color.FromArgb(250, 255, 255, 255)),
+            BorderThickness = new Thickness(1.2),
+            BorderBrush = new SolidColorBrush(Color.FromRgb(59, 130, 246)),
+            Padding = new Thickness(2, 0, 2, 0),
+            MinHeight = Math.Max(20, ann.Height),
+            MinWidth = Math.Max(60, ann.Width),
+            VerticalContentAlignment = VerticalAlignment.Top
+        };
+        ApplyTextFormattingToTextBox(tb, ann);
+        tb.Focusable = true;
+        tb.IsTabStop = true;
+        AutomationProperties.SetName(tb, "Inline PDF text editor");
+        tb.Loaded += (_, _) => FocusEditorAtPendingCaret();
+
+        _activeInlineBox = tb;
+        _activeInlineAnnotation = ann;
+        host.Children.Add(tb);
+
+        void FocusEditorAtPendingCaret()
+        {
+            if (!tb.IsVisible || !host.IsLoaded) return;
+            tb.Focus();
+            Keyboard.Focus(tb);
+            if (_pendingInlineCaretPoint is { } caretPoint)
+            {
+                int index = tb.GetCharacterIndexFromPoint(caretPoint, snapToText: true);
+                tb.CaretIndex = index >= 0 ? index : tb.Text.Length;
+                _pendingInlineCaretPoint = null;
+            }
+            else
+            {
+                tb.CaretIndex = tb.Text.Length;
+            }
+            if (tb.IsKeyboardFocused && ann.IsNativePdfTextEdit)
+                InlineTextEditorFocused?.Invoke(ann);
+        }
+
+        void Commit(bool cancel = false)
+        {
+            // LostFocus can be followed by an explicit Save/Exit/tool-change commit. Make the
+            // inline session single-shot before removing the textbox (which itself can raise
+            // another focus transition).
+            if (completed || !host.Children.Contains(tb)) return;
+            completed = true;
+            if (ReferenceEquals(_activeInlineBox, tb))
+            {
+                _activeInlineBox = null;
+                _activeInlineAnnotation = null;
+                _completeInlineEdit = null;
+            }
+
+            string finalText = tb.Text;
+            bool textChanged = !string.Equals(initialState.Text, finalText, StringComparison.Ordinal);
+            bool formattingChanged = !initialState.MatchesFormatting(ann);
+
+            // Selecting a native PDF text object creates a temporary annotation only to host
+            // this editor. If nothing changed, remove that temporary object and re-enable the
+            // detected source immediately; otherwise the original raster text and a second
+            // annotation rendering remain visible together after focus leaves the editor.
+            if (cancel || ann.IsNativePdfTextEdit && !textChanged && !formattingChanged)
+            {
+                host.Children.Remove(tb);
+                if (ann.IsNativePdfTextEdit && _vm is not null)
+                {
+                    _vm.Annotations.Remove(ann);
+                    var detected = _vm.DetectedTextBlocks.FirstOrDefault(t => t.Id == ann.SourceDetectedId);
+                    if (detected is not null) detected.IsEdited = false;
+                    if (ReferenceEquals(SelectedAnnotation, ann)) AnnotationSelected?.Invoke(null!);
+                    RebuildAnnotationLayer();
+                    RebuildDetectedLayer();
+                }
+                else if (_vm is not null && ann.Type == AnnotationType.AddedText)
+                {
+                    ann.Text = initialState.Text;
+                    _vm.Annotations.Remove(ann);
+                    AnnotationSelected?.Invoke(null!);
+                }
+                else
+                {
+                    ann.Text = initialState.Text;
+                    RebuildAnnotationLayer();
+                }
+                return;
+            }
+
+            host.Children.Remove(tb);
+
+            if (textChanged) ann.Text = finalText;
+
+            tb.Measure(new Size(Math.Max(ann.Width, 60), double.PositiveInfinity));
+            if (tb.DesiredSize.Height > ann.Height)
+                ann.Height = tb.DesiredSize.Height + 4;
+
+            if (textChanged || formattingChanged) AnnotationChanged?.Invoke(ann);
+            RebuildAnnotationLayer();
+        }
+
+        _completeInlineEdit = Commit;
+
+        tb.LostKeyboardFocus += (_, e) =>
+        {
+            // Keep the session alive while the user moves to the contextual formatting fields;
+            // their LostFocus handler below commits through this same single-shot session.
+            if (IsFocusWithinTextContextToolbar(e.NewFocus as DependencyObject)) return;
+            Commit();
+        };
+        tb.PreviewKeyDown += (_, ke) =>
+        {
+            if (ke.Key == Key.Escape)
+            {
+                ke.Handled = true;
+                Commit(cancel: true);
+            }
+            else if (ke.Key == Key.Enter)
+            {
+                if ((Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift)
+                {
+                    int caret = tb.CaretIndex;
+                    tb.Text = tb.Text.Insert(caret, Environment.NewLine);
+                    tb.CaretIndex = caret + Environment.NewLine.Length;
+                    ke.Handled = true;
+                }
+                else
+                {
+                    ke.Handled = true;
+                    Commit();
+                }
+            }
+        };
+    }
+
+    private Action<bool>? _completeInlineEdit;
+
+    private static bool IsFocusWithinTextContextToolbar(DependencyObject? focused)
+    {
+        if (focused is null || Application.Current?.MainWindow is not { } window)
+            return false;
+        var toolbar = window.FindName("TextContextToolbar") as DependencyObject;
+        for (DependencyObject? current = focused; current is not null; current = GetParent(current))
+            if (ReferenceEquals(current, toolbar)) return true;
+        return false;
+
+        static DependencyObject? GetParent(DependencyObject node) => node switch
+        {
+            Visual or Visual3D => VisualTreeHelper.GetParent(node),
+            FrameworkContentElement content => content.Parent,
+            _ => LogicalTreeHelper.GetParent(node)
+        };
+    }
+
+    private sealed record InlineTextState(
+        string Text, string FontFamily, double FontSize, bool IsBold, bool IsItalic,
+        string ColorHex, TextAlignMode TextAlign)
+    {
+        public bool MatchesFormatting(PageAnnotation annotation) =>
+            string.Equals(FontFamily, annotation.FontFamily, StringComparison.Ordinal) &&
+            FontSize.Equals(annotation.FontSize) && IsBold == annotation.IsBold &&
+            IsItalic == annotation.IsItalic &&
+            string.Equals(ColorHex, annotation.ColorHex, StringComparison.OrdinalIgnoreCase) &&
+            TextAlign == annotation.TextAlign;
+
+    }
+
+    public bool IsInlineTextEditorKeyboardFocused =>
+        _activeInlineBox?.IsKeyboardFocused == true && _activeInlineAnnotation?.IsNativePdfTextEdit == true;
+
+    public void CancelInlineTextEdit() => _completeInlineEdit?.Invoke(true);
+    public void CommitInlineTextEdit() => _completeInlineEdit?.Invoke(false);
+
+    private static void ApplyTextFormattingToTextBox(TextBox tb, PageAnnotation ann)
+    {
+        tb.FontFamily = new FontFamily(ann.FontFamily);
+        tb.FontSize = ann.FontSize;
+        tb.FontWeight = ann.IsBold ? FontWeights.Bold : FontWeights.Normal;
+        tb.FontStyle = ann.IsItalic ? FontStyles.Italic : FontStyles.Normal;
+        var brush = ParseBrush(ann.ColorHex, 1.0);
+        tb.Foreground = brush;
+        tb.CaretBrush = brush;
+        tb.TextAlignment = ann.TextAlign switch
+        {
+            TextAlignMode.Center => TextAlignment.Center,
+            TextAlignMode.Right => TextAlignment.Right,
+            _ => TextAlignment.Left
+        };
+    }
+
+    private static TextBlock CreateTextVisual(PageAnnotation ann) => new()
+    {
+        Text = ann.Text,
+        FontFamily = new FontFamily(ann.FontFamily),
+        FontSize = ann.FontSize,
+        FontWeight = ann.IsBold ? FontWeights.Bold : FontWeights.Normal,
+        FontStyle = ann.IsItalic ? FontStyles.Italic : FontStyles.Normal,
+        Foreground = ParseBrush(ann.ColorHex, ann.Opacity),
+        TextAlignment = ann.TextAlign switch
+        {
+            TextAlignMode.Center => TextAlignment.Center,
+            TextAlignMode.Right => TextAlignment.Right,
+            _ => TextAlignment.Left
+        },
+        TextWrapping = TextWrapping.Wrap,
+        Padding = new Thickness(2, 0, 2, 0)
+    };
+
+    private static FrameworkElement CreateImageVisual(PageAnnotation ann)
+    {
+        if (ann.ImageBytes is not { Length: > 0 })
+            return new Border { BorderBrush = Brushes.Gray, BorderThickness = new Thickness(1) };
+
+        try
+        {
+            using var ms = new MemoryStream(ann.ImageBytes);
+            var bmp = new BitmapImage();
+            bmp.BeginInit();
+            bmp.CacheOption = BitmapCacheOption.OnLoad;
+            bmp.StreamSource = ms;
+            bmp.EndInit();
+            bmp.Freeze();
+
+            var img = new Image
+            {
+                Source = bmp,
+                Stretch = Stretch.Fill,
+                Opacity = ann.Opacity
+            };
+            RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
+            return img;
+        }
+        catch
+        {
+            return new Border { BorderBrush = Brushes.Red, BorderThickness = new Thickness(1) };
+        }
+    }
+
+    private static Canvas CreateLineVisual(PageAnnotation ann, bool arrow)
+    {
+        var c = new Canvas();
+        var brush = ParseBrush(ann.ColorHex, ann.Opacity);
+        var line = new Line
+        {
+            X1 = 0,
+            Y1 = 0,
+            X2 = ann.Width,
+            Y2 = ann.Height,
+            Stroke = brush,
+            StrokeThickness = ann.StrokeThickness,
+            StrokeStartLineCap = PenLineCap.Round,
+            StrokeEndLineCap = PenLineCap.Round
+        };
+        c.Children.Add(line);
+
+        if (arrow)
+        {
+            double angle = Math.Atan2(ann.Height, ann.Width);
+            double headLen = Math.Max(10, ann.StrokeThickness * 4.0);
+            double spread = Math.PI / 6.5;
+            var poly = new Polygon
+            {
+                Fill = brush,
+                Points =
+                [
+                    new Point(ann.Width, ann.Height),
+                    new Point(ann.Width - headLen * Math.Cos(angle - spread), ann.Height - headLen * Math.Sin(angle - spread)),
+                    new Point(ann.Width - headLen * Math.Cos(angle + spread), ann.Height - headLen * Math.Sin(angle + spread))
+                ]
+            };
+            c.Children.Add(poly);
+        }
+
+        return c;
+    }
+
+    private void AnnotationLayer_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (_vm is null) return;
+        PageFocused?.Invoke(_vm);
+
+        var pos = e.GetPosition(AnnotationLayer);
+
+        if (ActiveTool == ToolMode.Select)
+        {
+            AnnotationSelected?.Invoke(null!);
+            return;
+        }
+
+        if (ActiveTool == ToolMode.AddText)
+        {
+            var ann = new PageAnnotation
+            {
+                PageIndex = _vm.PageIndex,
+                Type = AnnotationType.AddedText,
+                X = pos.X,
+                Y = pos.Y,
+                Width = 170,
+                Height = 32,
+                Text = "Type text...",
+                FontFamily = "Segoe UI",
+                FontSize = 14,
+                ColorHex = ActiveColorHex
+            };
+            _pendingInlineEditId = ann.Id;
+            AnnotationCreated?.Invoke(_vm, ann);
+            return;
+        }
+
+        if (ActiveTool == ToolMode.AddImage)
+        {
+            ImagePlacementRequested?.Invoke(_vm, pos);
+            return;
+        }
+
+        if (ActiveTool == ToolMode.Signature)
+        {
+            SignaturePlacementRequested?.Invoke(_vm, pos);
+            return;
+        }
+
+        if (ActiveTool is ToolMode.Highlight or ToolMode.ShapeRect or ToolMode.ShapeEllipse or ToolMode.ShapeLine or ToolMode.ShapeArrow)
+        {
+            _isDrawing = true;
+            _drawStart = pos;
+            _drawPreview = new Rectangle
+            {
+                Stroke = ActiveTool == ToolMode.Highlight ? Brushes.Goldenrod : ParseBrush(ActiveColorHex, 0.9),
+                StrokeThickness = 1.5,
+                StrokeDashArray = [4, 2],
+                Fill = ActiveTool == ToolMode.Highlight
+                    ? new SolidColorBrush(Color.FromArgb(75, 250, 204, 21))
+                    : Brushes.Transparent
+            };
+            Canvas.SetLeft(_drawPreview, pos.X);
+            Canvas.SetTop(_drawPreview, pos.Y);
+            AnnotationLayer.Children.Add(_drawPreview);
+            AnnotationLayer.CaptureMouse();
+        }
+    }
+
+    private void AnnotationLayer_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (!_isDrawing || _drawPreview is null) return;
+        var pos = e.GetPosition(AnnotationLayer);
+        double x = Math.Min(_drawStart.X, pos.X);
+        double y = Math.Min(_drawStart.Y, pos.Y);
+        double w = Math.Abs(pos.X - _drawStart.X);
+        double h = Math.Abs(pos.Y - _drawStart.Y);
+        Canvas.SetLeft(_drawPreview, x);
+        Canvas.SetTop(_drawPreview, y);
+        _drawPreview.Width = Math.Max(4, w);
+        _drawPreview.Height = Math.Max(4, h);
+    }
+
+    private void AnnotationLayer_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (!_isDrawing || _vm is null) return;
+        _isDrawing = false;
+        AnnotationLayer.ReleaseMouseCapture();
+        if (_drawPreview is not null)
+        {
+            AnnotationLayer.Children.Remove(_drawPreview);
+            _drawPreview = null;
+        }
+
+        var pos = e.GetPosition(AnnotationLayer);
+        double x = Math.Min(_drawStart.X, pos.X);
+        double y = Math.Min(_drawStart.Y, pos.Y);
+        double w = Math.Abs(pos.X - _drawStart.X);
+        double h = Math.Abs(pos.Y - _drawStart.Y);
+
+        if (w < 6 && h < 6)
+        {
+            w = ActiveTool == ToolMode.Highlight ? 140 : 90;
+            h = ActiveTool == ToolMode.Highlight ? 18 : 50;
+        }
+
+        AnnotationType? type = ActiveTool switch
+        {
+            ToolMode.Highlight => AnnotationType.Highlight,
+            ToolMode.ShapeRect => AnnotationType.ShapeRect,
+            ToolMode.ShapeEllipse => AnnotationType.ShapeEllipse,
+            ToolMode.ShapeLine => AnnotationType.ShapeLine,
+            ToolMode.ShapeArrow => AnnotationType.ShapeArrow,
+            _ => null
+        };
+        if (type is null) return;
+
+        bool isVector = type is AnnotationType.ShapeLine or AnnotationType.ShapeArrow;
+        var ann = new PageAnnotation
+        {
+            PageIndex = _vm.PageIndex,
+            Type = type.Value,
+            X = isVector ? _drawStart.X : x,
+            Y = isVector ? _drawStart.Y : y,
+            Width = isVector ? (pos.X - _drawStart.X == 0 ? 80 : pos.X - _drawStart.X) : w,
+            Height = isVector ? (pos.Y - _drawStart.Y == 0 ? 0 : pos.Y - _drawStart.Y) : h,
+            ColorHex = type == AnnotationType.Highlight ? "#FACC15" : ActiveColorHex,
+            Opacity = type == AnnotationType.Highlight ? 0.40 : 1.0,
+            StrokeThickness = 2.0
+        };
+
+        // Ensure positive box dimensions for line/arrow rendering cleanly
+        if (ann.Width < 0 || ann.Height < 0)
+        {
+            ann.X = Math.Min(_drawStart.X, pos.X);
+            ann.Y = Math.Min(_drawStart.Y, pos.Y);
+            ann.Width = Math.Max(8, Math.Abs(pos.X - _drawStart.X));
+            ann.Height = Math.Max(8, Math.Abs(pos.Y - _drawStart.Y));
+        }
+
+        AnnotationCreated?.Invoke(_vm, ann);
+    }
+
+    private static SolidColorBrush ParseBrush(string hex, double opacity)
+    {
+        try
+        {
+            var c = (Color)ColorConverter.ConvertFromString(hex);
+            c.A = (byte)Math.Clamp(Math.Round(c.A * opacity), 0, 255);
+            return new SolidColorBrush(c);
+        }
+        catch
+        {
+            return new SolidColorBrush(Color.FromArgb((byte)(opacity * 255), 17, 24, 39));
+        }
+    }
+
+    private static Brush ParseOptionalBrush(string hex, double opacity)
+    {
+        if (string.IsNullOrWhiteSpace(hex) || hex == "#00000000")
+            return Brushes.Transparent;
+        return ParseBrush(hex, opacity);
+    }
+}

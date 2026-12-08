@@ -1,0 +1,161 @@
+using System.Windows;
+using UniversalPdfStudio.Models;
+
+namespace UniversalPdfStudio.Dialogs;
+
+public enum ToolDialogKind
+{
+    ExtractPages,
+    SplitPdf,
+    CompressPdf,
+    OcrPdf,
+    ShowOcrText,
+    ExportDocument,
+    ExportExcel,
+    ExportImages,
+    ExportPowerPoint
+}
+
+public partial class ToolOptionsDialog : Window
+{
+    public string PageRangeResult => RangeTextBox.Text;
+    public int SplitStepResult => int.TryParse(SplitStepBox.Text, out int v) && v > 0 ? v : 1;
+    public CompressionLevel CompressionResult =>
+        CompressLow.IsChecked == true ? CompressionLevel.Low :
+        CompressHigh.IsChecked == true ? CompressionLevel.High : CompressionLevel.Medium;
+    public string SelectedOcrLanguage => OcrLangCombo.SelectedItem?.ToString() ?? string.Empty;
+    public string OcrRangeResult => OcrRangeBox.Text;
+    public bool ExportAllPages => ExportAllRadio.IsChecked == true;
+    public string ExportPageRangeText => ExportRangeBox.Text;
+    public bool ExcelSeparateSheets => ExcelSeparateSheetsRadio.IsChecked == true;
+    public ExportImageFormat SelectedImageFormat =>
+        ImageFormatCombo.SelectedItem is System.Windows.Controls.ComboBoxItem ci &&
+        Enum.TryParse<ExportImageFormat>(ci.Tag?.ToString(), out var fmt)
+            ? fmt : ExportImageFormat.Png;
+    public int SelectedImageDpi =>
+        ImageDpiCombo.SelectedItem is System.Windows.Controls.ComboBoxItem ci &&
+        int.TryParse(ci.Tag?.ToString(), out int dpi)
+            ? dpi : 200;
+
+    public ToolOptionsDialog(ToolDialogKind kind, int pageCount, IReadOnlyList<string>? ocrLanguages = null, string? ocrText = null, ExportImageFormat defaultImgFmt = ExportImageFormat.Png)
+    {
+        InitializeComponent();
+
+        switch (kind)
+        {
+            case ToolDialogKind.ExtractPages:
+                Title = "Extract Pages";
+                HeaderTitle.Text = "Extract Pages to New PDF";
+                SubTitle.Text = $"Enter pages or ranges to extract (1–{pageCount}).";
+                RangePanel.Visibility = Visibility.Visible;
+                RangeTextBox.Text = $"1-{Math.Min(1, pageCount)}";
+                OkBtn.Content = "Extract";
+                break;
+
+            case ToolDialogKind.SplitPdf:
+                Title = "Split PDF";
+                HeaderTitle.Text = "Split PDF into Multiple Files";
+                SubTitle.Text = $"Document has {pageCount} pages. Choose how many pages each output PDF should contain.";
+                SplitPanel.Visibility = Visibility.Visible;
+                OkBtn.Content = "Split PDF";
+                break;
+
+            case ToolDialogKind.CompressPdf:
+                Title = "Compress PDF";
+                HeaderTitle.Text = "Compress PDF Size";
+                SubTitle.Text = "Reduce file size by optimizing PDF content streams and embedded images.";
+                CompressPanel.Visibility = Visibility.Visible;
+                OkBtn.Content = "Compress";
+                break;
+
+            case ToolDialogKind.OcrPdf:
+                Title = "OCR Scanned PDF";
+                HeaderTitle.Text = "Run Optical Character Recognition (OCR)";
+                SubTitle.Text = "Uses Windows built-in offline OCR to embed an invisible searchable text layer and extract text.";
+                OcrPanel.Visibility = Visibility.Visible;
+                if (ocrLanguages is not null)
+                {
+                    foreach (var lang in ocrLanguages)
+                        OcrLangCombo.Items.Add(lang);
+                    if (OcrLangCombo.Items.Count > 0)
+                        OcrLangCombo.SelectedIndex = 0;
+                }
+                OkBtn.Content = "Run OCR";
+                break;
+
+            case ToolDialogKind.ShowOcrText:
+                Title = "OCR Recognized Text";
+                HeaderTitle.Text = "Recognized Text Output";
+                SubTitle.Text = "A searchable invisible text layer has been embedded into your PDF. You can copy the text below.";
+                OcrResultPanel.Visibility = Visibility.Visible;
+                OcrResultBox.Text = ocrText ?? string.Empty;
+                CancelBtn.Content = "Close";
+                OkBtn.Content = "Copy Text";
+                break;
+
+            case ToolDialogKind.ExportDocument:
+                Title = "Export PDF Pages";
+                HeaderTitle.Text = "Export Options";
+                SubTitle.Text = $"Choose whether to export all {pageCount} page(s) or a custom page range.";
+                ExportPanel.Visibility = Visibility.Visible;
+                ExportRangeBox.Text = $"1-{Math.Max(1, pageCount)}";
+                OkBtn.Content = "Export";
+                break;
+
+            case ToolDialogKind.ExportExcel:
+                Title = "Export PDF to Excel";
+                HeaderTitle.Text = "Excel Export Options";
+                SubTitle.Text = $"Choose pages from the {pageCount}-page PDF and how to arrange them in the workbook.";
+                ExportPanel.Visibility = Visibility.Visible;
+                ExcelLayoutPanel.Visibility = Visibility.Visible;
+                ExportRangeBox.Text = $"1-{Math.Max(1, pageCount)}";
+                OkBtn.Content = "Export Excel";
+                break;
+
+            case ToolDialogKind.ExportImages:
+                Title = "Export PDF to Images";
+                HeaderTitle.Text = "Export Pages as Images";
+                SubTitle.Text = $"Export all {pageCount} page(s) or a custom range as individual image files.";
+                ExportPanel.Visibility = Visibility.Visible;
+                ImageExportOptions.Visibility = Visibility.Visible;
+                ExportRangeBox.Text = $"1-{Math.Max(1, pageCount)}";
+                foreach (System.Windows.Controls.ComboBoxItem item in ImageFormatCombo.Items)
+                {
+                    if (string.Equals(item.Tag?.ToString(), defaultImgFmt.ToString(), StringComparison.OrdinalIgnoreCase))
+                    {
+                        ImageFormatCombo.SelectedItem = item;
+                        break;
+                    }
+                }
+                OkBtn.Content = "Export Images";
+                break;
+
+            case ToolDialogKind.ExportPowerPoint:
+                Title = "Export PDF to PowerPoint";
+                HeaderTitle.Text = "PowerPoint Export Options";
+                SubTitle.Text = $"Choose pages from the {pageCount}-page PDF. Each exported page becomes one slide.";
+                ExportPanel.Visibility = Visibility.Visible;
+                ImageExportOptions.Visibility = Visibility.Visible;
+                ImageFormatPanel.Visibility = Visibility.Collapsed;
+                ImageExportNote.Text = "Slides preserve the selected PDF pages visually as images. Text and shapes on the slides are not editable PowerPoint objects.";
+                ImageExportNote.Visibility = Visibility.Visible;
+                ExportRangeBox.Text = $"1-{Math.Max(1, pageCount)}";
+                OkBtn.Content = "Export PowerPoint";
+                break;
+        }
+    }
+
+    private void Cancel_Click(object sender, RoutedEventArgs e)
+    {
+        DialogResult = false;
+        Close();
+    }
+
+    private void Ok_Click(object sender, RoutedEventArgs e)
+    {
+        if (OcrResultPanel.Visibility == Visibility.Visible)
+            Clipboard.SetText(OcrResultBox.Text);
+        DialogResult = true;
+        Close();
+    }
+}

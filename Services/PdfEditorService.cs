@@ -1,0 +1,651 @@
+using System.Globalization;
+using System.IO;
+using System.IO.Compression;
+using PdfSharp;
+using PdfSharp.Drawing;
+using PdfSharp.Pdf;
+using PdfSharp.Pdf.Advanced;
+using PdfSharp.Pdf.Content;
+using PdfSharp.Pdf.Content.Objects;
+using PdfSharp.Pdf.IO;
+using SkiaSharp;
+using UniversalPdfStudio.Models;
+
+namespace UniversalPdfStudio.Services;
+
+public static class PdfEditorService
+{
+    public static byte[] CreateBlankPdf(double widthPt = 612, double heightPt = 792)
+    {
+        PdfFontHelper.EnsureInitialized();
+        using var doc = new PdfDocument();
+        var page = doc.AddPage();
+        page.Width = XUnit.FromPoint(widthPt);
+        page.Height = XUnit.FromPoint(heightPt);
+        using var ms = new MemoryStream();
+        doc.Save(ms, false);
+        return ms.ToArray();
+    }
+
+    public static byte[] InsertBlankPage(byte[] pdfBytes, int insertAtIndex, double widthPt = 612, double heightPt = 792)
+    {
+        PdfFontHelper.EnsureInitialized();
+        using var inMs = new MemoryStream(pdfBytes);
+        using var doc = PdfReader.Open(inMs, PdfDocumentOpenMode.Modify);
+        var page = new PdfPage
+        {
+            Width = XUnit.FromPoint(widthPt),
+            Height = XUnit.FromPoint(heightPt)
+        };
+        int idx = Math.Clamp(insertAtIndex, 0, doc.PageCount);
+        doc.Pages.Insert(idx, page);
+        using var outMs = new MemoryStream();
+        doc.Save(outMs, false);
+        return outMs.ToArray();
+    }
+
+    public static byte[] RotatePage(byte[] pdfBytes, int pageIndex, int deltaDegrees)
+    {
+        using var inMs = new MemoryStream(pdfBytes);
+        using var doc = PdfReader.Open(inMs, PdfDocumentOpenMode.Modify);
+        if (pageIndex >= 0 && pageIndex < doc.PageCount)
+        {
+            var page = doc.Pages[pageIndex];
+            page.Rotate = ((page.Rotate + deltaDegrees) % 360 + 360) % 360;
+        }
+        using var outMs = new MemoryStream();
+        doc.Save(outMs, false);
+        return outMs.ToArray();
+    }
+
+    public static byte[] DeletePages(byte[] pdfBytes, IReadOnlyCollection<int> pageIndices)
+    {
+        using var inMs = new MemoryStream(pdfBytes);
+        using var doc = PdfReader.Open(inMs, PdfDocumentOpenMode.Modify);
+        if (doc.PageCount <= pageIndices.Count)
+            throw new InvalidOperationException("Cannot delete all pages from a PDF document.");
+
+        foreach (int idx in pageIndices.Distinct().OrderByDescending(x => x))
+        {
+            if (idx >= 0 && idx < doc.PageCount)
+                doc.Pages.RemoveAt(idx);
+        }
+        using var outMs = new MemoryStream();
+        doc.Save(outMs, false);
+        return outMs.ToArray();
+    }
+
+    public static byte[] ReorderPage(byte[] pdfBytes, int fromIndex, int toIndex)
+    {
+        using var inMs = new MemoryStream(pdfBytes);
+        using var doc = PdfReader.Open(inMs, PdfDocumentOpenMode.Modify);
+        if (fromIndex < 0 || fromIndex >= doc.PageCount || toIndex < 0 || toIndex >= doc.PageCount || fromIndex == toIndex)
+            return pdfBytes;
+
+        doc.Pages.MovePage(fromIndex, toIndex);
+        using var outMs = new MemoryStream();
+        doc.Save(outMs, false);
+        return outMs.ToArray();
+    }
+
+    public static byte[] ExtractPages(byte[] pdfBytes, IReadOnlyList<int> pageIndices)
+    {
+        using var inMs = new MemoryStream(pdfBytes);
+        using var src = PdfReader.Open(inMs, PdfDocumentOpenMode.Import);
+        using var dest = new PdfDocument();
+        foreach (int idx in pageIndices)
+        {
+            if (idx >= 0 && idx < src.PageCount)
+                dest.AddPage(src.Pages[idx]);
+        }
+        if (dest.PageCount == 0)
+            throw new InvalidOperationException("No valid pages selected for extraction.");
+
+        using var outMs = new MemoryStream();
+        dest.Save(outMs, false);
+        return outMs.ToArray();
+    }
+
+    public static byte[] MergePdfs(IReadOnlyList<byte[]> pdfByteList)
+    {
+        using var dest = new PdfDocument();
+        foreach (var bytes in pdfByteList)
+        {
+            using var ms = new MemoryStream(bytes);
+            using var src = PdfReader.Open(ms, PdfDocumentOpenMode.Import);
+            for (int i = 0; i < src.PageCount; i++)
+                dest.AddPage(src.Pages[i]);
+        }
+        using var outMs = new MemoryStream();
+        dest.Save(outMs, false);
+        return outMs.ToArray();
+    }
+
+    public static List<string> SplitPdf(byte[] pdfBytes, string outputDir, string baseName, int pagesPerSplit, List<List<int>>? customGroups = null)
+    {
+        Directory.CreateDirectory(outputDir);
+        var createdFiles = new List<string>();
+        using var inMs = new MemoryStream(pdfBytes);
+        using var src = PdfReader.Open(inMs, PdfDocumentOpenMode.Import);
+
+        if (customGroups is { Count: > 0 })
+        {
+            int part = 1;
+            foreach (var group in customGroups)
+            {
+                using var dest = new PdfDocument();
+                foreach (int idx in group)
+                {
+                    if (idx >= 0 && idx < src.PageCount)
+                        dest.AddPage(src.Pages[idx]);
+                }
+                if (dest.PageCount == 0) continue;
+                string path = Path.Combine(outputDir, $"{baseName}_part{part++}.pdf");
+                dest.Save(path);
+                createdFiles.Add(path);
+            }
+            return createdFiles;
+        }
+
+        int step = Math.Max(1, pagesPerSplit);
+        int fileNum = 1;
+        for (int start = 0; start < src.PageCount; start += step)
+        {
+            using var dest = new PdfDocument();
+            int end = Math.Min(src.PageCount, start + step);
+            for (int i = start; i < end; i++)
+                dest.AddPage(src.Pages[i]);
+            string path = Path.Combine(outputDir, $"{baseName}_part{fileNum++}.pdf");
+            dest.Save(path);
+            createdFiles.Add(path);
+        }
+        return createdFiles;
+    }
+
+    public static byte[] BakeAnnotations(byte[] pdfBytes, IReadOnlyList<PageAnnotation> annotations)
+    {
+        if (annotations.Count == 0) return pdfBytes;
+        PdfFontHelper.EnsureInitialized();
+
+        var nativeTextEdits = annotations.Where(a => a.IsNativePdfTextEdit).ToList();
+        if (nativeTextEdits.Count > 0)
+            pdfBytes = PdfiumTextEditingService.ApplyEdits(pdfBytes, nativeTextEdits);
+
+        using var inMs = new MemoryStream(pdfBytes);
+        using var doc = PdfReader.Open(inMs, PdfDocumentOpenMode.Modify);
+
+        foreach (var group in annotations.GroupBy(a => a.PageIndex))
+        {
+            if (group.Key < 0 || group.Key >= doc.PageCount) continue;
+            var page = doc.Pages[group.Key];
+
+            var coveredTextBoxes = group
+                .Where(a => a.Type == AnnotationType.EditedText && !a.IsNativePdfTextEdit && a.OriginalBounds is not null)
+                .Select(a => a.OriginalBounds!)
+                .ToList();
+            if (coveredTextBoxes.Count > 0)
+                StripReplacedTextFromPageStreams(page, coveredTextBoxes);
+
+            using var gfx = XGraphics.FromPdfPage(page, XGraphicsPdfPageOptions.Append);
+            ApplyVisualTransform(gfx, page);
+
+            foreach (var ann in group.Where(a => !a.IsNativePdfTextEdit))
+                DrawAnnotation(gfx, ann);
+        }
+
+        using var outMs = new MemoryStream();
+        doc.Save(outMs, false);
+        return outMs.ToArray();
+    }
+
+    public static void ApplyVisualTransform(XGraphics gfx, PdfPage page)
+    {
+        int rot = ((page.Rotate % 360) + 360) % 360;
+        double rawW = page.Width.Point;
+        double rawH = page.Height.Point;
+
+        switch (rot)
+        {
+            case 90:
+                gfx.TranslateTransform(0, rawH);
+                gfx.RotateTransform(-90);
+                break;
+            case 180:
+                gfx.TranslateTransform(rawW, rawH);
+                gfx.RotateTransform(180);
+                break;
+            case 270:
+                gfx.TranslateTransform(rawW, 0);
+                gfx.RotateTransform(90);
+                break;
+        }
+    }
+
+    public static (double VisualWidth, double VisualHeight) GetVisualSize(PdfPage page)
+    {
+        int rot = ((page.Rotate % 360) + 360) % 360;
+        return rot is 90 or 270
+            ? (page.Height.Point, page.Width.Point)
+            : (page.Width.Point, page.Height.Point);
+    }
+
+    private static void DrawAnnotation(XGraphics gfx, PageAnnotation ann)
+    {
+        // Cover original bounds cleanly when editing/deleting existing PDF content
+        if (!ann.IsNativePdfTextEdit && ann.OriginalBounds is { } orig &&
+            ann.Type is AnnotationType.EditedText or AnnotationType.EditedImage)
+        {
+            var bgColor = ParseXColor(ann.BackgroundColorHex, 1.0);
+            gfx.DrawRectangle(new XSolidBrush(bgColor), orig.X - 1, orig.Y - 1, orig.Width + 2, orig.Height + 2);
+            if (ann.IsDeletedReplacement) return;
+        }
+
+        switch (ann.Type)
+        {
+            case AnnotationType.AddedText:
+            case AnnotationType.EditedText:
+            {
+                if (string.IsNullOrEmpty(ann.Text)) break;
+                var font = PdfFontHelper.CreateXFont(ann.FontFamily, ann.FontSize, ann.IsBold, ann.IsItalic);
+                var brush = new XSolidBrush(ParseXColor(ann.ColorHex, ann.Opacity));
+                var lines = ann.Text.Replace("\r\n", "\n").Split('\n');
+                double lineHeight = ann.FontSize * 1.25;
+                double y = ann.Y;
+
+                var format = ann.TextAlign switch
+                {
+                    TextAlignMode.Center => XStringFormats.TopCenter,
+                    TextAlignMode.Right => XStringFormats.TopRight,
+                    _ => XStringFormats.TopLeft
+                };
+
+                foreach (var line in lines)
+                {
+                    var layout = new XRect(ann.X + 2, y, Math.Max(10, ann.Width - 4), lineHeight);
+                    gfx.DrawString(line, font, brush, layout, format);
+                    y += lineHeight;
+                }
+                break;
+            }
+
+            case AnnotationType.AddedImage:
+            case AnnotationType.EditedImage:
+            case AnnotationType.Signature:
+            {
+                if (ann.ImageBytes is not { Length: > 0 }) break;
+                using var ms = new MemoryStream(ann.ImageBytes);
+                using var ximg = XImage.FromStream(ms);
+                gfx.DrawImage(ximg, ann.X, ann.Y, ann.Width, ann.Height);
+                break;
+            }
+
+            case AnnotationType.Highlight:
+            {
+                var fill = ParseXColor(ann.ColorHex, Math.Min(0.45, ann.Opacity));
+                gfx.DrawRectangle(new XSolidBrush(fill), ann.X, ann.Y, ann.Width, ann.Height);
+                break;
+            }
+
+            case AnnotationType.ShapeRect:
+            {
+                var pen = new XPen(ParseXColor(ann.ColorHex, ann.Opacity), ann.StrokeThickness);
+                var fill = ParseOptionalBrush(ann.FillColorHex, ann.Opacity);
+                if (fill is not null)
+                    gfx.DrawRectangle(pen, fill, ann.X, ann.Y, ann.Width, ann.Height);
+                else
+                    gfx.DrawRectangle(pen, ann.X, ann.Y, ann.Width, ann.Height);
+                break;
+            }
+
+            case AnnotationType.ShapeEllipse:
+            {
+                var pen = new XPen(ParseXColor(ann.ColorHex, ann.Opacity), ann.StrokeThickness);
+                var fill = ParseOptionalBrush(ann.FillColorHex, ann.Opacity);
+                if (fill is not null)
+                    gfx.DrawEllipse(pen, fill, ann.X, ann.Y, ann.Width, ann.Height);
+                else
+                    gfx.DrawEllipse(pen, ann.X, ann.Y, ann.Width, ann.Height);
+                break;
+            }
+
+            case AnnotationType.ShapeLine:
+            {
+                var pen = new XPen(ParseXColor(ann.ColorHex, ann.Opacity), ann.StrokeThickness);
+                gfx.DrawLine(pen, ann.X, ann.Y, ann.X + ann.Width, ann.Y + ann.Height);
+                break;
+            }
+
+            case AnnotationType.ShapeArrow:
+            {
+                var color = ParseXColor(ann.ColorHex, ann.Opacity);
+                var pen = new XPen(color, ann.StrokeThickness);
+                double x1 = ann.X, y1 = ann.Y, x2 = ann.X + ann.Width, y2 = ann.Y + ann.Height;
+                gfx.DrawLine(pen, x1, y1, x2, y2);
+
+                double angle = Math.Atan2(y2 - y1, x2 - x1);
+                double headLen = Math.Max(10, ann.StrokeThickness * 4.0);
+                double spread = Math.PI / 6.5;
+                var p1 = new XPoint(x2 - headLen * Math.Cos(angle - spread), y2 - headLen * Math.Sin(angle - spread));
+                var p2 = new XPoint(x2 - headLen * Math.Cos(angle + spread), y2 - headLen * Math.Sin(angle + spread));
+                gfx.DrawPolygon(new XSolidBrush(color), [new XPoint(x2, y2), p1, p2], XFillMode.Winding);
+                break;
+            }
+        }
+    }
+
+    public static byte[] CompressPdf(byte[] pdfBytes, UniversalPdfStudio.Models.CompressionLevel level)
+    {
+        using var inMs = new MemoryStream(pdfBytes);
+        using var doc = PdfReader.Open(inMs, PdfDocumentOpenMode.Modify);
+
+        doc.Options.FlateEncodeMode = PdfFlateEncodeMode.BestCompression;
+        doc.Options.CompressContentStreams = true;
+        doc.Options.NoCompression = false;
+        doc.Options.UseFlateDecoderForJpegImages = PdfUseFlateDecoderForJpegImages.Never;
+
+        if (level != UniversalPdfStudio.Models.CompressionLevel.Low)
+        {
+            int jpegQuality = level == UniversalPdfStudio.Models.CompressionLevel.Medium ? 70 : 42;
+            double scale = level == UniversalPdfStudio.Models.CompressionLevel.Medium ? 0.85 : 0.60;
+            RecompressEmbeddedJpegs(doc, jpegQuality, scale);
+        }
+
+        // Deflate uncompressed content streams
+        foreach (var obj in doc.Internals.GetAllObjects())
+        {
+            if (obj is PdfDictionary dict && dict.Stream is { Value.Length: > 128 } stream &&
+                !dict.Elements.ContainsKey("/Filter") &&
+                dict.Elements.GetName("/Subtype") != "/Image")
+            {
+                byte[] compressed = DeflateZlib(stream.Value);
+                if (compressed.Length < stream.Value.Length)
+                {
+                    stream.Value = compressed;
+                    dict.Elements["/Filter"] = new PdfName("/FlateDecode");
+                }
+            }
+        }
+
+        using var outMs = new MemoryStream();
+        doc.Save(outMs, false);
+        return outMs.ToArray();
+    }
+
+    private static void RecompressEmbeddedJpegs(PdfDocument doc, int quality, double scale)
+    {
+        foreach (var obj in doc.Internals.GetAllObjects())
+        {
+            if (obj is not PdfDictionary dict) continue;
+            if (dict.Elements.GetName("/Subtype") != "/Image") continue;
+            if (dict.Elements.GetBoolean("/ImageMask")) continue;
+            if (dict.Elements.ContainsKey("/SMask")) continue;
+
+            var filter = dict.Elements.GetName("/Filter");
+            if (filter != "/DCTDecode" || dict.Stream?.Value is not { Length: > 8192 } raw)
+                continue;
+
+            try
+            {
+                using var skBmp = SKBitmap.Decode(raw);
+                if (skBmp is null || skBmp.Width < 120 || skBmp.Height < 120) continue;
+
+                int newW = Math.Max(64, (int)Math.Round(skBmp.Width * scale));
+                int newH = Math.Max(64, (int)Math.Round(skBmp.Height * scale));
+                using var resized = scale < 0.99
+                    ? skBmp.Resize(new SKImageInfo(newW, newH), SKSamplingOptions.Default)
+                    : skBmp;
+                if (resized is null) continue;
+
+                using var img = SKImage.FromBitmap(resized);
+                using var encoded = img.Encode(SKEncodedImageFormat.Jpeg, quality);
+                byte[] candidate = encoded.ToArray();
+
+                if (candidate.Length < raw.Length * 0.92)
+                {
+                    dict.Stream.Value = candidate;
+                    dict.Elements["/Width"] = new PdfInteger(resized.Width);
+                    dict.Elements["/Height"] = new PdfInteger(resized.Height);
+                    dict.Elements["/ColorSpace"] = new PdfName("/DeviceRGB");
+                    dict.Elements["/BitsPerComponent"] = new PdfInteger(8);
+                    dict.Elements["/Filter"] = new PdfName("/DCTDecode");
+                    dict.Elements["/Length"] = new PdfInteger(candidate.Length);
+                }
+            }
+            catch
+            {
+                // Keep original stream untouched if decode/re-encode fails
+            }
+        }
+    }
+
+    private static byte[] DeflateZlib(byte[] input)
+    {
+        using var ms = new MemoryStream();
+        using (var zlib = new ZLibStream(ms, System.IO.Compression.CompressionLevel.SmallestSize, leaveOpen: true))
+            zlib.Write(input, 0, input.Length);
+        return ms.ToArray();
+    }
+
+    public static XColor ParseXColor(string hex, double opacity = 1.0)
+    {
+        if (string.IsNullOrWhiteSpace(hex))
+            return XColor.FromArgb((byte)(opacity * 255), 0, 0, 0);
+
+        var h = hex.Trim().TrimStart('#');
+        byte a = 255, r = 0, g = 0, b = 0;
+
+        if (h.Length == 6 &&
+            byte.TryParse(h[0..2], NumberStyles.HexNumber, null, out r) &&
+            byte.TryParse(h[2..4], NumberStyles.HexNumber, null, out g) &&
+            byte.TryParse(h[4..6], NumberStyles.HexNumber, null, out b))
+        {
+            a = (byte)Math.Clamp(Math.Round(opacity * 255), 0, 255);
+        }
+        else if (h.Length == 8 &&
+                 byte.TryParse(h[0..2], NumberStyles.HexNumber, null, out a) &&
+                 byte.TryParse(h[2..4], NumberStyles.HexNumber, null, out r) &&
+                 byte.TryParse(h[4..6], NumberStyles.HexNumber, null, out g) &&
+                 byte.TryParse(h[6..8], NumberStyles.HexNumber, null, out b))
+        {
+            a = (byte)Math.Clamp(Math.Round(a * opacity), 0, 255);
+        }
+
+        return XColor.FromArgb(a, r, g, b);
+    }
+
+    private static XBrush? ParseOptionalBrush(string hex, double opacity)
+    {
+        if (string.IsNullOrWhiteSpace(hex)) return null;
+        var color = ParseXColor(hex, opacity);
+        return color.A == 0 ? null : new XSolidBrush(color);
+    }
+
+    private readonly record struct PdfMatrix2D(double A, double B, double C, double D, double E, double F)
+    {
+        public static readonly PdfMatrix2D Identity = new(1, 0, 0, 1, 0, 0);
+
+        public static PdfMatrix2D Multiply(PdfMatrix2D m1, PdfMatrix2D m2) => new(
+            m1.A * m2.A + m1.B * m2.C,
+            m1.A * m2.B + m1.B * m2.D,
+            m1.C * m2.A + m1.D * m2.C,
+            m1.C * m2.B + m1.D * m2.D,
+            m1.E * m2.A + m1.F * m2.C + m2.E,
+            m1.E * m2.B + m1.F * m2.D + m2.F);
+    }
+
+    private static void StripReplacedTextFromPageStreams(PdfPage page, List<RectPt> coveredBoxes)
+    {
+        double rawW = page.Width.Point;
+        double rawH = page.Height.Point;
+        int rot = ((page.Rotate % 360) + 360) % 360;
+
+        foreach (var item in page.Contents.Elements)
+        {
+            PdfDictionary? dict = item is PdfReference pdfRef ? pdfRef.Value as PdfDictionary : item as PdfDictionary;
+            if (dict?.Stream is null) continue;
+            if (dict.Elements.ContainsKey("/UPS_WM_ID")) continue; // Never alter watermark streams
+
+            try
+            {
+                byte[] raw = dict.Stream.UnfilteredValue;
+                if (raw is not { Length: > 0 }) continue;
+                var seq = ContentReader.ReadContent(raw);
+                if (seq is null || seq.Count == 0) continue;
+
+                var ctmStack = new Stack<PdfMatrix2D>();
+                var ctm = PdfMatrix2D.Identity;
+                var tm = PdfMatrix2D.Identity;
+                var tlm = PdfMatrix2D.Identity;
+                double leading = 0;
+                bool modified = false;
+                var kept = new CSequence();
+
+                foreach (var obj in seq)
+                {
+                    if (obj is not COperator op)
+                    {
+                        kept.Add(obj);
+                        continue;
+                    }
+
+                    string name = op.OpCode.Name;
+                    switch (name)
+                    {
+                        case "q":
+                            ctmStack.Push(ctm);
+                            kept.Add(op);
+                            break;
+                        case "Q":
+                            if (ctmStack.Count > 0) ctm = ctmStack.Pop();
+                            kept.Add(op);
+                            break;
+                        case "cm":
+                            if (TryReadMatrix(op, out var cm))
+                                ctm = PdfMatrix2D.Multiply(cm, ctm);
+                            kept.Add(op);
+                            break;
+                        case "BT":
+                            tm = PdfMatrix2D.Identity;
+                            tlm = PdfMatrix2D.Identity;
+                            kept.Add(op);
+                            break;
+                        case "Tm":
+                            if (TryReadMatrix(op, out var newTm))
+                            {
+                                tm = newTm;
+                                tlm = newTm;
+                            }
+                            kept.Add(op);
+                            break;
+                        case "Td":
+                            if (TryReadTwo(op, out double tx, out double ty))
+                            {
+                                tlm = PdfMatrix2D.Multiply(new PdfMatrix2D(1, 0, 0, 1, tx, ty), tlm);
+                                tm = tlm;
+                            }
+                            kept.Add(op);
+                            break;
+                        case "TD":
+                            if (TryReadTwo(op, out double tx2, out double ty2))
+                            {
+                                leading = -ty2;
+                                tlm = PdfMatrix2D.Multiply(new PdfMatrix2D(1, 0, 0, 1, tx2, ty2), tlm);
+                                tm = tlm;
+                            }
+                            kept.Add(op);
+                            break;
+                        case "TL":
+                            if (op.Operands.Count >= 1 && TryGetDouble(op.Operands[0], out double tl))
+                                leading = tl;
+                            kept.Add(op);
+                            break;
+                        case "T*":
+                            tlm = PdfMatrix2D.Multiply(new PdfMatrix2D(1, 0, 0, 1, 0, -leading), tlm);
+                            tm = tlm;
+                            kept.Add(op);
+                            break;
+                        case "Tj":
+                        case "TJ":
+                        case "'":
+                        case "\"":
+                        {
+                            if (name is "'" or "\"")
+                            {
+                                tlm = PdfMatrix2D.Multiply(new PdfMatrix2D(1, 0, 0, 1, 0, -leading), tlm);
+                                tm = tlm;
+                            }
+
+                            var full = PdfMatrix2D.Multiply(tm, ctm);
+                            var (vx, vy) = PdfPointToVisualTopLeft(full.E, full.F, rawW, rawH, rot);
+                            bool insideCovered = coveredBoxes.Any(b =>
+                                vx >= b.X - 8 && vx <= b.X + b.Width + 8 &&
+                                vy >= b.Y - 6 && vy <= b.Y + b.Height + 6);
+
+                            if (insideCovered)
+                                modified = true;
+                            else
+                                kept.Add(op);
+                            break;
+                        }
+                        default:
+                            kept.Add(op);
+                            break;
+                    }
+                }
+
+                if (modified)
+                {
+                    dict.Stream.Value = kept.ToContent();
+                    if (dict.Elements.ContainsKey("/Filter")) dict.Elements.Remove("/Filter");
+                    if (dict.Elements.ContainsKey("/DecodeParms")) dict.Elements.Remove("/DecodeParms");
+                }
+            }
+            catch
+            {
+                // Preserve stream intact if content parsing encounters unsupported syntax
+            }
+        }
+    }
+
+    private static (double Vx, double Vy) PdfPointToVisualTopLeft(double px, double py, double rawW, double rawH, int rot) => rot switch
+    {
+        90 => (rawH - py, px),
+        180 => (rawW - px, py),
+        270 => (py, rawW - px),
+        _ => (px, rawH - py)
+    };
+
+    private static bool TryReadMatrix(COperator op, out PdfMatrix2D m)
+    {
+        m = PdfMatrix2D.Identity;
+        if (op.Operands.Count < 6) return false;
+        if (TryGetDouble(op.Operands[0], out double a) &&
+            TryGetDouble(op.Operands[1], out double b) &&
+            TryGetDouble(op.Operands[2], out double c) &&
+            TryGetDouble(op.Operands[3], out double d) &&
+            TryGetDouble(op.Operands[4], out double e) &&
+            TryGetDouble(op.Operands[5], out double f))
+        {
+            m = new PdfMatrix2D(a, b, c, d, e, f);
+            return true;
+        }
+        return false;
+    }
+
+    private static bool TryReadTwo(COperator op, out double x, out double y)
+    {
+        x = y = 0;
+        if (op.Operands.Count < 2) return false;
+        return TryGetDouble(op.Operands[0], out x) && TryGetDouble(op.Operands[1], out y);
+    }
+
+    private static bool TryGetDouble(CObject obj, out double val)
+    {
+        switch (obj)
+        {
+            case CReal r: val = r.Value; return true;
+            case CInteger i: val = i.Value; return true;
+            default: val = 0; return false;
+        }
+    }
+}

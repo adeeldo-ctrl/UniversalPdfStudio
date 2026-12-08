@@ -1,0 +1,530 @@
+<Window x:Class="UniversalPdfStudio.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:UniversalPdfStudio"
+        xmlns:controls="clr-namespace:UniversalPdfStudio.Controls"
+        xmlns:models="clr-namespace:UniversalPdfStudio.Models"
+        Title="PDF EDITOR" Width="1420" Height="880" MinWidth="1050" MinHeight="660"
+        Icon="Assets/AppIcon.ico"
+        WindowStartupLocation="CenterScreen" AllowDrop="True" Drop="Window_Drop" DragOver="Window_DragOver"
+        Background="{DynamicResource BgPrimaryBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
+        PreviewKeyDown="Window_PreviewKeyDown">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- ROW 0: Title / Quick Actions / Theme Toggle -->
+        <Border Grid.Row="0" Background="{DynamicResource BgSecondaryBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="12,6">
+            <DockPanel>
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
+                    <Image Source="Assets/MadeByMA_Logo.png" Width="34" Height="34" Stretch="Uniform" Margin="0,0,8,0"
+                           ToolTip="MA — MADE BY M ADEEL"/>
+                    <TextBlock Text="PDF EDITOR" FontWeight="Bold" FontSize="15" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                    <Border Background="#064E3B" BorderBrush="#22C55E" BorderThickness="1" CornerRadius="8"
+                            Padding="9,4" Margin="0,0,16,0" VerticalAlignment="Center">
+                        <StackPanel>
+                            <TextBlock Text="M Adeel" FontWeight="Bold" FontSize="16" LineHeight="18"
+                                       HorizontalAlignment="Center">
+                                <TextBlock.Foreground>
+                                    <SolidColorBrush Color="#FFFFFF"/>
+                                </TextBlock.Foreground>
+                                <TextBlock.Triggers>
+                                    <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                                        <BeginStoryboard>
+                                            <Storyboard RepeatBehavior="Forever">
+                                                <ColorAnimation Storyboard.TargetProperty="(TextBlock.Foreground).(SolidColorBrush.Color)"
+                                                                To="#86EFAC" Duration="0:0:3" AutoReverse="True"/>
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </EventTrigger>
+                                </TextBlock.Triggers>
+                            </TextBlock>
+                            <TextBlock Text="MADE BY M ADEEL" FontSize="8" FontWeight="SemiBold"
+                                       Foreground="#FFFFFF" HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Button Content="Open" Style="{StaticResource ToolbarButtonStyle}" Click="Open_Click" ToolTip="Open PDF, Word, Excel, or Image (Ctrl+O)"/>
+                    <Button Content="New" Style="{StaticResource ToolbarButtonStyle}" Click="NewBlank_Click" ToolTip="Create Blank PDF (Ctrl+N)"/>
+                    <Button Content="Save" Style="{StaticResource ToolbarButtonStyle}" Click="Save_Click" ToolTip="Save PDF (Ctrl+S)"/>
+                    <Button Content="Save As" Style="{StaticResource ToolbarButtonStyle}" Click="SaveAs_Click" ToolTip="Save As (Ctrl+Shift+S)"/>
+                    <Button x:Name="EditPdfEntryButton" Content="✎ Edit PDF" Style="{StaticResource ToolbarButtonStyle}"
+                            Click="EditPdfEntry_Click" ToolTip="Open the dedicated PDF editing workspace (Ctrl+E)"/>
+                    <Button Content="🖨 Print" Style="{StaticResource ToolbarButtonStyle}" Click="Print_Click" ToolTip="Advanced Print &amp; Preview (Ctrl+P)"/>
+                    <Button Content="About" Style="{StaticResource ToolbarButtonStyle}" Click="About_Click" ToolTip="About PDF EDITOR"/>
+                    <Rectangle Width="1" Fill="{DynamicResource BorderBrush}" Margin="6,3"/>
+                    <Button Content="↶ Undo" Style="{StaticResource ToolbarButtonStyle}" Click="Undo_Click" IsEnabled="{Binding CanUndo}" ToolTip="Undo (Ctrl+Z)"/>
+                    <Button Content="↷ Redo" Style="{StaticResource ToolbarButtonStyle}" Click="Redo_Click" IsEnabled="{Binding CanRedo}" ToolTip="Redo (Ctrl+Y)"/>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <Button Content="{Binding DefaultPdfAppLabel}" Style="{StaticResource SecondaryButtonStyle}"
+                            Click="DefaultPdfApp_Click" Margin="0,0,8,0"
+                            ToolTip="Register &amp; choose PDF EDITOR in Windows Default Apps"/>
+                    <Button Content="{Binding ThemeButtonLabel}" Style="{StaticResource SecondaryButtonStyle}" Click="ToggleTheme_Click"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- ROW 1: Multi-Document Tabs -->
+        <Border Grid.Row="1" Background="{DynamicResource BgPrimaryBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="8,4,8,0">
+            <DockPanel>
+                <Button Content="+" Style="{StaticResource ToolbarButtonStyle}" DockPanel.Dock="Right" Click="NewBlank_Click" ToolTip="New Blank Tab" Margin="4,0,0,4"/>
+                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                    <ItemsControl ItemsSource="{Binding Tabs}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border CornerRadius="7,7,0,0" Padding="10,6" Margin="0,0,4,0" Cursor="Hand"
+                                        BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1,1,1,0"
+                                        MouseLeftButtonDown="TabHeader_Click">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background" Value="{DynamicResource BgSurfaceBrush}"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Value="True">
+                                                    <DataTrigger.Binding>
+                                                        <MultiBinding Converter="{x:Static local:TabActiveConverter.Instance}">
+                                                            <Binding/>
+                                                            <Binding Path="DataContext.ActiveTab" RelativeSource="{RelativeSource AncestorType=Window}"/>
+                                                        </MultiBinding>
+                                                    </DataTrigger.Binding>
+                                                    <Setter Property="Background" Value="{DynamicResource BgSecondaryBrush}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding TabTitle}" VerticalAlignment="Center" Margin="0,0,8,0" FontSize="12" MaxWidth="190" TextTrimming="CharacterEllipsis"/>
+                                        <Button Content="✕" FontSize="10" Padding="4,1" Background="Transparent" BorderThickness="0"
+                                                Foreground="{DynamicResource TextSecondaryBrush}" Click="CloseTab_Click" Tag="{Binding}"/>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+
+        <!-- ROW 2: Categorized Action Ribbon -->
+        <Border x:Name="NormalActionRibbon" Grid.Row="2" Background="{DynamicResource BgSecondaryBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="10,6">
+            <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <!-- Edit & Annotate -->
+                <RadioButton x:Name="ToolSelect" Content="↖ Select" Style="{StaticResource ToolToggleStyle}" IsChecked="True" Tag="Select" Checked="ToolRadio_Checked" ToolTip="Select items"/>
+                <RadioButton x:Name="ToolEditContent" Content="✎ Edit Content" Style="{StaticResource ToolToggleStyle}" Tag="EditContent" Checked="ToolRadio_Checked"
+                             ToolTip="Click existing PDF text to edit characters or images to edit (Ctrl+E)"/>
+                <RadioButton x:Name="ToolMoveContent" Content="↔ Move" Style="{StaticResource ToolToggleStyle}" Tag="MoveContent" Checked="ToolRadio_Checked"
+                             ToolTip="Select and move existing text blocks or images (V)"/>
+                <RadioButton x:Name="ToolAddText" Content="T Text" Style="{StaticResource ToolToggleStyle}" Tag="AddText" Checked="ToolRadio_Checked" ToolTip="Add text (T)"/>
+                <RadioButton x:Name="ToolAddImage" Content="🖼 Image" Style="{StaticResource ToolToggleStyle}" Tag="AddImage" Checked="ToolRadio_Checked" ToolTip="Add image (I)"/>
+                <RadioButton x:Name="ToolHighlight" Content="🖍 Highlight" Style="{StaticResource ToolToggleStyle}" Tag="Highlight" Checked="ToolRadio_Checked" ToolTip="Highlight text (H)"/>
+                <RadioButton x:Name="ToolRect" Content="▭ Rect" Style="{StaticResource ToolToggleStyle}" Tag="ShapeRect" Checked="ToolRadio_Checked" ToolTip="Draw a rectangle (R)"/>
+                <RadioButton x:Name="ToolEllipse" Content="◯ Circle" Style="{StaticResource ToolToggleStyle}" Tag="ShapeEllipse" Checked="ToolRadio_Checked"/>
+                <RadioButton x:Name="ToolLine" Content="╱ Line" Style="{StaticResource ToolToggleStyle}" Tag="ShapeLine" Checked="ToolRadio_Checked"/>
+                <RadioButton x:Name="ToolArrow" Content="↗ Arrow" Style="{StaticResource ToolToggleStyle}" Tag="ShapeArrow" Checked="ToolRadio_Checked"/>
+                <Button Content="✍ Signature" Style="{StaticResource ToolbarButtonStyle}" Click="SignatureTool_Click" ToolTip="Draw, type, or upload a signature"/>
+
+                <Rectangle Width="1" Fill="{DynamicResource BorderBrush}" Margin="6,3"/>
+
+                <!-- Pages -->
+                <Button Content="⟲ Rot L" Style="{StaticResource ToolbarButtonStyle}" Click="RotateLeft_Click"/>
+                <Button Content="⟳ Rot R" Style="{StaticResource ToolbarButtonStyle}" Click="RotateRight_Click"/>
+                <Button Content="↑ Up" Style="{StaticResource ToolbarButtonStyle}" Click="MoveUp_Click"/>
+                <Button Content="↓ Down" Style="{StaticResource ToolbarButtonStyle}" Click="MoveDown_Click"/>
+                <Button Content="+ Page" Style="{StaticResource ToolbarButtonStyle}" Click="InsertPage_Click"/>
+                <Button Content="🗑 Del Page" Style="{StaticResource ToolbarButtonStyle}" Click="DeletePage_Click"/>
+                <Button Content="Extract" Style="{StaticResource ToolbarButtonStyle}" Click="ExtractPages_Click"/>
+                <Button Content="Merge" Style="{StaticResource ToolbarButtonStyle}" Click="MergePdfs_Click"/>
+                <Button Content="Split" Style="{StaticResource ToolbarButtonStyle}" Click="SplitPdf_Click"/>
+
+                <Rectangle Width="1" Fill="{DynamicResource BorderBrush}" Margin="6,3"/>
+
+                <!-- Watermarks, OCR, Compress, Conversions -->
+                <Button Content="💧 Watermarks" Style="{StaticResource ToolbarButtonStyle}" Click="Watermark_Click" FontWeight="SemiBold"/>
+                <Button Content="🔍 OCR" Style="{StaticResource ToolbarButtonStyle}" Click="Ocr_Click" ToolTip="Make scanned PDF searchable"/>
+                <Button Content="🗜 Compress" Style="{StaticResource ToolbarButtonStyle}" Click="Compress_Click"/>
+                <Button Content="PDF→Word" Style="{StaticResource ToolbarButtonStyle}" Click="PdfToWord_Click"/>
+                <Button Content="PDF→PPTX" Style="{StaticResource ToolbarButtonStyle}" Click="PdfToPowerPoint_Click"
+                        ToolTip="Export selected PDF pages as visual, image-based PowerPoint slides"/>
+                <Button Content="PDF→Excel" Style="{StaticResource ToolbarButtonStyle}" Click="PdfToExcel_Click"/>
+                <Button Content="PDF→PNG" Style="{StaticResource ToolbarButtonStyle}" Click="PdfToPng_Click"/>
+                <Button Content="PDF→JPG" Style="{StaticResource ToolbarButtonStyle}" Click="PdfToJpg_Click"/>
+                <Button Content="Word→PDF" Style="{StaticResource ToolbarButtonStyle}" Click="WordToPdf_Click"/>
+                <Button Content="Excel→PDF" Style="{StaticResource ToolbarButtonStyle}" Click="ExcelToPdf_Click"/>
+                <Button Content="Img→PDF" Style="{StaticResource ToolbarButtonStyle}" Click="ImagesToPdf_Click"/>
+
+                <Rectangle Width="1" Fill="{DynamicResource BorderBrush}" Margin="6,3"/>
+                <Button x:Name="ToggleLeftSidebarNormalButton" Content="◧ Hide Sidebar" Style="{StaticResource ToolbarButtonStyle}"
+                        Click="ToggleLeftSidebar_Click" ToolTip="Hide the Thumbnails and Search panel"/>
+                <Button x:Name="ToggleInspectorNormalButton" Content="▤ Hide Inspector" Style="{StaticResource ToolbarButtonStyle}"
+                        Click="ToggleInspector_Click" ToolTip="Hide the Inspector panel"/>
+            </WrapPanel>
+        </Border>
+
+        <Border x:Name="EditPdfRibbon" Grid.Row="2" Visibility="Collapsed"
+                Background="{DynamicResource BgSecondaryBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                BorderThickness="0,0,0,1" Padding="10,6">
+            <StackPanel>
+                <DockPanel LastChildFill="False" Margin="0,0,0,5">
+                    <TextBlock Text="EDIT PDF" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"
+                               VerticalAlignment="Center" Margin="0,0,14,0"/>
+                    <WrapPanel DockPanel.Dock="Left" VerticalAlignment="Center">
+                        <RadioButton x:Name="ToolSelectText" Content="↖ Select Text" Style="{StaticResource ToolToggleStyle}"
+                                     Tag="EditContent" Checked="ToolRadio_Checked"
+                                     ToolTip="Click existing PDF text to place the caret and edit characters (S)"/>
+                        <RadioButton x:Name="ToolSelectImage" Content="▧ Select Image" Style="{StaticResource ToolToggleStyle}"
+                                     Tag="SelectImage" Checked="ToolRadio_Checked" ToolTip="Select an existing image object"/>
+                        <RadioButton x:Name="ToolMoveObject" Content="↔ Move Object" Style="{StaticResource ToolToggleStyle}"
+                                     Tag="MoveContent" Checked="ToolRadio_Checked" ToolTip="Move selected PDF objects; text editing is disabled in this tool (V)"/>
+                        <RadioButton x:Name="ToolEditAddText" Content="T Add Text" Style="{StaticResource ToolToggleStyle}"
+                                     Tag="AddText" Checked="ToolRadio_Checked" ToolTip="Add text (T)"/>
+                        <RadioButton x:Name="ToolEditAddImage" Content="▧ Add Image" Style="{StaticResource ToolToggleStyle}"
+                                     Tag="AddImage" Checked="ToolRadio_Checked" ToolTip="Add image (I)"/>
+                    </WrapPanel>
+                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                        <Button x:Name="ToggleLeftSidebarEditButton" Content="◧ Hide Sidebar" Style="{StaticResource ToolbarButtonStyle}"
+                                Click="ToggleLeftSidebar_Click" ToolTip="Hide the Thumbnails and Search panel"/>
+                        <Button x:Name="ToggleInspectorEditButton" Content="▤ Hide Inspector" Style="{StaticResource ToolbarButtonStyle}"
+                                Click="ToggleInspector_Click" ToolTip="Hide the Inspector panel"/>
+                        <Button Content="Save (Ctrl+S)" Style="{StaticResource ToolbarButtonStyle}" Click="Save_Click" ToolTip="Save all pending PDF changes (Ctrl+S)"/>
+                        <Button Content="Cancel" Style="{StaticResource SecondaryButtonStyle}"
+                                PreviewMouseDown="CancelTextEdit_PreviewMouseDown" Click="CancelTextEdit_Click"
+                                ToolTip="Discard the active inline text edit"/>
+                        <Button Content="Exit Editing (Esc)" Style="{StaticResource SecondaryButtonStyle}" Click="ExitPdfEditing_Click"
+                                ToolTip="Exit Edit PDF mode (Esc)"/>
+                    </StackPanel>
+                </DockPanel>
+
+                <Border x:Name="TextContextToolbar" Visibility="Visible" Padding="8,5"
+                        Background="{DynamicResource BgSurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                        BorderThickness="1" CornerRadius="5">
+                    <StackPanel Orientation="Horizontal" DataContext="{Binding ActiveTab.SelectedAnnotation}">
+                        <TextBlock Text="TEXT SELECTION" FontSize="10.5" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <TextBlock Text="Font" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                        <TextBlock Text="{Binding FontFamily}" Width="145" Padding="7,3" Margin="0,0,8,0"
+                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                   Background="{DynamicResource BgSecondaryBrush}"
+                                   ToolTip="Original PDF font; embedded/subset font reassignment is not supported"/>
+                        <TextBlock Text="Size" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                        <TextBox Text="{Binding FontSize, UpdateSourceTrigger=PropertyChanged}" Width="48" Margin="0,0,8,0"
+                                 LostFocus="NativeTextFormat_LostFocus" PreviewKeyDown="NativeTextFormat_PreviewKeyDown"
+                                 ToolTip="Edit size in points; applied through the PDFium text-object API"/>
+                        <CheckBox Content="B" FontWeight="Bold" IsChecked="{Binding IsBold}" IsEnabled="False" VerticalAlignment="Center" Margin="0,0,8,0"
+                                  ToolTip="This selected embedded PDF font cannot be changed to bold through PDFium"/>
+                        <CheckBox Content="I" FontStyle="Italic" IsChecked="{Binding IsItalic}" IsEnabled="False" VerticalAlignment="Center" Margin="0,0,8,0"
+                                  ToolTip="This selected embedded PDF font cannot be changed to italic through PDFium"/>
+                        <CheckBox Content="U" IsEnabled="False" VerticalAlignment="Center" Margin="0,0,8,0"
+                                  ToolTip="Underline is not exposed for existing PDF text objects"/>
+                        <TextBlock Text="Color" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                        <TextBox Text="{Binding ColorHex, UpdateSourceTrigger=PropertyChanged}" Width="76" Margin="0,0,8,0"
+                                 LostFocus="NativeTextFormat_LostFocus" PreviewKeyDown="NativeTextFormat_PreviewKeyDown"
+                                 ToolTip="Edit fill color as #RRGGBB; applied to the selected PDF text object"/>
+                        <TextBlock Text="Align" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                        <ComboBox SelectedValue="{Binding TextAlign}" SelectedValuePath="Tag" Width="82" IsEnabled="False" Margin="0,0,8,0"
+                                  ToolTip="Alignment is encoded in the existing text matrix; read-only for native text objects">
+                            <ComboBoxItem Content="Left" Tag="{x:Static models:TextAlignMode.Left}"/>
+                            <ComboBoxItem Content="Center" Tag="{x:Static models:TextAlignMode.Center}"/>
+                            <ComboBoxItem Content="Right" Tag="{x:Static models:TextAlignMode.Right}"/>
+                        </ComboBox>
+                        <TextBlock Text="Char / Line spacing: original" VerticalAlignment="Center"
+                                   ToolTip="Spacing controls are read-only because the PDFium text-object API does not expose these attributes"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Border>
+
+        <!-- ROW 3: 3-Pane Workspace -->
+        <Grid Grid.Row="3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- LEFT SIDEBAR: Thumbnails & Search -->
+            <Border x:Name="LeftSidebarPanel" Grid.Column="0" Width="245" ClipToBounds="True"
+                    Background="{DynamicResource BgSecondaryBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,1,0">
+                <TabControl SelectedIndex="{Binding SidebarTabIndex}" Background="Transparent" BorderThickness="0">
+                    <TabItem Header="Thumbnails">
+                        <ListBox x:Name="ThumbnailList"
+                                 ItemsSource="{Binding ActiveTab.Pages}"
+                                 SelectedIndex="{Binding ActiveTab.CurrentPageIndex, Mode=TwoWay}"
+                                 Background="Transparent" BorderThickness="0"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 AllowDrop="True"
+                                 PreviewMouseLeftButtonDown="Thumb_MouseDown"
+                                 PreviewMouseMove="Thumb_MouseMove"
+                                 Drop="Thumb_Drop"
+                                 SelectionChanged="ThumbnailList_SelectionChanged">
+                            <ListBox.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Header="Rotate Left (-90°)" Click="RotateLeft_Click"/>
+                                    <MenuItem Header="Rotate Right (+90°)" Click="RotateRight_Click"/>
+                                    <Separator/>
+                                    <MenuItem Header="Move Up" Click="MoveUp_Click"/>
+                                    <MenuItem Header="Move Down" Click="MoveDown_Click"/>
+                                    <MenuItem Header="Insert Blank Page After" Click="InsertPage_Click"/>
+                                    <Separator/>
+                                    <MenuItem Header="Extract Pages..." Click="ExtractPages_Click"/>
+                                    <MenuItem Header="Delete Page" Click="DeletePage_Click"/>
+                                </ContextMenu>
+                            </ListBox.ContextMenu>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="{DynamicResource BgSurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                                            BorderThickness="1" CornerRadius="6" Padding="8" Margin="4">
+                                        <StackPanel HorizontalAlignment="Center">
+                                            <Border Background="White" CornerRadius="3" Padding="2">
+                                                <Image Source="{Binding ThumbnailImage}" Width="145" MaxHeight="195" Stretch="Uniform"/>
+                                            </Border>
+                                            <TextBlock Text="{Binding PageNumber, StringFormat='Page {0}'}"
+                                                       HorizontalAlignment="Center" Margin="0,5,0,0" FontSize="11.5"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </TabItem>
+
+                    <TabItem Header="Search">
+                        <Grid Margin="8">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <StackPanel>
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="4"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="SearchBox" Text="{Binding ActiveTab.SearchQuery, UpdateSourceTrigger=PropertyChanged}"
+                                             KeyDown="SearchBox_KeyDown"/>
+                                    <Button Grid.Column="2" Content="Find" Style="{StaticResource AccentButtonStyle}" Padding="10,4" Click="Find_Click"/>
+                                </Grid>
+                                <Button Content="Clear Highlights" Style="{StaticResource SecondaryButtonStyle}" Click="ClearSearch_Click" Margin="0,0,0,8"/>
+                            </StackPanel>
+
+                            <ListBox Grid.Row="1" ItemsSource="{Binding ActiveTab.SearchResults}" Background="Transparent" BorderThickness="0"
+                                     SelectionChanged="SearchResults_SelectionChanged">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{DynamicResource BgSurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                                                BorderThickness="1" CornerRadius="5" Padding="8,6" Margin="0,0,0,5">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding PageNumber, StringFormat='Page {0}'}" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource AccentBrush}" FontSize="11.5"/>
+                                                <TextBlock Text="{Binding Snippet}" TextWrapping="Wrap" FontSize="11.5"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Grid>
+                    </TabItem>
+                </TabControl>
+            </Border>
+
+            <!-- CENTER: Main Document Scroll Viewer -->
+            <ScrollViewer x:Name="PageScrollViewer" Grid.Column="1" Background="{DynamicResource BgCanvasBrush}"
+                          HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                          PreviewMouseWheel="PageScrollViewer_PreviewMouseWheel">
+                <ItemsControl x:Name="PagesItemsControl" ItemsSource="{Binding ActiveTab.Pages}" Margin="16">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <controls:PdfPageCanvas
+                                Zoom="{Binding DataContext.ActiveTab.Zoom, RelativeSource={RelativeSource AncestorType=Window}}"
+                                ActiveTool="{Binding DataContext.ActiveTool, RelativeSource={RelativeSource AncestorType=Window}}"
+                                ActiveColorHex="{Binding DataContext.ActiveColorHex, RelativeSource={RelativeSource AncestorType=Window}}"
+                                SelectedAnnotation="{Binding DataContext.ActiveTab.SelectedAnnotation, RelativeSource={RelativeSource AncestorType=Window}}"
+                                AnnotationCreated="PageCanvas_AnnotationCreated"
+                                AnnotationSelected="PageCanvas_AnnotationSelected"
+                                AnnotationChanged="PageCanvas_AnnotationChanged"
+                                InlineTextEditorFocused="PageCanvas_InlineTextEditorFocused"
+                                ImagePlacementRequested="PageCanvas_ImagePlacementRequested"
+                                SignaturePlacementRequested="PageCanvas_SignaturePlacementRequested"
+                                PageFocused="PageCanvas_PageFocused"/>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <!-- RIGHT INSPECTOR PANEL -->
+            <Border x:Name="InspectorPanel" Grid.Column="2" Width="260" ClipToBounds="True"
+                    Background="{DynamicResource BgSecondaryBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                    BorderThickness="1,0,0,0" Padding="12">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <TextBlock Text="Inspector" FontWeight="SemiBold" FontSize="14" Margin="0,0,0,10"/>
+
+                        <!-- Active Color Swatches -->
+                        <TextBlock Text="Active Tool Color" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" Margin="0,0,0,4"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                            <Button Width="22" Height="22" Background="#111827" Margin="0,0,4,0" Tag="#111827" Click="ToolColor_Click"/>
+                            <Button Width="22" Height="22" Background="#EF4444" Margin="0,0,4,0" Tag="#EF4444" Click="ToolColor_Click"/>
+                            <Button Width="22" Height="22" Background="#2563EB" Margin="0,0,4,0" Tag="#2563EB" Click="ToolColor_Click"/>
+                            <Button Width="22" Height="22" Background="#059669" Margin="0,0,4,0" Tag="#059669" Click="ToolColor_Click"/>
+                            <Button Width="22" Height="22" Background="#FACC15" Margin="0,0,4,0" Tag="#FACC15" Click="ToolColor_Click"/>
+                        </StackPanel>
+
+                        <!-- Selected Annotation Inspector -->
+                        <StackPanel DataContext="{Binding ActiveTab.SelectedAnnotation}">
+                            <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </StackPanel.Style>
+
+                            <Separator Background="{DynamicResource BorderBrush}" Margin="0,0,0,10"/>
+                            <TextBlock Text="Selected Item Properties" FontWeight="SemiBold" Margin="0,0,0,8"/>
+
+                            <!-- Text Properties -->
+                            <StackPanel>
+                                <StackPanel.Style>
+                                    <Style TargetType="StackPanel">
+                                        <Setter Property="Visibility" Value="{Binding IsTextType, Converter={StaticResource BoolToVis}}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsNativePdfTextEdit}" Value="True">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </StackPanel.Style>
+                                <TextBlock Text="Text Content" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5"/>
+                                <TextBox Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" Height="74"
+                                         TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Margin="0,2,0,8"/>
+
+                                <TextBlock Text="Font Family" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5"/>
+                                <ComboBox SelectedValuePath="Content" SelectedValue="{Binding FontFamily}" Margin="0,2,0,8">
+                                    <ComboBoxItem Content="Segoe UI"/>
+                                    <ComboBoxItem Content="Arial"/>
+                                    <ComboBoxItem Content="Times New Roman"/>
+                                    <ComboBoxItem Content="Calibri"/>
+                                    <ComboBoxItem Content="Georgia"/>
+                                    <ComboBoxItem Content="Consolas"/>
+                                </ComboBox>
+
+                                <DockPanel Margin="0,0,0,8">
+                                    <TextBlock Text="Font Size:" VerticalAlignment="Center" Width="70"/>
+                                    <TextBox Text="{Binding FontSize, UpdateSourceTrigger=PropertyChanged}" Width="60" HorizontalAlignment="Left"/>
+                                </DockPanel>
+
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                    <CheckBox Content="Bold" IsChecked="{Binding IsBold}" Margin="0,0,14,0"/>
+                                    <CheckBox Content="Italic" IsChecked="{Binding IsItalic}" Margin="0,0,14,0"/>
+                                </StackPanel>
+
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                    <TextBlock Text="Align:" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                    <Button Content="Left" Style="{StaticResource SecondaryButtonStyle}" Padding="8,3" Margin="0,0,4,0" Tag="Left" Click="AlignText_Click"/>
+                                    <Button Content="Center" Style="{StaticResource SecondaryButtonStyle}" Padding="8,3" Margin="0,0,4,0" Tag="Center" Click="AlignText_Click"/>
+                                    <Button Content="Right" Style="{StaticResource SecondaryButtonStyle}" Padding="8,3" Tag="Right" Click="AlignText_Click"/>
+                                </StackPanel>
+                            </StackPanel>
+
+                            <!-- Image Properties -->
+                            <StackPanel Visibility="{Binding IsImageType, Converter={StaticResource BoolToVis}}" Margin="0,0,0,8">
+                                <Button Content="Replace Image..." Style="{StaticResource SecondaryButtonStyle}"
+                                        Click="ReplaceSelectedImage_Click" HorizontalAlignment="Left"/>
+                            </StackPanel>
+
+                            <!-- Common Color & Opacity -->
+                            <StackPanel>
+                                <StackPanel.Style>
+                                    <Style TargetType="StackPanel">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsNativePdfTextEdit}" Value="True">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </StackPanel.Style>
+                                <TextBlock Text="Color (#RRGGBB)" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5"/>
+                                <TextBox Text="{Binding ColorHex, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,8"/>
+
+                                <DockPanel Margin="0,0,0,8">
+                                    <TextBlock Text="Opacity:" VerticalAlignment="Center" Width="62"/>
+                                    <Slider Minimum="0.1" Maximum="1.0" Value="{Binding Opacity}" SmallChange="0.05"/>
+                                </DockPanel>
+                            </StackPanel>
+
+                            <DockPanel Visibility="{Binding IsShapeType, Converter={StaticResource BoolToVis}}" Margin="0,0,0,8">
+                                <TextBlock Text="Stroke:" VerticalAlignment="Center" Width="62"/>
+                                <Slider Minimum="1" Maximum="12" Value="{Binding StrokeThickness}"/>
+                            </DockPanel>
+
+                            <Button Content="🗑 Delete Selected Item" Style="{StaticResource SecondaryButtonStyle}"
+                                    Focusable="False" IsTabStop="False"
+                                    Foreground="{DynamicResource DangerBrush}" Click="DeleteSelectedAnnotation_Click" Margin="0,6,0,0"/>
+                        </StackPanel>
+
+                        <!-- Document Overview & Watermarks Summary -->
+                        <Separator Background="{DynamicResource BorderBrush}" Margin="0,14,0,10"/>
+                        <TextBlock Text="Document Summary" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                        <TextBlock Text="{Binding ActiveTab.PageCount, StringFormat='Total Pages: {0}'}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,3"/>
+                        <TextBlock Text="{Binding ActiveTab.Watermarks.Count, StringFormat='Active Watermarks: {0}'}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,8"/>
+                        <Button Content="Manage Watermarks..." Style="{StaticResource SecondaryButtonStyle}" Click="Watermark_Click" HorizontalAlignment="Left" Margin="0,0,0,12"/>
+
+                        <TextBlock Text="Quick Tips" FontWeight="SemiBold" Margin="0,4,0,4"/>
+                        <TextBlock TextWrapping="Wrap" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}"
+                                   Text="• Drag &amp; drop PDF, Word, Excel, or image files onto the window.&#x0a;• Use 'Edit Content' to click &amp; edit existing PDF text or images.&#x0a;• Double-click added text to edit inline.&#x0a;• Drag thumbnails to reorder pages.&#x0a;• Ctrl + Mouse Wheel zooms smoothly."/>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+
+        <!-- ROW 4: Status Bar & Zoom / Navigation -->
+        <Border Grid.Row="4" Background="{DynamicResource BgSecondaryBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="12,5">
+            <DockPanel>
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
+                    <ProgressBar IsIndeterminate="True" Width="90" Height="10" Margin="0,0,10,0"
+                                 Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}"/>
+                    <TextBlock Text="{Binding StatusMessage}" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <Button Content="◀" Style="{StaticResource ToolbarButtonStyle}" Click="PrevPage_Click"/>
+                    <TextBlock VerticalAlignment="Center" Margin="6,0">
+                        <Run Text="Page "/>
+                        <Run Text="{Binding ActiveTab.CurrentPageNumber, Mode=OneWay}"/>
+                        <Run Text=" / "/>
+                        <Run Text="{Binding ActiveTab.PageCount, Mode=OneWay}"/>
+                    </TextBlock>
+                    <Button Content="▶" Style="{StaticResource ToolbarButtonStyle}" Click="NextPage_Click"/>
+
+                    <Rectangle Width="1" Fill="{DynamicResource BorderBrush}" Margin="10,3"/>
+
+                    <Button Content="−" Style="{StaticResource ToolbarButtonStyle}" Click="ZoomOut_Click"/>
+                    <Slider Minimum="0.25" Maximum="3.0" Value="{Binding ActiveTab.Zoom}" Width="110" VerticalAlignment="Center" Margin="4,0"/>
+                    <Button Content="+" Style="{StaticResource ToolbarButtonStyle}" Click="ZoomIn_Click"/>
+                    <TextBlock Text="{Binding ActiveTab.ZoomPercentText}" Width="44" TextAlignment="Center" VerticalAlignment="Center"/>
+                    <Button Content="Fit Width" Style="{StaticResource ToolbarButtonStyle}" Click="FitWidth_Click"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>
