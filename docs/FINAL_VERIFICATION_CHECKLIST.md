@@ -38,10 +38,12 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 ## Editable OCR and scan recovery
 - [ ] Test clean, skewed, low-resolution, faded, multi-column, table, mixed-language, and rotated scans.
 - [ ] Confirm the original scan remains recoverable and the workflow never overwrites the source file.
-- [ ] Verify the installed-font selector populates, defaults safely, and embeds the chosen font family in the OCR text layer.
+- [ ] Verify the installed-font selector populates, defaults safely, and embeds the chosen font family in OCR text.
+- [ ] Verify visible editable OCR masks word regions, restores sampled background color, and creates visible PDF text objects at the detected locations.
 - [ ] Review OCR confidence and correct low-confidence words before applying.
 - [ ] Verify OCR text is selectable and editable in Edit PDF, not only searchable/invisible.
-- [ ] Check font matching, font size, weight, text color, line spacing, columns, and alignment against the scan; confirm fallback-font limitations are disclosed.
+- [ ] Check font matching, font size, estimated weight, sampled text color, line spacing, columns, and alignment against the scan; confirm fallback-font limitations are disclosed.
+- [ ] Confirm masking does not damage table rules, checkboxes, signatures, colored backgrounds, logos, or nearby graphics; fall back to searchable-only OCR when visual reconstruction is unsuitable.
 - [ ] Save, close, reopen, and verify text editability and page appearance.
 
 ## Compare Two PDFs
