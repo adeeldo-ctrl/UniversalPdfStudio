@@ -145,7 +145,11 @@ public static class PdfComparisonService
         int different = 0;
         int compared = checked(width * height);
 
-        output.Erase(SKColors.White);
+        using (var canvas = new SKCanvas(output))
+        {
+            canvas.Clear(SKColors.White);
+            canvas.Flush();
+        }
 
         for (int y = 0; y < height; y++)
         {
