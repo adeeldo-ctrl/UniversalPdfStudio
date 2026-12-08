@@ -139,12 +139,7 @@ public static class PdfComparisonService
         int different = 0;
         int compared = checked(width * height);
 
-        using var canvas = new SKCanvas(output);
-        canvas.Clear(SKColors.White);
-        using var oldPaint = new SKPaint { FilterQuality = SKFilterQuality.High, IsAntialias = true };
-        using var newPaint = new SKPaint { FilterQuality = SKFilterQuality.High, IsAntialias = true };
-        canvas.DrawBitmap(original, new SKRect(0, 0, width, height), oldPaint);
-        canvas.Flush();
+        output.Erase(SKColors.White);
 
         for (int y = 0; y < height; y++)
         {
