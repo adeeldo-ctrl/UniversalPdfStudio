@@ -151,7 +151,8 @@ public partial class ComparePdfsDialog : Window
 
     private void UpdatePreviewMode()
     {
-        if (DifferencePreview is null || SideBySidePreview is null || OverlayPreview is null) return;
+        if (PreviewModeCombo is null || DifferencePreview is null || SideBySidePreview is null ||
+            OverlayPreview is null || OverlayControls is null) return;
         DifferencePreview.Visibility = PreviewModeCombo.SelectedIndex == 0 ? Visibility.Visible : Visibility.Collapsed;
         SideBySidePreview.Visibility = PreviewModeCombo.SelectedIndex == 1 ? Visibility.Visible : Visibility.Collapsed;
         OverlayPreview.Visibility = PreviewModeCombo.SelectedIndex == 2 ? Visibility.Visible : Visibility.Collapsed;
