@@ -53,7 +53,7 @@
                         </StackPanel>
                     </Border>
 
-                    <Button Content="Open" Style="{StaticResource ToolbarButtonStyle}" Click="Open_Click" ToolTip="Open PDF, Word, Excel, or Image (Ctrl+O)"/>
+                    <Button Content="Open" Style="{StaticResource ToolbarButtonStyle}" Click="Open_Click" ToolTip="Open PDF, Word, Excel, PowerPoint, or Image (Ctrl+O)"/>
                     <Button Content="New" Style="{StaticResource ToolbarButtonStyle}" Click="NewBlank_Click" ToolTip="Create Blank PDF (Ctrl+N)"/>
                     <Button Content="Save" Style="{StaticResource ToolbarButtonStyle}" Click="Save_Click" ToolTip="Save PDF (Ctrl+S)"/>
                     <Button Content="Save As" Style="{StaticResource ToolbarButtonStyle}" Click="SaveAs_Click" ToolTip="Save As (Ctrl+Shift+S)"/>
@@ -165,6 +165,7 @@
                 <Button Content="PDF→JPG" Style="{StaticResource ToolbarButtonStyle}" Click="PdfToJpg_Click"/>
                 <Button Content="Word→PDF" Style="{StaticResource ToolbarButtonStyle}" Click="WordToPdf_Click"/>
                 <Button Content="Excel→PDF" Style="{StaticResource ToolbarButtonStyle}" Click="ExcelToPdf_Click"/>
+                <Button Content="PPTX→PDF" Style="{StaticResource ToolbarButtonStyle}" Click="PowerPointToPdf_Click"/>
                 <Button Content="Img→PDF" Style="{StaticResource ToolbarButtonStyle}" Click="ImagesToPdf_Click"/>
 
                 <Rectangle Width="1" Fill="{DynamicResource BorderBrush}" Margin="6,3"/>
