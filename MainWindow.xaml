@@ -57,10 +57,6 @@
                     <Button Content="New" Style="{StaticResource ToolbarButtonStyle}" Click="NewBlank_Click" ToolTip="Create Blank PDF (Ctrl+N)"/>
                     <Button Content="Save" Style="{StaticResource ToolbarButtonStyle}" Click="Save_Click" ToolTip="Save PDF (Ctrl+S)"/>
                     <Button Content="Save As" Style="{StaticResource ToolbarButtonStyle}" Click="SaveAs_Click" ToolTip="Save As (Ctrl+Shift+S)"/>
-                    <Button x:Name="EditPdfEntryButton" Content="✎ Edit PDF" Style="{StaticResource ToolbarButtonStyle}"
-                            Click="EditPdfEntry_Click" ToolTip="Open the dedicated PDF editing workspace (Ctrl+E)"/>
-                    <Button Content="🖨 Print" Style="{StaticResource ToolbarButtonStyle}" Click="Print_Click" ToolTip="Advanced Print &amp; Preview (Ctrl+P)"/>
-                    <Button Content="About" Style="{StaticResource ToolbarButtonStyle}" Click="About_Click" ToolTip="About PDF EDITOR"/>
                     <Rectangle Width="1" Fill="{DynamicResource BorderBrush}" Margin="6,3"/>
                     <Button Content="↶ Undo" Style="{StaticResource ToolbarButtonStyle}" Click="Undo_Click" IsEnabled="{Binding CanUndo}" ToolTip="Undo (Ctrl+Z)"/>
                     <Button Content="↷ Redo" Style="{StaticResource ToolbarButtonStyle}" Click="Redo_Click" IsEnabled="{Binding CanRedo}" ToolTip="Redo (Ctrl+Y)"/>
@@ -176,6 +172,8 @@
                 </TabItem>
                 <TabItem Header="View">
                     <WrapPanel VerticalAlignment="Center" Margin="0,5,0,0">
+                        <Button Content="Print" Style="{StaticResource ToolbarButtonStyle}" Click="Print_Click" ToolTip="Advanced Print &amp; Preview (Ctrl+P)"/>
+                        <Button Content="About PDF EDITOR" Style="{StaticResource ToolbarButtonStyle}" Click="About_Click"/>
                         <Button x:Name="ToggleLeftSidebarNormalButton" Content="◧ Hide Thumbnails" Style="{StaticResource ToolbarButtonStyle}"
                                 Click="ToggleLeftSidebar_Click" ToolTip="Hide the thumbnails and search panel"/>
                         <Button x:Name="ToggleInspectorNormalButton" Content="▤ Hide Inspector" Style="{StaticResource ToolbarButtonStyle}"
