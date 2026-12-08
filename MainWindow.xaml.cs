@@ -313,14 +313,14 @@ public partial class MainWindow : Window
         }
     }
 
-    private static string GetFileMetadata(string path)
+    private string GetFileMetadata(string path)
     {
         try
         {
             var info = new FileInfo(path);
             string fileType = info.Extension.TrimStart('.').ToUpperInvariant();
             double sizeKb = info.Length / 1024d;
-            return $"{fileType} · {sizeKb:N0} KB · Modified {info.LastWriteTime:dd MMM yyyy}";
+            return $"{fileType} · {sizeKb:N0} KB · Modified {info.LastWriteTime:dd MMM yyyy}\n{ViewModel.GetLastOpenedLabel(path)}";
         }
         catch
         {
