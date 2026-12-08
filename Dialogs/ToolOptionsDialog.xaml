@@ -28,6 +28,9 @@
         <StackPanel x:Name="OcrPanel" Visibility="Collapsed" Margin="0,0,0,12">
             <TextBlock Text="OCR Language:" Margin="0,0,0,4"/>
             <ComboBox x:Name="OcrLangCombo" Margin="0,0,0,10"/>
+            <TextBlock Text="Font for editable OCR text (choose the closest match):" Margin="0,0,0,4"/>
+            <ComboBox x:Name="OcrFontCombo" Margin="0,0,0,10"/>
+            <TextBlock Text="A scan is an image and usually has no recoverable font metadata. OCR estimates text position and size; choose the closest installed font for later editing." TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,10"/>
             <TextBlock Text="Pages to OCR (leave blank or 'all' for every page, e.g. 1-3):" Margin="0,0,0,4"/>
             <TextBox x:Name="OcrRangeBox" Text="all"/>
         </StackPanel>
