@@ -697,7 +697,7 @@
                     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,18">
                         <TextBlock Text="PDF Forms" FontSize="26" FontWeight="Bold"
                                    Foreground="{DynamicResource TextPrimaryBrush}"/>
-                        <TextBlock Text="Detect and fill standard interactive PDF fields. Apply changes, then save the document."
+                        <TextBlock Text="Detect and fill standard interactive PDF fields. Apply changes, or use Save PDF to apply and save in one step."
                                    Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,5,0,6"/>
                         <TextBlock Text="{Binding FormFieldSummary}" FontSize="11"
                                    Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,12"/>
