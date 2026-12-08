@@ -113,7 +113,7 @@ public partial class ComparePdfsDialog : Window
             PageResultsList.ItemsSource = items;
             if (items.Count > 0) PageResultsList.SelectedIndex = 0;
 
-            SummaryText.Text = $"{_comparison.ChangedPageCount} changed · {_comparison.AddedPageCount} added · {_comparison.RemovedPageCount} removed";
+            SummaryText.Text = $"{_comparison.ChangedPageCount} changed / moved · {_comparison.AddedPageCount} added · {_comparison.RemovedPageCount} removed";
             StatusText.Text = $"Compared {_comparison.OriginalPageCount} original pages with {_comparison.RevisedPageCount} revised pages. Files were not modified.";
             ExportReportButton.IsEnabled = true;
         }
@@ -277,6 +277,7 @@ public partial class ComparePdfsDialog : Window
             report.AppendLine($"Original page: {page.OriginalPageNumber?.ToString() ?? "—"} | Revised page: {page.RevisedPageNumber?.ToString() ?? "—"} | {page.Difference} | Visual difference: {page.VisualDifferencePercent:0.##}%");
             if (page.AddedText.Count > 0) report.AppendLine("  Added: " + string.Join(", ", page.AddedText));
             if (page.RemovedText.Count > 0) report.AppendLine("  Removed: " + string.Join(", ", page.RemovedText));
+            if (page.PageSizeChanged) report.AppendLine("  Page size or rotation changed.");
         }
 
         File.WriteAllText(dialog.FileName, report.ToString(), Encoding.UTF8);
