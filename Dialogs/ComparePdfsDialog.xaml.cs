@@ -80,6 +80,7 @@ public partial class ComparePdfsDialog : Window
                 {
                     PdfPageDifferenceKind.Added => $"Page {page.RevisedPageNumber} — Added",
                     PdfPageDifferenceKind.Removed => $"Page {page.OriginalPageNumber} — Removed",
+                    PdfPageDifferenceKind.Reordered => $"Page {page.OriginalPageNumber} → {page.RevisedPageNumber} — Moved",
                     _ => $"Page {page.OriginalPageNumber} — {page.Difference}"
                 },
                 page.Difference switch
@@ -87,6 +88,7 @@ public partial class ComparePdfsDialog : Window
                     PdfPageDifferenceKind.Changed => $"{page.VisualDifferencePercent:0.##}% visual difference · +{page.AddedText.Count} / −{page.RemovedText.Count} words",
                     PdfPageDifferenceKind.Added => "Page exists only in revised PDF",
                     PdfPageDifferenceKind.Removed => "Page exists only in original PDF",
+                    PdfPageDifferenceKind.Reordered => "Matching page found at a different position",
                     _ => "No material difference detected"
                 })).ToList();
 
@@ -126,7 +128,9 @@ public partial class ComparePdfsDialog : Window
         if (page.PageSizeChanged)
             changes.AppendLine("Page size or rotation changed.");
         if (page.DifferenceImagePng is null && page.Difference is PdfPageDifferenceKind.Added or PdfPageDifferenceKind.Removed)
-            changes.AppendLine("No visual overlay is generated for pages without an ordinal match.");
+            changes.AppendLine("No visual overlay is generated for pages without a matched page.");
+        if (page.Difference == PdfPageDifferenceKind.Reordered)
+            changes.AppendLine("This page was matched to a different page position in the revised PDF.");
         TextChanges.Text = changes.Length == 0 ? "No text changes detected." : changes.ToString();
     }
 
