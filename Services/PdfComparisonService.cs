@@ -150,33 +150,42 @@ public static class PdfComparisonService
         IReadOnlyList<(double WidthPt, double HeightPt, int Rotation)> newMetas)
     {
         int m = original.Length, n = revised.Length;
-        var cost = new double[m + 1, n + 1];
+        if ((long)(m + 1) * (n + 1) > 25_000_000)
+            return AlignOrdinalFallback(m, n);
+
+        // Keep only two score rows in memory; the compact byte backtrace is bounded
+        // above so very large PDFs cannot allocate a quadratic double matrix.
         var step = new byte[m + 1, n + 1]; // 1=match, 2=remove, 3=add
-        for (int i = 1; i <= m; i++) { cost[i, 0] = i * GapCost; step[i, 0] = 2; }
-        for (int j = 1; j <= n; j++) { cost[0, j] = j * GapCost; step[0, j] = 3; }
+        var previous = new double[n + 1];
+        var current = new double[n + 1];
+        for (int j = 1; j <= n; j++) { previous[j] = j * GapCost; step[0, j] = 3; }
 
         for (int i = 1; i <= m; i++)
         {
+            current[0] = i * GapCost;
+            step[i, 0] = 2;
             for (int j = 1; j <= n; j++)
             {
                 double similarity = PageSimilarity(original[i - 1], revised[j - 1],
                     oldMetas[i - 1], newMetas[j - 1], i - 1 == j - 1);
-                double matchCost = cost[i - 1, j - 1] + (1.08 - similarity);
-                double removeCost = cost[i - 1, j] + GapCost;
-                double addCost = cost[i, j - 1] + GapCost;
+                double matchCost = previous[j - 1] + (1.08 - similarity);
+                double removeCost = previous[j] + GapCost;
+                double addCost = current[j - 1] + GapCost;
                 if (matchCost <= removeCost && matchCost <= addCost)
                 {
-                    cost[i, j] = matchCost; step[i, j] = 1;
+                    current[j] = matchCost; step[i, j] = 1;
                 }
                 else if (removeCost <= addCost)
                 {
-                    cost[i, j] = removeCost; step[i, j] = 2;
+                    current[j] = removeCost; step[i, j] = 2;
                 }
                 else
                 {
-                    cost[i, j] = addCost; step[i, j] = 3;
+                    current[j] = addCost; step[i, j] = 3;
                 }
             }
+
+            (previous, current) = (current, previous);
         }
 
         var pairs = new List<PagePair>();
@@ -215,6 +224,19 @@ public static class PdfComparisonService
             }
         }
         return pairs;
+    }
+
+    private static List<PagePair> AlignOrdinalFallback(int originalCount, int revisedCount)
+    {
+        var fallback = new List<PagePair>(Math.Max(originalCount, revisedCount));
+        int total = Math.Max(originalCount, revisedCount);
+        for (int index = 0; index < total; index++)
+        {
+            bool hasOld = index < originalCount;
+            bool hasNew = index < revisedCount;
+            fallback.Add(new PagePair(hasOld ? index : null, hasNew ? index : null, false));
+        }
+        return fallback;
     }
 
     private static void MatchMovedPages(
