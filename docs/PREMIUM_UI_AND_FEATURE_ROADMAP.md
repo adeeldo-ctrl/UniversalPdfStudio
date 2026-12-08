@@ -134,7 +134,8 @@ No paid cloud conversion API, subscription SDK, or user-document upload service 
 - [x] Add persistent recent-file history (up to 12 existing files) and actionable recent-document cards to Home.
 - [x] Add persisted pinned documents with quick pin/unpin actions on Home; show file size and last-modified metadata on recent and pinned cards.
 - [x] Persist and show last-opened timestamps for recent and pinned files, alongside file type, size, and modified date.
-- [ ] Add file metadata filters and a fuller activity timeline.
+- [x] Add Home file-type filters for PDF, Office, and images, with an empty state when no documents match.
+- [ ] Add a fuller activity timeline.
 - [x] Add dedicated Organize Pages workspace with larger thumbnails, drag-to-reorder, and page action toolbar.
 - [x] Add multi-select rotate, delete, and extract page operations.
 - [x] Add duplicate page, insert first page from another PDF, and replace current page from another PDF.
