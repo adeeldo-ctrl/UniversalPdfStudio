@@ -94,9 +94,9 @@ No paid cloud conversion API, subscription SDK, or user-document upload service 
 - Excel → PDF: prefer installed Excel native PDF export for print area, page setup, scaling, fonts, borders, formulas and workbook layout; retain a documented fallback.
 - Word → PDF: prefer installed Word native export for layout, headers/footers, tables, fonts and pagination; retain a documented fallback.
 - PowerPoint → PDF: prefer installed PowerPoint native export for slide fidelity; explain dependency.
-- PDF → Word: preserve text structure, headings, tables and images where extractable; provide a visual-preservation alternative when editable reconstruction cannot be faithful.
-- PDF → Excel: detect tabular regions and preserve rows/columns; clearly distinguish editable table extraction from page-image preservation.
-- PDF → PowerPoint: keep visual slide export as the fidelity option; add editable reconstruction only where reliable and label limitations.
+- PDF → Word: current fidelity-first export embeds each rendered PDF page as a high-resolution image; add a separate editable-text mode later and label the trade-off clearly.
+- PDF → Excel: current mode extracts detected text into editable cells; improve table styling and consider a separate page-image workbook mode to preserve visual layout.
+- PDF → PowerPoint: current fidelity-first export uses one rendered page image per slide; add editable reconstruction only where reliable and label limitations.
 - PDF → JPEG/PNG: page range, resolution/DPI, quality, output naming, and batch export.
 - Never claim exact formatting preservation when the conversion engine cannot guarantee it.
 
