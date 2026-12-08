@@ -173,5 +173,8 @@ No paid cloud conversion API, subscription SDK, or user-document upload service 
 - [x] Add PDF-to-Excel visual-preservation export mode with one high-resolution page image per worksheet alongside editable-cell extraction.
 - [x] Complete Forms workspace UI polish: required-field markers/validation, password and unsupported-field safeguards, editable combo support, field search, and unsaved-change prompts.
 - [ ] Continue conversion fidelity improvements and validate the visual Excel workbook package in Excel/LibreOffice.
+- [x] Add an initial local PDF comparison engine for ordinal page-by-page text and rendered-pixel differences; expose per-page diff images and added/removed text tokens.
+- [ ] Add Compare PDFs workspace, two-file selection, synchronized side-by-side/overlay views, report export, and inserted/reordered-page alignment.
+- [ ] Add Editable OCR review/reconstruction workflow; existing OCR currently creates a searchable invisible text layer and does not yet provide full scan-to-native-layout reconstruction.
 - [ ] Consolidated verification (tracked in `docs/FINAL_VERIFICATION_CHECKLIST.md`).
 - [ ] User approval for final build.
