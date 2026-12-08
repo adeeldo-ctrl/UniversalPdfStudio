@@ -47,6 +47,19 @@
 - Edit PDF retains its existing dedicated text/image/move tools and formatting inspector.
 - Navigation must support collapsed icon-only mode, tooltips, keyboard focus, and selected/hover/pressed/disabled states.
 
+## Free and local resource strategy
+
+Use the free/open-source components already present in the project wherever they are suitable:
+- [PDFsharp](https://docs.pdfsharp.net/) for PDF page operations, metadata, and password encryption.
+- [PDFiumCore](https://www.nuget.org/packages/PDFiumCore) and [PDFtoImage](https://www.nuget.org/packages/PDFtoImage) for local PDF rendering and page images.
+- [PdfPig](https://github.com/UglyToad/PdfPig) for local text extraction.
+- [Open XML SDK](https://github.com/dotnet/Open-XML-SDK) for DOCX/XLSX/PPTX package reading and writing.
+- [SkiaSharp](https://github.com/mono/SkiaSharp) for local raster and image processing.
+- Windows OCR APIs for locally installed Windows recognition language packs.
+- Optional [LibreOffice](https://www.libreoffice.org/) installation for higher-fidelity local Office-to-PDF conversion when Microsoft Office is not installed. It is detected if present; it is not silently downloaded or bundled.
+
+No paid cloud conversion API, subscription SDK, or user-document upload service is planned. When a local engine is missing, PDF EDITOR must explain the fallback and its fidelity limits instead of pretending the output is identical.
+
 ## Workstreams and acceptance criteria
 
 ### A. Shell and design system
