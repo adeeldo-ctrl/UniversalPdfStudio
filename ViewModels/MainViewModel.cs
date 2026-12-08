@@ -980,6 +980,13 @@ public sealed class MainViewModel : ObservableObject
         await OpenExternalFilesAsync([dlg.FileName]);
     }
 
+    public async Task ConvertPowerPointToPdfAsync()
+    {
+        var dlg = new OpenFileDialog { Filter = "PowerPoint Presentations (*.pptx)|*.pptx" };
+        if (dlg.ShowDialog() != true) return;
+        await OpenExternalFilesAsync([dlg.FileName]);
+    }
+
     public async Task ConvertImagesToPdfAsync()
     {
         var dlg = new OpenFileDialog
