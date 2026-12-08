@@ -1,0 +1,122 @@
+# PDF EDITOR — Premium UI & Feature Update Roadmap
+
+## Non-negotiable delivery rules
+
+- Do not create, publish, or trigger any build during implementation.
+- Do not merge the existing conversion pull request without review and explicit approval.
+- Do not merge this update into `main` without the user's approval.
+- Do not create the final Release x64 build until every planned feature is implemented and consolidated verification is complete.
+- Before creating the final build, present the completion report and ask the user for explicit permission. No response or implied approval is not permission.
+- Preserve existing PDF open/view/edit/save, multi-tab, annotation, page manipulation, print, OCR, watermark, and conversion behavior.
+- Keep changes on a feature branch and make focused commits; do not commit generated `bin`, `obj`, or publish output.
+
+## Approved visual direction
+
+**Default: Hybrid**
+- Deep navy navigation rail/sidebar with white labels and icons.
+- Bright, low-glare document workspace in white and soft grey.
+- Professional blue accent for active navigation, primary actions, selection, and focus.
+- Clear typography hierarchy, consistent spacing, restrained rounded corners, subtle borders and shadows.
+- Smooth, short transitions; no distracting motion.
+- Collapsible navigation and inspector panels; retain the existing thumbnail/search panel as a separate document-navigation surface.
+- Dark theme remains available as an optional mode. Hybrid is the default for new installations.
+
+## Information architecture
+
+### Main navigation
+1. Home
+2. View PDF
+3. Edit PDF
+4. Organize Pages
+5. Export PDF
+6. Create PDF
+7. Combine Files
+8. Scan & OCR
+9. Sign PDF
+10. Protect PDF
+11. Forms
+12. Settings
+
+### Workspace behavior
+- Each navigation item opens a dedicated, purpose-built workspace, not a generic list of text links.
+- Contextual toolbars show only the controls relevant to the selected workspace.
+- The document canvas, page thumbnails, search, and inspector remain available where relevant.
+- Home is a polished dashboard with recent files, pinned/recent activity, open/create actions, and prominent quick-action cards.
+- Export uses visually distinct format cards, source/output details, conversion options, progress, completion state, and clear limitations.
+- Organize Pages uses page thumbnails, multi-select, drag-and-drop reorder, selection count, contextual actions, and clear undo/confirmation behavior.
+- Edit PDF retains its existing dedicated text/image/move tools and formatting inspector.
+- Navigation must support collapsed icon-only mode, tooltips, keyboard focus, and selected/hover/pressed/disabled states.
+
+## Workstreams and acceptance criteria
+
+### A. Shell and design system
+- Hybrid palette, typography scale, spacing scale, icon treatment, reusable cards, buttons, navigation item styles, empty states, dialogs, and progress states.
+- Main shell reorganized into top title/quick-action area, left application navigation, document tabs, contextual workspace toolbar, central workspace, and optional inspector.
+- Preserve branding: PDF EDITOR — MADE BY M ADEEL.
+- Responsive behavior at minimum supported window size and high-DPI scaling.
+- Light/dark/hybrid theme behavior and persisted preference.
+
+### B. Home dashboard
+- Recent documents with filename, file type, last-opened metadata when available, and open action.
+- Open file, create blank PDF, combine files, convert/export quick actions.
+- Helpful empty state for first launch; no fabricated recent-file entries.
+- Drag-and-drop entry point and clear supported-file messaging.
+
+### C. Document workspaces
+- View PDF: page navigation, thumbnails, bookmarks where supported, search, zoom, fit modes, print.
+- Edit PDF: existing text, image, move, add text/image, shapes, highlight, signature placement, formatting, save/cancel/exit.
+- Organize Pages: reorder, rotate, delete, insert blank page, insert from another PDF, extract, split, replace, duplicate, select all/range, multi-select, undo/redo.
+- Keep page order, annotations, document tabs, save state, and selection synchronized.
+
+### D. File workflows
+- Export PDF: Word, Excel, PowerPoint, JPEG, PNG; output location, quality/page range and relevant format settings.
+- Create PDF: blank, images, Word, Excel, PowerPoint, scanner/import; preserve source content/layout as far as supported.
+- Combine Files: multi-file queue, file ordering, remove/reorder, output naming and clear failure recovery.
+- Scan & OCR: OCR language selection, searchable text layer, page selection, and progress/error states.
+- Sign PDF: create/draw/type/import signature, place, resize, reuse locally with user control.
+- Protect PDF: password protection, permissions, and clear explanation of supported security features.
+- Forms: detect/fill supported AcroForm fields; form creation only where the PDF library supports it reliably.
+
+### E. Conversion and fidelity
+- Excel → PDF: prefer installed Excel native PDF export for print area, page setup, scaling, fonts, borders, formulas and workbook layout; retain a documented fallback.
+- Word → PDF: prefer installed Word native export for layout, headers/footers, tables, fonts and pagination; retain a documented fallback.
+- PowerPoint → PDF: prefer installed PowerPoint native export for slide fidelity; explain dependency.
+- PDF → Word: preserve text structure, headings, tables and images where extractable; provide a visual-preservation alternative when editable reconstruction cannot be faithful.
+- PDF → Excel: detect tabular regions and preserve rows/columns; clearly distinguish editable table extraction from page-image preservation.
+- PDF → PowerPoint: keep visual slide export as the fidelity option; add editable reconstruction only where reliable and label limitations.
+- PDF → JPEG/PNG: page range, resolution/DPI, quality, output naming, and batch export.
+- Never claim exact formatting preservation when the conversion engine cannot guarantee it.
+
+### F. Quality and regression protection
+- Maintain a feature inventory mapping each visible control to a real action.
+- No decorative/inert buttons.
+- Verify existing features are still reachable after navigation changes.
+- Focused tests for conversion service logic, page ordering, settings/theme persistence, and file workflows.
+- One consolidated verification pass after implementation; no repetitive build/test cycles during small changes.
+- Final Windows x64 Release build only after the user explicitly authorizes it.
+
+## Implementation sequence
+
+1. Shell/theme/navigation foundation.
+2. Home dashboard and document opening flow.
+3. View/Edit/Organize dedicated workspaces.
+4. Export/Create/Combine workspaces.
+5. OCR/Sign/Protect/Forms workspaces and capability checks.
+6. Conversion fidelity upgrades and clear fallback paths.
+7. Polish, accessibility, keyboard shortcuts, empty/error/progress states.
+8. Consolidated regression verification and documentation.
+9. Completion report; ask user before final build.
+
+## Current implementation status
+
+- [x] User approved Hybrid as the default theme.
+- [x] Feature branch created from the existing conversion work branch.
+- [x] Automatic GitHub Actions build triggers disabled on the new feature branch; workflow is manual-dispatch only so implementation pushes do not create builds.
+- [x] Hybrid palette added and set as the startup theme for new installations.
+- [ ] Premium navigation shell and dedicated workspaces.
+- [ ] Home dashboard.
+- [ ] Organize Pages workspace.
+- [ ] Export/Create/Combine workspaces.
+- [ ] Advanced tools and conversion fidelity improvements.
+- [ ] Consolidated verification.
+- [ ] User approval for final build.
