@@ -79,6 +79,218 @@ public partial class MainWindow : Window
     private void ToggleTheme_Click(object sender, RoutedEventArgs e) => ViewModel.IsDarkTheme = !ViewModel.IsDarkTheme;
     private void DefaultPdfApp_Click(object sender, RoutedEventArgs e) => ViewModel.OpenDefaultPdfAppSettings();
 
+    private bool _isAppNavigationCollapsed;
+
+    private async void WorkspaceNavigation_Checked(object sender, RoutedEventArgs e)
+    {
+        if (sender is not RadioButton item || item.Tag is not string workspace) return;
+
+        if (_isPdfEditMode && workspace != "Edit PDF")
+        {
+            await RequestExitPdfEditingAsync();
+            if (_isPdfEditMode)
+            {
+                NavEditPdf.IsChecked = true;
+                return;
+            }
+        }
+
+        ShowWorkspace(workspace);
+    }
+
+    private void ShowWorkspace(string workspace)
+    {
+        if (workspace == "View PDF")
+        {
+            ReturnToViewMode();
+            ShowDocumentWorkspace();
+            ViewModel.StatusMessage = "View PDF — document workspace ready.";
+            return;
+        }
+
+        if (workspace == "Edit PDF")
+        {
+            ShowDocumentWorkspace();
+            EnterPdfEditing();
+            return;
+        }
+
+        if (workspace == "Organize Pages")
+        {
+            ReturnToViewMode();
+            ShowDocumentWorkspace();
+            ViewModel.SidebarTabIndex = 0;
+            ViewModel.StatusMessage = "Organize Pages — drag thumbnails to reorder, or use the page actions.";
+            return;
+        }
+
+        ShowLandingWorkspace(workspace);
+    }
+
+    private void ShowDocumentWorkspace()
+    {
+        WorkspaceLandingPanel.Visibility = Visibility.Collapsed;
+        DocumentWorkspaceGrid.Visibility = Visibility.Visible;
+        NormalActionRibbon.Visibility = _isPdfEditMode ? Visibility.Collapsed : Visibility.Visible;
+        EditPdfRibbon.Visibility = _isPdfEditMode ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void ShowLandingWorkspace(string workspace)
+    {
+        DocumentWorkspaceGrid.Visibility = Visibility.Collapsed;
+        WorkspaceLandingPanel.Visibility = Visibility.Visible;
+        NormalActionRibbon.Visibility = Visibility.Collapsed;
+        EditPdfRibbon.Visibility = Visibility.Collapsed;
+        WorkspaceCardsPanel.Children.Clear();
+
+        WorkspaceTitleText.Text = workspace;
+        WorkspaceSubtitleText.Text = workspace switch
+        {
+            "Home" => "Open a document or jump straight into a PDF task.",
+            "Export PDF" => "Choose an output format. Original layout is preserved where the source and export engine support it.",
+            "Create PDF" => "Create a PDF from a blank page, Office document, or image files.",
+            "Combine Files" => "Bring multiple PDF documents together in the order you choose.",
+            "Scan & OCR" => "Recognize text in scanned documents and make pages searchable.",
+            "Sign PDF" => "Create a signature and place it on the active PDF.",
+            "Protect PDF" => "Document security and permission controls.",
+            "Forms" => "Work with interactive PDF form fields.",
+            "Settings" => "Application appearance and Windows integration.",
+            _ => "Choose a task to continue."
+        };
+
+        switch (workspace)
+        {
+            case "Home":
+                AddWorkspaceCard("↗", "Open a document", "Open PDF, Word, Excel, PowerPoint, or image files.", "Open files", Open_Click);
+                AddWorkspaceCard("＋", "Create a PDF", "Start with a clean blank PDF document.", "New blank PDF", NewBlank_Click);
+                AddWorkspaceCard("⇧", "Export PDF", "Convert PDF pages into Office documents or images.", "Explore export", (_, _) => NavExportPdf.IsChecked = true);
+                AddWorkspaceCard("▦", "Organize pages", "Reorder, rotate, insert, extract, or remove pages.", "Organize pages", (_, _) => NavOrganizePages.IsChecked = true);
+                AddWorkspaceCard("▧", "Combine PDFs", "Choose PDF files and merge them into one document.", "Combine files", (_, _) => NavCombineFiles.IsChecked = true);
+                AddWorkspaceCard("⌕", "Scan & OCR", "Make scanned PDF documents searchable.", "Open OCR tools", (_, _) => NavScanOcr.IsChecked = true);
+                break;
+
+            case "Export PDF":
+                AddWorkspaceCard("W", "PDF to Word", "Extract document text and images into a Word file.", "Export to Word", PdfToWord_Click);
+                AddWorkspaceCard("X", "PDF to Excel", "Extract detected PDF table content into a workbook.", "Export to Excel", PdfToExcel_Click);
+                AddWorkspaceCard("P", "PDF to PowerPoint", "Create slides that preserve the visual appearance of each selected page.", "Export to PowerPoint", PdfToPowerPoint_Click);
+                AddWorkspaceCard("▧", "PDF to JPEG", "Render pages as high-quality JPEG images.", "Export JPEG", PdfToJpg_Click);
+                AddWorkspaceCard("▧", "PDF to PNG", "Render pages as lossless PNG images.", "Export PNG", PdfToPng_Click);
+                AddWorkspaceCard("DOC", "Word to PDF", "Convert a Word document to PDF using native Office export when available.", "Convert Word", WordToPdf_Click);
+                AddWorkspaceCard("XLS", "Excel to PDF", "Convert an Excel workbook while respecting print settings when native Excel is available.", "Convert Excel", ExcelToPdf_Click);
+                AddWorkspaceCard("PPT", "PowerPoint to PDF", "Convert presentation slides using native PowerPoint export.", "Convert PowerPoint", PowerPointToPdf_Click);
+                AddWorkspaceCard("IMG", "Images to PDF", "Combine selected image files into a PDF document.", "Convert images", ImagesToPdf_Click);
+                break;
+
+            case "Create PDF":
+                AddWorkspaceCard("＋", "Blank PDF", "Create a new blank PDF document.", "Create document", NewBlank_Click);
+                AddWorkspaceCard("DOC", "From Word", "Convert a Word document into a new PDF.", "Choose Word file", WordToPdf_Click);
+                AddWorkspaceCard("XLS", "From Excel", "Convert an Excel workbook into a new PDF.", "Choose Excel file", ExcelToPdf_Click);
+                AddWorkspaceCard("PPT", "From PowerPoint", "Convert presentation slides into a new PDF.", "Choose presentation", PowerPointToPdf_Click);
+                AddWorkspaceCard("IMG", "From images", "Create a PDF from one or more image files.", "Choose images", ImagesToPdf_Click);
+                break;
+
+            case "Combine Files":
+                AddWorkspaceCard("▧", "Combine PDF documents", "Select multiple PDF files, then arrange and merge them into one document.", "Choose PDFs", MergePdfs_Click);
+                break;
+
+            case "Scan & OCR":
+                AddWorkspaceCard("⌕", "Recognize text (OCR)", "Run text recognition on the active PDF and make scanned pages searchable.", "Run OCR", Ocr_Click);
+                break;
+
+            case "Sign PDF":
+                AddWorkspaceCard("✍", "Create a signature", "Draw, type, or import a signature, then place it on a PDF page.", "Create signature", SignatureTool_Click);
+                break;
+
+            case "Protect PDF":
+                AddWorkspaceCard("◇", "PDF protection", "Password encryption and permission controls are being implemented in this update.", "Not available yet", null);
+                break;
+
+            case "Forms":
+                AddWorkspaceCard("☷", "PDF forms", "Interactive form viewing and filling are being implemented in this update.", "Not available yet", null);
+                break;
+
+            case "Settings":
+                AddWorkspaceCard("◐", "Appearance", "Switch between the approved Hybrid workspace and the optional dark theme.", "Toggle theme", ToggleTheme_Click);
+                AddWorkspaceCard("PDF", "Default PDF app", "Open Windows settings to choose PDF EDITOR as the default PDF handler.", "Default app settings", DefaultPdfApp_Click);
+                AddWorkspaceCard("ⓘ", "About PDF EDITOR", "Application information and branding.", "About", About_Click);
+                break;
+        }
+    }
+
+    private void AddWorkspaceCard(string glyph, string title, string description, string actionText, RoutedEventHandler? action)
+    {
+        var card = new Border
+        {
+            Width = 264,
+            MinHeight = 176,
+            Margin = new Thickness(0, 0, 16, 16),
+            Padding = new Thickness(18),
+            Background = (Brush)FindResource("BgSecondaryBrush"),
+            BorderBrush = (Brush)FindResource("BorderBrush"),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(13),
+            SnapsToDevicePixels = true
+        };
+
+        var content = new StackPanel();
+        content.Children.Add(new TextBlock
+        {
+            Text = glyph,
+            FontSize = 27,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = (Brush)FindResource("AccentBrush"),
+            Margin = new Thickness(0, 0, 0, 9)
+        });
+        content.Children.Add(new TextBlock
+        {
+            Text = title,
+            FontSize = 15,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = (Brush)FindResource("TextPrimaryBrush"),
+            Margin = new Thickness(0, 0, 0, 5)
+        });
+        content.Children.Add(new TextBlock
+        {
+            Text = description,
+            FontSize = 11.5,
+            TextWrapping = TextWrapping.Wrap,
+            Foreground = (Brush)FindResource("TextSecondaryBrush"),
+            MinHeight = 38,
+            Margin = new Thickness(0, 0, 0, 12)
+        });
+
+        var actionButton = new Button
+        {
+            Content = actionText,
+            Style = (Style)FindResource(action is null ? "SecondaryButtonStyle" : "AccentButtonStyle"),
+            HorizontalAlignment = HorizontalAlignment.Left,
+            IsEnabled = action is not null,
+            Padding = new Thickness(12, 6, 12, 6)
+        };
+        if (action is not null) actionButton.Click += action;
+        content.Children.Add(actionButton);
+        card.Child = content;
+        WorkspaceCardsPanel.Children.Add(card);
+    }
+
+    private void ToggleAppNavigation_Click(object sender, RoutedEventArgs e)
+    {
+        _isAppNavigationCollapsed = !_isAppNavigationCollapsed;
+        AppNavigationSidebar.Width = _isAppNavigationCollapsed ? 76 : 214;
+        foreach (var item in new[]
+        {
+            NavHome, NavViewPdf, NavEditPdf, NavOrganizePages, NavExportPdf, NavCreatePdf,
+            NavCombineFiles, NavScanOcr, NavSignPdf, NavProtectPdf, NavForms, NavSettings
+        })
+        {
+            if (item.Content is StackPanel panel && panel.Children.Count > 1 && panel.Children[1] is TextBlock label)
+                label.Visibility = _isAppNavigationCollapsed ? Visibility.Collapsed : Visibility.Visible;
+            item.Padding = _isAppNavigationCollapsed ? new Thickness(12, 10, 8, 10) : new Thickness(12, 10);
+            item.ToolTip = item.Tag?.ToString();
+        }
+    }
+
+
     private async void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         Key key = e.Key == Key.System ? e.SystemKey : e.Key;
