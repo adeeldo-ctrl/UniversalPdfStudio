@@ -703,6 +703,81 @@
                 </DockPanel>
             </Border>
 
+            <Border x:Name="CombineFilesPanel" Grid.Column="1" Visibility="Collapsed"
+                    Background="{DynamicResource BgPrimaryBrush}" Padding="28,24">
+                <DockPanel LastChildFill="True">
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,18">
+                        <TextBlock Text="Combine Files" FontSize="26" FontWeight="Bold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        <TextBlock Text="Add PDFs, arrange their order, remove unwanted files, then combine into a new document or append to the active PDF."
+                                   Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,5,0,14"/>
+                        <WrapPanel>
+                            <Button Content="＋ Add PDFs" Style="{StaticResource ToolbarButtonStyle}" Click="AddPdfsToCombine_Click"/>
+                            <Button Content="Remove selected" Style="{StaticResource ToolbarButtonStyle}" Click="RemoveCombineFile_Click"/>
+                            <Button Content="↑ Move up" Style="{StaticResource ToolbarButtonStyle}" Click="MoveCombineFileUp_Click"/>
+                            <Button Content="↓ Move down" Style="{StaticResource ToolbarButtonStyle}" Click="MoveCombineFileDown_Click"/>
+                            <Button Content="Clear queue" Style="{StaticResource ToolbarButtonStyle}" Click="ClearCombineQueue_Click"/>
+                        </WrapPanel>
+                    </StackPanel>
+                    <Border Background="{DynamicResource BgSecondaryBrush}"
+                            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                            CornerRadius="12" Padding="14">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+                                <TextBlock Text="Files are combined in the order shown above."
+                                           Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" Margin="2,0,0,8"/>
+                                <WrapPanel>
+                                    <Button Content="Combine to new PDF" Style="{StaticResource AccentButtonStyle}"
+                                            Click="MergeQueueToNew_Click"/>
+                                    <Button Content="Append to active PDF" Style="{StaticResource ToolbarButtonStyle}"
+                                            Click="AppendQueueToCurrent_Click"/>
+                                </WrapPanel>
+                            </StackPanel>
+                            <Grid>
+                                <TextBlock Text="No PDFs added yet. Select Add PDFs to build your combine queue."
+                                           TextWrapping="Wrap" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           Visibility="{Binding HasCombineQueueItems, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}"/>
+                                <ListBox x:Name="CombineQueueList" ItemsSource="{Binding CombineQueue}"
+                                         SelectedItem="{Binding SelectedCombineFile, Mode=TwoWay}"
+                                         Background="Transparent" BorderThickness="0"
+                                         Visibility="{Binding HasCombineQueueItems, Converter={StaticResource BoolToVis}}">
+                                    <ListBox.ItemContainerStyle>
+                                        <Style TargetType="ListBoxItem">
+                                            <Setter Property="Padding" Value="0"/>
+                                            <Setter Property="Margin" Value="0,0,0,8"/>
+                                            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                        </Style>
+                                    </ListBox.ItemContainerStyle>
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{DynamicResource BgSurfaceBrush}"
+                                                    BorderBrush="{DynamicResource BorderBrush}"
+                                                    BorderThickness="1" CornerRadius="9" Padding="14">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="42"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Text="PDF" Grid.Column="0" FontWeight="Bold"
+                                                               Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
+                                                    <StackPanel Grid.Column="1">
+                                                        <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold"
+                                                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                        <TextBlock Text="{Binding Details}" FontSize="11"
+                                                                   Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,3,0,0"/>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </Grid>
+                        </DockPanel>
+                    </Border>
+                </DockPanel>
+            </Border>
+
             <Border x:Name="FormsWorkspacePanel" Grid.Column="1" Visibility="Collapsed"
                     Background="{DynamicResource BgPrimaryBrush}" Padding="28,24">
                 <DockPanel LastChildFill="True">
