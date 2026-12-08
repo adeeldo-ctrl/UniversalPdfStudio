@@ -32,6 +32,7 @@ public partial class MainWindow : Window
     private CombineFileItem? _draggedCombineFile;
     private Task _pendingCanvasChange = Task.CompletedTask;
     private bool _isPdfEditMode;
+    private bool _isPreparingPdfEdit;
     private bool _isLeftSidebarVisible = true;
     private bool _isInspectorVisible = true;
     private const double LeftSidebarRestoreWidth = 245;
@@ -761,86 +762,94 @@ public partial class MainWindow : Window
 
     private async void EditPdfEntry_Click(object sender, RoutedEventArgs e)
     {
-        if (ViewModel.ActiveTab is null || _isPdfEditMode) return;
-
+        if (ViewModel.ActiveTab is null || _isPdfEditMode || _isPreparingPdfEdit) return;
+        _isPreparingPdfEdit = true;
         var activeTab = ViewModel.ActiveTab;
+
         try
         {
-            var scannedPages = await ViewModel.DetectScannedPagesForEditingAsync();
-            if (ViewModel.ActiveTab != activeTab) return;
-
-            if (scannedPages.Count > 0)
+            try
             {
-                string pageList = scannedPages.Count <= 12
-                    ? string.Join(", ", scannedPages.Select(index => index + 1))
-                    : string.Join(", ", scannedPages.Take(12).Select(index => index + 1)) + ", …";
-                var choice = MessageBox.Show(
-                    $"PDF EDITOR detected {scannedPages.Count} page(s) that look scanned or have very little selectable text.\n\n" +
-                    $"Detected pages: {pageList}\n\n" +
-                    "Would you like PDF EDITOR to scan these pages, recognize the text, and rebuild it as editable PDF text before opening Edit PDF?\n\n" +
-                    "The original page artwork is kept underneath the reconstruction where possible. Review the result before saving.\n\n" +
-                    "Yes = Scan and make text editable   |   No = Open Edit PDF without OCR   |   Cancel = Stay in current mode",
-                    "Scanned PDF Detected — Run OCR?",
-                    MessageBoxButton.YesNoCancel,
-                    MessageBoxImage.Question);
+                var scannedPages = await ViewModel.DetectScannedPagesForEditingAsync();
+                if (ViewModel.ActiveTab != activeTab) return;
 
-                if (choice == MessageBoxResult.Cancel) return;
-
-                if (choice == MessageBoxResult.Yes)
+                if (scannedPages.Count > 0)
                 {
-                    if (OcrService.GetAvailableLanguages().Count == 0)
-                    {
-                        MessageBox.Show(
-                            "Windows OCR language packs are not installed. Install a language pack, then open Edit PDF again. The document has not been changed.",
-                            "OCR Language Pack Required",
-                            MessageBoxButton.OK,
-                            MessageBoxImage.Warning);
-                        return;
-                    }
+                    string pageList = scannedPages.Count <= 12
+                        ? string.Join(", ", scannedPages.Select(index => index + 1))
+                        : string.Join(", ", scannedPages.Take(12).Select(index => index + 1)) + ", …";
+                    var choice = MessageBox.Show(
+                        $"PDF EDITOR detected {scannedPages.Count} page(s) that look scanned or have very little selectable text.\n\n" +
+                        $"Detected pages: {pageList}\n\n" +
+                        "Would you like PDF EDITOR to scan these pages, recognize the text, and rebuild it as editable PDF text before opening Edit PDF?\n\n" +
+                        "The original page artwork is kept underneath the reconstruction where possible. Review the result before saving.\n\n" +
+                        "Yes = Scan and make text editable   |   No = Open Edit PDF without OCR   |   Cancel = Stay in current mode",
+                        "Scanned PDF Detected — Run OCR?",
+                        MessageBoxButton.YesNoCancel,
+                        MessageBoxImage.Question);
 
-                    var scanWindow = new Dialogs.OcrScanningWindow(scannedPages.Count, activeTab.PageCount)
+                    if (choice == MessageBoxResult.Cancel) return;
+
+                    if (choice == MessageBoxResult.Yes)
                     {
-                        Owner = this
-                    };
-                    IsEnabled = false;
-                    scanWindow.Show();
-                    try
-                    {
-                        var progress = new Progress<OcrProgressUpdate>(scanWindow.Report);
-                        int recognizedWords = await ViewModel.RunAutomaticEditableOcrAsync(scannedPages, progress);
-                        scanWindow.Complete(recognizedWords);
-                    }
-                    catch (Exception ex)
-                    {
-                        scanWindow.CloseAfterFailure();
-                        MessageBox.Show(
-                            "Automatic OCR could not finish. Your original PDF content is still available; you can try the Scan & OCR workspace manually.\n\n" + ex.Message,
-                            "Automatic OCR Failed",
-                            MessageBoxButton.OK,
-                            MessageBoxImage.Error);
-                        return;
-                    }
-                    finally
-                    {
-                        IsEnabled = true;
-                        Activate();
+                        if (OcrService.GetAvailableLanguages().Count == 0)
+                        {
+                            MessageBox.Show(
+                                "Windows OCR language packs are not installed. Install a language pack, then open Edit PDF again. The document has not been changed.",
+                                "OCR Language Pack Required",
+                                MessageBoxButton.OK,
+                                MessageBoxImage.Warning);
+                            return;
+                        }
+
+                        var scanWindow = new Dialogs.OcrScanningWindow(scannedPages.Count, activeTab.PageCount)
+                        {
+                            Owner = this
+                        };
+                        IsEnabled = false;
+                        scanWindow.Show();
+                        try
+                        {
+                            var progress = new Progress<OcrProgressUpdate>(scanWindow.Report);
+                            int recognizedWords = await ViewModel.RunAutomaticEditableOcrAsync(scannedPages, progress);
+                            scanWindow.Complete(recognizedWords);
+                        }
+                        catch (Exception ex)
+                        {
+                            scanWindow.CloseAfterFailure();
+                            MessageBox.Show(
+                                "Automatic OCR could not finish. Your original PDF content is still available; you can try the Scan & OCR workspace manually.\n\n" + ex.Message,
+                                "Automatic OCR Failed",
+                                MessageBoxButton.OK,
+                                MessageBoxImage.Error);
+                            return;
+                        }
+                        finally
+                        {
+                            IsEnabled = true;
+                            Activate();
+                        }
                     }
                 }
             }
-        }
-        catch (Exception ex)
-        {
-            var continueWithoutOcr = MessageBox.Show(
-                "PDF EDITOR could not determine whether this document contains scanned pages.\n\n" +
-                ex.Message + "\n\nOpen Edit PDF without automatic OCR?",
-                "Scan Detection Unavailable",
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Warning);
-            if (continueWithoutOcr != MessageBoxResult.Yes) return;
-        }
+            catch (Exception ex)
+            {
+                var continueWithoutOcr = MessageBox.Show(
+                    "PDF EDITOR could not determine whether this document contains scanned pages.\n\n" +
+                    ex.Message + "\n\nOpen Edit PDF without automatic OCR?",
+                    "Scan Detection Unavailable",
+                    MessageBoxButton.YesNo,
+                    MessageBoxImage.Warning);
+                if (continueWithoutOcr != MessageBoxResult.Yes) return;
+            }
 
-        if (ViewModel.ActiveTab != activeTab) return;
-        EnterPdfEditing();
+            if (ViewModel.ActiveTab != activeTab) return;
+            EnterPdfEditing();
+        }
+        finally
+        {
+            _isPreparingPdfEdit = false;
+        }
     }
 
     private void EnterPdfEditing()
