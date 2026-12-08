@@ -700,6 +700,8 @@
                         <TextBlock Text="Detect and fill standard interactive PDF fields. Apply changes, then save the document."
                                    Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,5,0,14"/>
                         <WrapPanel VerticalAlignment="Center">
+                            <TextBlock Text="Search fields" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,8,8"/>
                             <TextBox Width="260" Height="34" Margin="0,0,10,8"
                                      Text="{Binding FormFieldSearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                      ToolTip="Search by field label, internal name, or field type"/>
