@@ -18,7 +18,8 @@ public static class OcrService
         byte[] pdfBytes,
         IReadOnlyList<int> pageIndices,
         string? languageTag = null,
-        int renderDpi = 240)
+        int renderDpi = 240,
+        string? fontFamily = null)
     {
         PdfFontHelper.EnsureInitialized();
 
@@ -62,6 +63,7 @@ public static class OcrService
             using var gfx = XGraphics.FromPdfPage(page, XGraphicsPdfPageOptions.Prepend);
             PdfEditorService.ApplyVisualTransform(gfx, page);
             var invisibleBrush = new XSolidBrush(XColor.FromArgb(1, 0, 0, 0));
+            string selectedFontFamily = string.IsNullOrWhiteSpace(fontFamily) ? "Arial" : fontFamily.Trim();
 
             foreach (var line in ocrResult.Lines)
             {
@@ -73,7 +75,7 @@ public static class OcrService
                     double y = word.BoundingRect.Y * ptPerPixel;
                     double h = Math.Max(6, word.BoundingRect.Height * ptPerPixel);
                     double fontSize = Math.Clamp(h * 0.85, 6, 72);
-                    var font = PdfFontHelper.CreateXFont("Arial", fontSize, false, false);
+                    var font = PdfFontHelper.CreateXFont(selectedFontFamily, fontSize, false, false);
                     gfx.DrawString(word.Text, font, invisibleBrush, new XPoint(x, y + fontSize));
                 }
             }
