@@ -232,7 +232,7 @@ public partial class MainWindow : Window
 
                 bool hasMatchingDocuments = false;
                 if (ViewModel.ActiveTab?.FilePath is string activePath &&
-                    File.Exists(activePath) && IsHomeFileVisible(activePath))
+                    File.Exists(activePath) && IsHomeFileVisible(activePath) && !ViewModel.IsPinnedFile(activePath))
                 {
                     hasMatchingDocuments = true;
                     string capturedActivePath = activePath;
