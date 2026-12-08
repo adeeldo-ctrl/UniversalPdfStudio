@@ -57,6 +57,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         DataContext = ViewModel;
         UpdatePanelToggleButtons();
+        NavViewPdf.IsChecked = true;
         ViewModel.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(MainViewModel.ActiveTab))
