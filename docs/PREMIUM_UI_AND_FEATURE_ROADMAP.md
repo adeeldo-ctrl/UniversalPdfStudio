@@ -135,7 +135,7 @@ No paid cloud conversion API, subscription SDK, or user-document upload service 
 - [x] Add persisted pinned documents with quick pin/unpin actions on Home; show file size and last-modified metadata on recent and pinned cards.
 - [x] Persist and show last-opened timestamps for recent and pinned files, alongside file type, size, and modified date.
 - [x] Add Home file-type filters for PDF, Office, and images, with an empty state when no documents match.
-- [ ] Add a fuller activity timeline.
+- [x] Add a persisted Home activity timeline for opening, pinning, unpinning, combining, and filling PDF forms.
 - [x] Add dedicated Organize Pages workspace with larger thumbnails, drag-to-reorder, and page action toolbar.
 - [x] Add multi-select rotate, delete, and extract page operations.
 - [x] Add duplicate page, insert first page from another PDF, and replace current page from another PDF.
@@ -144,6 +144,7 @@ No paid cloud conversion API, subscription SDK, or user-document upload service 
 - [x] Add optional free LibreOffice headless fallback for Word/Excel/PowerPoint to PDF when installed (no bundled runtime or paid service).
 - [x] Build a dedicated Forms workspace with live field search, empty states, change indicators, text length/multiline constraints, Apply / Save actions, and safeguards against accidental loss of pending edits.
 - [x] Add PDF-to-Excel visual-preservation export mode with one high-resolution page image per worksheet alongside editable-cell extraction.
-- [ ] Finish Forms workspace and advanced tool polish; continue conversion fidelity improvements.
+- [x] Complete Forms workspace UI polish: required-field markers/validation, password and unsupported-field safeguards, editable combo support, field search, and unsaved-change prompts.
+- [ ] Continue conversion fidelity improvements and validate the visual Excel workbook package in Excel/LibreOffice.
 - [ ] Consolidated verification (tracked in `docs/FINAL_VERIFICATION_CHECKLIST.md`).
 - [ ] User approval for final build.
