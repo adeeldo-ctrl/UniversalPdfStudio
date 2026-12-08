@@ -204,6 +204,7 @@ public sealed class MainViewModel : ObservableObject
         FormFields.Clear();
         VisibleFormFields.Clear();
         FormFieldSearchText = string.Empty;
+        RefreshVisibleFormFields();
         StatusMessage = "Form field list cleared.";
     }
 
