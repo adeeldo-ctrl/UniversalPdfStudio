@@ -923,7 +923,10 @@ public partial class MainWindow : Window
         if (OrganizerPageList.SelectedItem is PdfPageViewModel page && ViewModel.ActiveTab is not null)
         {
             ViewModel.ActiveTab.CurrentPageIndex = page.PageIndex;
-            OrganizerSelectionText.Text = $"Selected Page {page.PageIndex + 1} of {ViewModel.ActiveTab.PageCount}";
+            int selectedCount = OrganizerPageList.SelectedItems.Count;
+            OrganizerSelectionText.Text = selectedCount > 1
+                ? $"{selectedCount} pages selected — current page {page.PageIndex + 1} of {ViewModel.ActiveTab.PageCount}"
+                : $"Selected Page {page.PageIndex + 1} of {ViewModel.ActiveTab.PageCount}";
         }
     }
 
