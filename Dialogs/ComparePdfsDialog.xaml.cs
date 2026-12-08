@@ -1,0 +1,179 @@
+using Microsoft.Win32;
+using System.IO;
+using System.Text;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media.Imaging;
+using UniversalPdfStudio.Services;
+
+namespace UniversalPdfStudio.Dialogs;
+
+public partial class ComparePdfsDialog : Window
+{
+    private string? _originalPath;
+    private string? _revisedPath;
+    private PdfComparisonResult? _comparison;
+
+    public ComparePdfsDialog()
+    {
+        InitializeComponent();
+    }
+
+    private void ChooseOriginal_Click(object sender, RoutedEventArgs e)
+    {
+        string? path = PickPdf("Select original PDF");
+        if (path is null) return;
+        _originalPath = path;
+        OriginalPathText.Text = path;
+        UpdateCompareAvailability();
+    }
+
+    private void ChooseRevised_Click(object sender, RoutedEventArgs e)
+    {
+        string? path = PickPdf("Select revised PDF");
+        if (path is null) return;
+        _revisedPath = path;
+        RevisedPathText.Text = path;
+        UpdateCompareAvailability();
+    }
+
+    private static string? PickPdf(string title)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = title,
+            Filter = "PDF files (*.pdf)|*.pdf",
+            CheckFileExists = true,
+            Multiselect = false
+        };
+        return dialog.ShowDialog() == true ? dialog.FileName : null;
+    }
+
+    private void UpdateCompareAvailability()
+    {
+        CompareButton.IsEnabled = !string.IsNullOrWhiteSpace(_originalPath) &&
+                                  !string.IsNullOrWhiteSpace(_revisedPath) &&
+                                  !string.Equals(_originalPath, _revisedPath, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private async void Compare_Click(object sender, RoutedEventArgs e)
+    {
+        if (_originalPath is null || _revisedPath is null) return;
+
+        CompareButton.IsEnabled = false;
+        ExportReportButton.IsEnabled = false;
+        PageResultsList.ItemsSource = null;
+        DifferenceImage.Source = null;
+        TextChanges.Text = string.Empty;
+        SummaryText.Text = "Comparing pages…";
+        StatusText.Text = "Rendering pages and comparing text locally.";
+
+        try
+        {
+            byte[] originalBytes = await File.ReadAllBytesAsync(_originalPath);
+            byte[] revisedBytes = await File.ReadAllBytesAsync(_revisedPath);
+            _comparison = await PdfComparisonService.CompareAsync(originalBytes, revisedBytes);
+
+            var items = _comparison.Pages.Select(page => new PageResultItem(
+                page,
+                page.Difference switch
+                {
+                    PdfPageDifferenceKind.Added => $"Page {page.RevisedPageNumber} — Added",
+                    PdfPageDifferenceKind.Removed => $"Page {page.OriginalPageNumber} — Removed",
+                    _ => $"Page {page.OriginalPageNumber} — {page.Difference}"
+                },
+                page.Difference switch
+                {
+                    PdfPageDifferenceKind.Changed => $"{page.VisualDifferencePercent:0.##}% visual difference · +{page.AddedText.Count} / −{page.RemovedText.Count} words",
+                    PdfPageDifferenceKind.Added => "Page exists only in revised PDF",
+                    PdfPageDifferenceKind.Removed => "Page exists only in original PDF",
+                    _ => "No material difference detected"
+                })).ToList();
+
+            PageResultsList.ItemsSource = items;
+            if (items.Count > 0) PageResultsList.SelectedIndex = 0;
+
+            SummaryText.Text = $"{_comparison.ChangedPageCount} changed · {_comparison.AddedPageCount} added · {_comparison.RemovedPageCount} removed";
+            StatusText.Text = $"Compared {_comparison.OriginalPageCount} original pages with {_comparison.RevisedPageCount} revised pages. Files were not modified.";
+            ExportReportButton.IsEnabled = true;
+        }
+        catch (Exception ex)
+        {
+            SummaryText.Text = "Comparison could not be completed.";
+            StatusText.Text = ex.Message;
+            MessageBox.Show(this, ex.Message, "PDF Comparison Failed", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            UpdateCompareAvailability();
+        }
+    }
+
+    private void PageResultsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (PageResultsList.SelectedItem is not PageResultItem item) return;
+        var page = item.Page;
+        SelectedPageTitle.Text = item.Title;
+        DifferenceImage.Source = page.DifferenceImagePng is { Length: > 0 } png
+            ? LoadImage(png)
+            : null;
+
+        var changes = new StringBuilder();
+        if (page.AddedText.Count > 0)
+            changes.AppendLine("Added: " + string.Join(", ", page.AddedText));
+        if (page.RemovedText.Count > 0)
+            changes.AppendLine("Removed: " + string.Join(", ", page.RemovedText));
+        if (page.PageSizeChanged)
+            changes.AppendLine("Page size or rotation changed.");
+        if (page.DifferenceImagePng is null && page.Difference is PdfPageDifferenceKind.Added or PdfPageDifferenceKind.Removed)
+            changes.AppendLine("No visual overlay is generated for pages without an ordinal match.");
+        TextChanges.Text = changes.Length == 0 ? "No text changes detected." : changes.ToString();
+    }
+
+    private static BitmapImage LoadImage(byte[] bytes)
+    {
+        using var stream = new MemoryStream(bytes);
+        var image = new BitmapImage();
+        image.BeginInit();
+        image.CacheOption = BitmapCacheOption.OnLoad;
+        image.StreamSource = stream;
+        image.EndInit();
+        image.Freeze();
+        return image;
+    }
+
+    private void ExportReport_Click(object sender, RoutedEventArgs e)
+    {
+        if (_comparison is null) return;
+        var dialog = new SaveFileDialog
+        {
+            Title = "Save PDF comparison report",
+            Filter = "Text report (*.txt)|*.txt",
+            DefaultExt = ".txt",
+            FileName = "PDF-Comparison-Report.txt"
+        };
+        if (dialog.ShowDialog(this) != true) return;
+
+        var report = new StringBuilder();
+        report.AppendLine("PDF EDITOR — COMPARISON REPORT");
+        report.AppendLine($"Original: {_originalPath}");
+        report.AppendLine($"Revised: {_revisedPath}");
+        report.AppendLine($"Original pages: {_comparison.OriginalPageCount}");
+        report.AppendLine($"Revised pages: {_comparison.RevisedPageCount}");
+        report.AppendLine($"Changed: {_comparison.ChangedPageCount}; Added: {_comparison.AddedPageCount}; Removed: {_comparison.RemovedPageCount}");
+        report.AppendLine();
+        foreach (var page in _comparison.Pages)
+        {
+            report.AppendLine($"Original page: {page.OriginalPageNumber?.ToString() ?? "—"} | Revised page: {page.RevisedPageNumber?.ToString() ?? "—"} | {page.Difference} | Visual difference: {page.VisualDifferencePercent:0.##}%");
+            if (page.AddedText.Count > 0) report.AppendLine("  Added: " + string.Join(", ", page.AddedText));
+            if (page.RemovedText.Count > 0) report.AppendLine("  Removed: " + string.Join(", ", page.RemovedText));
+        }
+
+        File.WriteAllText(dialog.FileName, report.ToString(), Encoding.UTF8);
+        StatusText.Text = "Comparison report exported.";
+    }
+
+    private void Close_Click(object sender, RoutedEventArgs e) => Close();
+
+    private sealed record PageResultItem(PdfPageComparisonResult Page, string Title, string Detail);
+}
