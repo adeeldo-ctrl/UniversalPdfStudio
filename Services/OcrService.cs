@@ -43,7 +43,7 @@ public static class OcrService
 
                 // Textless pages and pages with only a tiny/partial text layer are
                 // likely scans. OCR still reviews the rendered page before editing.
-                if (text.Length < 40 || textDensity < 0.00012)
+                if (text.Length < 80 || textDensity < 0.00025)
                     scannedPages.Add(index);
             }
 
