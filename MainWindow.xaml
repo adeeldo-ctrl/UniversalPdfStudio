@@ -122,59 +122,67 @@
 
         <!-- ROW 2: Categorized Action Ribbon -->
         <Border x:Name="NormalActionRibbon" Grid.Row="2" Background="{DynamicResource BgSecondaryBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="10,6">
-            <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <!-- Edit & Annotate -->
-                <RadioButton x:Name="ToolSelect" Content="↖ Select" Style="{StaticResource ToolToggleStyle}" IsChecked="True" Tag="Select" Checked="ToolRadio_Checked" ToolTip="Select items"/>
-                <RadioButton x:Name="ToolEditContent" Content="✎ Edit Content" Style="{StaticResource ToolToggleStyle}" Tag="EditContent" Checked="ToolRadio_Checked"
-                             ToolTip="Click existing PDF text to edit characters or images to edit (Ctrl+E)"/>
-                <RadioButton x:Name="ToolMoveContent" Content="↔ Move" Style="{StaticResource ToolToggleStyle}" Tag="MoveContent" Checked="ToolRadio_Checked"
-                             ToolTip="Select and move existing text blocks or images (V)"/>
-                <RadioButton x:Name="ToolAddText" Content="T Text" Style="{StaticResource ToolToggleStyle}" Tag="AddText" Checked="ToolRadio_Checked" ToolTip="Add text (T)"/>
-                <RadioButton x:Name="ToolAddImage" Content="🖼 Image" Style="{StaticResource ToolToggleStyle}" Tag="AddImage" Checked="ToolRadio_Checked" ToolTip="Add image (I)"/>
-                <RadioButton x:Name="ToolHighlight" Content="🖍 Highlight" Style="{StaticResource ToolToggleStyle}" Tag="Highlight" Checked="ToolRadio_Checked" ToolTip="Highlight text (H)"/>
-                <RadioButton x:Name="ToolRect" Content="▭ Rect" Style="{StaticResource ToolToggleStyle}" Tag="ShapeRect" Checked="ToolRadio_Checked" ToolTip="Draw a rectangle (R)"/>
-                <RadioButton x:Name="ToolEllipse" Content="◯ Circle" Style="{StaticResource ToolToggleStyle}" Tag="ShapeEllipse" Checked="ToolRadio_Checked"/>
-                <RadioButton x:Name="ToolLine" Content="╱ Line" Style="{StaticResource ToolToggleStyle}" Tag="ShapeLine" Checked="ToolRadio_Checked"/>
-                <RadioButton x:Name="ToolArrow" Content="↗ Arrow" Style="{StaticResource ToolToggleStyle}" Tag="ShapeArrow" Checked="ToolRadio_Checked"/>
-                <Button Content="✍ Signature" Style="{StaticResource ToolbarButtonStyle}" Click="SignatureTool_Click" ToolTip="Draw, type, or upload a signature"/>
-
-                <Rectangle Width="1" Fill="{DynamicResource BorderBrush}" Margin="6,3"/>
-
-                <!-- Pages -->
-                <Button Content="⟲ Rot L" Style="{StaticResource ToolbarButtonStyle}" Click="RotateLeft_Click"/>
-                <Button Content="⟳ Rot R" Style="{StaticResource ToolbarButtonStyle}" Click="RotateRight_Click"/>
-                <Button Content="↑ Up" Style="{StaticResource ToolbarButtonStyle}" Click="MoveUp_Click"/>
-                <Button Content="↓ Down" Style="{StaticResource ToolbarButtonStyle}" Click="MoveDown_Click"/>
-                <Button Content="+ Page" Style="{StaticResource ToolbarButtonStyle}" Click="InsertPage_Click"/>
-                <Button Content="🗑 Del Page" Style="{StaticResource ToolbarButtonStyle}" Click="DeletePage_Click"/>
-                <Button Content="Extract" Style="{StaticResource ToolbarButtonStyle}" Click="ExtractPages_Click"/>
-                <Button Content="Merge" Style="{StaticResource ToolbarButtonStyle}" Click="MergePdfs_Click"/>
-                <Button Content="Split" Style="{StaticResource ToolbarButtonStyle}" Click="SplitPdf_Click"/>
-
-                <Rectangle Width="1" Fill="{DynamicResource BorderBrush}" Margin="6,3"/>
-
-                <!-- Watermarks, OCR, Compress, Conversions -->
-                <Button Content="💧 Watermarks" Style="{StaticResource ToolbarButtonStyle}" Click="Watermark_Click" FontWeight="SemiBold"/>
-                <Button Content="🔍 OCR" Style="{StaticResource ToolbarButtonStyle}" Click="Ocr_Click" ToolTip="Make scanned PDF searchable"/>
-                <Button Content="🗜 Compress" Style="{StaticResource ToolbarButtonStyle}" Click="Compress_Click"/>
-                <Button Content="PDF→Word" Style="{StaticResource ToolbarButtonStyle}" Click="PdfToWord_Click"/>
-                <Button Content="PDF→PPTX" Style="{StaticResource ToolbarButtonStyle}" Click="PdfToPowerPoint_Click"
-                        ToolTip="Export selected PDF pages as visual, image-based PowerPoint slides"/>
-                <Button Content="PDF→Excel" Style="{StaticResource ToolbarButtonStyle}" Click="PdfToExcel_Click"/>
-                <Button Content="PDF→PNG" Style="{StaticResource ToolbarButtonStyle}" Click="PdfToPng_Click"/>
-                <Button Content="PDF→JPG" Style="{StaticResource ToolbarButtonStyle}" Click="PdfToJpg_Click"/>
-                <Button Content="Word→PDF" Style="{StaticResource ToolbarButtonStyle}" Click="WordToPdf_Click"/>
-                <Button Content="Excel→PDF" Style="{StaticResource ToolbarButtonStyle}" Click="ExcelToPdf_Click"/>
-                <Button Content="PPTX→PDF" Style="{StaticResource ToolbarButtonStyle}" Click="PowerPointToPdf_Click"/>
-                <Button Content="Img→PDF" Style="{StaticResource ToolbarButtonStyle}" Click="ImagesToPdf_Click"/>
-
-                <Rectangle Width="1" Fill="{DynamicResource BorderBrush}" Margin="6,3"/>
-                <Button x:Name="ToggleLeftSidebarNormalButton" Content="◧ Hide Sidebar" Style="{StaticResource ToolbarButtonStyle}"
-                        Click="ToggleLeftSidebar_Click" ToolTip="Hide the Thumbnails and Search panel"/>
-                <Button x:Name="ToggleInspectorNormalButton" Content="▤ Hide Inspector" Style="{StaticResource ToolbarButtonStyle}"
-                        Click="ToggleInspector_Click" ToolTip="Hide the Inspector panel"/>
-            </WrapPanel>
-        </Border>
+            <TabControl Background="Transparent" BorderThickness="0" Padding="0" SelectedIndex="0">
+                <TabItem Header="Edit &amp; Annotate">
+                    <WrapPanel VerticalAlignment="Center" Margin="0,5,0,0">
+                        <RadioButton x:Name="ToolSelect" Content="↖ Select" Style="{StaticResource ToolToggleStyle}" IsChecked="True" Tag="Select" Checked="ToolRadio_Checked" ToolTip="Select items"/>
+                        <RadioButton x:Name="ToolEditContent" Content="✎ Edit Content" Style="{StaticResource ToolToggleStyle}" Tag="EditContent" Checked="ToolRadio_Checked"
+                                     ToolTip="Click existing PDF text to edit characters or images to edit (Ctrl+E)"/>
+                        <RadioButton x:Name="ToolMoveContent" Content="↔ Move" Style="{StaticResource ToolToggleStyle}" Tag="MoveContent" Checked="ToolRadio_Checked"
+                                     ToolTip="Select and move existing text blocks or images (V)"/>
+                        <RadioButton x:Name="ToolAddText" Content="T Text" Style="{StaticResource ToolToggleStyle}" Tag="AddText" Checked="ToolRadio_Checked" ToolTip="Add text (T)"/>
+                        <RadioButton x:Name="ToolAddImage" Content="▧ Image" Style="{StaticResource ToolToggleStyle}" Tag="AddImage" Checked="ToolRadio_Checked" ToolTip="Add image (I)"/>
+                        <RadioButton x:Name="ToolHighlight" Content="▨ Highlight" Style="{StaticResource ToolToggleStyle}" Tag="Highlight" Checked="ToolRadio_Checked" ToolTip="Highlight text (H)"/>
+                        <RadioButton x:Name="ToolRect" Content="▭ Rectangle" Style="{StaticResource ToolToggleStyle}" Tag="ShapeRect" Checked="ToolRadio_Checked" ToolTip="Draw a rectangle (R)"/>
+                        <RadioButton x:Name="ToolEllipse" Content="◯ Circle" Style="{StaticResource ToolToggleStyle}" Tag="ShapeEllipse" Checked="ToolRadio_Checked"/>
+                        <RadioButton x:Name="ToolLine" Content="╱ Line" Style="{StaticResource ToolToggleStyle}" Tag="ShapeLine" Checked="ToolRadio_Checked"/>
+                        <RadioButton x:Name="ToolArrow" Content="↗ Arrow" Style="{StaticResource ToolToggleStyle}" Tag="ShapeArrow" Checked="ToolRadio_Checked"/>
+                        <Button Content="✍ Signature" Style="{StaticResource ToolbarButtonStyle}" Click="SignatureTool_Click" ToolTip="Draw, type, or upload a signature"/>
+                    </WrapPanel>
+                </TabItem>
+                <TabItem Header="Organize Pages">
+                    <WrapPanel VerticalAlignment="Center" Margin="0,5,0,0">
+                        <Button Content="↶ Rotate left" Style="{StaticResource ToolbarButtonStyle}" Click="RotateLeft_Click"/>
+                        <Button Content="↷ Rotate right" Style="{StaticResource ToolbarButtonStyle}" Click="RotateRight_Click"/>
+                        <Button Content="↑ Move up" Style="{StaticResource ToolbarButtonStyle}" Click="MoveUp_Click"/>
+                        <Button Content="↓ Move down" Style="{StaticResource ToolbarButtonStyle}" Click="MoveDown_Click"/>
+                        <Button Content="＋ Insert page" Style="{StaticResource ToolbarButtonStyle}" Click="InsertPage_Click"/>
+                        <Button Content="▣ Delete page" Style="{StaticResource ToolbarButtonStyle}" Click="DeletePage_Click"/>
+                        <Button Content="Extract pages" Style="{StaticResource ToolbarButtonStyle}" Click="ExtractPages_Click"/>
+                        <Button Content="Combine PDFs" Style="{StaticResource ToolbarButtonStyle}" Click="MergePdfs_Click"/>
+                        <Button Content="Split PDF" Style="{StaticResource ToolbarButtonStyle}" Click="SplitPdf_Click"/>
+                    </WrapPanel>
+                </TabItem>
+                <TabItem Header="Optimize &amp; Review">
+                    <WrapPanel VerticalAlignment="Center" Margin="0,5,0,0">
+                        <Button Content="Watermarks" Style="{StaticResource ToolbarButtonStyle}" Click="Watermark_Click"/>
+                        <Button Content="OCR" Style="{StaticResource ToolbarButtonStyle}" Click="Ocr_Click" ToolTip="Make scanned PDF searchable"/>
+                        <Button Content="Compress" Style="{StaticResource ToolbarButtonStyle}" Click="Compress_Click"/>
+                    </WrapPanel>
+                </TabItem>
+                <TabItem Header="Convert">
+                    <WrapPanel VerticalAlignment="Center" Margin="0,5,0,0">
+                        <Button Content="PDF → Word" Style="{StaticResource ToolbarButtonStyle}" Click="PdfToWord_Click"/>
+                        <Button Content="PDF → PowerPoint" Style="{StaticResource ToolbarButtonStyle}" Click="PdfToPowerPoint_Click"
+                                ToolTip="Export selected PDF pages as visual slides"/>
+                        <Button Content="PDF → Excel" Style="{StaticResource ToolbarButtonStyle}" Click="PdfToExcel_Click"/>
+                        <Button Content="PDF → PNG" Style="{StaticResource ToolbarButtonStyle}" Click="PdfToPng_Click"/>
+                        <Button Content="PDF → JPEG" Style="{StaticResource ToolbarButtonStyle}" Click="PdfToJpg_Click"/>
+                        <Button Content="Word → PDF" Style="{StaticResource ToolbarButtonStyle}" Click="WordToPdf_Click"/>
+                        <Button Content="Excel → PDF" Style="{StaticResource ToolbarButtonStyle}" Click="ExcelToPdf_Click"/>
+                        <Button Content="PowerPoint → PDF" Style="{StaticResource ToolbarButtonStyle}" Click="PowerPointToPdf_Click"/>
+                        <Button Content="Images → PDF" Style="{StaticResource ToolbarButtonStyle}" Click="ImagesToPdf_Click"/>
+                    </WrapPanel>
+                </TabItem>
+                <TabItem Header="View">
+                    <WrapPanel VerticalAlignment="Center" Margin="0,5,0,0">
+                        <Button x:Name="ToggleLeftSidebarNormalButton" Content="◧ Hide Thumbnails" Style="{StaticResource ToolbarButtonStyle}"
+                                Click="ToggleLeftSidebar_Click" ToolTip="Hide the thumbnails and search panel"/>
+                        <Button x:Name="ToggleInspectorNormalButton" Content="▤ Hide Inspector" Style="{StaticResource ToolbarButtonStyle}"
+                                Click="ToggleInspector_Click" ToolTip="Hide the Inspector panel"/>
+                    </WrapPanel>
+                </TabItem>
+            </TabControl>       </Border>
 
         <Border x:Name="EditPdfRibbon" Grid.Row="2" Visibility="Collapsed"
                 Background="{DynamicResource BgSecondaryBrush}" BorderBrush="{DynamicResource BorderBrush}"
