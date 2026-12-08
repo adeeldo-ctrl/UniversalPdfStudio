@@ -28,6 +28,7 @@ public partial class ToolOptionsDialog : Window
     public bool ExportAllPages => ExportAllRadio.IsChecked == true;
     public string ExportPageRangeText => ExportRangeBox.Text;
     public bool ExcelSeparateSheets => ExcelSeparateSheetsRadio.IsChecked == true;
+    public bool ExcelVisualExport => ExcelVisualRadio.IsChecked == true;
     public ExportImageFormat SelectedImageFormat =>
         ImageFormatCombo.SelectedItem is System.Windows.Controls.ComboBoxItem ci &&
         Enum.TryParse<ExportImageFormat>(ci.Tag?.ToString(), out var fmt)
@@ -107,6 +108,7 @@ public partial class ToolOptionsDialog : Window
                 HeaderTitle.Text = "Excel Export Options";
                 SubTitle.Text = $"Choose pages from the {pageCount}-page PDF and how to arrange them in the workbook.";
                 ExportPanel.Visibility = Visibility.Visible;
+                ExcelModePanel.Visibility = Visibility.Visible;
                 ExcelLayoutPanel.Visibility = Visibility.Visible;
                 ExportRangeBox.Text = $"1-{Math.Max(1, pageCount)}";
                 OkBtn.Content = "Export Excel";
@@ -143,6 +145,16 @@ public partial class ToolOptionsDialog : Window
                 OkBtn.Content = "Export PowerPoint";
                 break;
         }
+    }
+
+    private void ExcelMode_Checked(object sender, RoutedEventArgs e)
+    {
+        if (ExcelLayoutPanel is null || ExcelEditableRadio is null)
+            return;
+
+        ExcelLayoutPanel.Visibility = ExcelEditableRadio.IsChecked == true
+            ? Visibility.Visible
+            : Visibility.Collapsed;
     }
 
     private void Cancel_Click(object sender, RoutedEventArgs e)
