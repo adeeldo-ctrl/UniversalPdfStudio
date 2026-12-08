@@ -45,8 +45,10 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 - [ ] Test clean, skewed, low-resolution, faded, multi-column, table, mixed-language, and rotated scans.
 - [ ] Confirm the original scan remains recoverable and the workflow never overwrites the source file.
 - [ ] Verify the installed-font selector populates, defaults safely, and embeds the chosen font family in OCR text.
+- [ ] Verify the new metric-based installed-font matcher chooses a visually close family across mixed font samples; compare its result with a human-selected family.
 - [ ] Verify visible editable OCR masks word regions, restores sampled background color, and creates visible PDF text objects at the detected locations.
 - [ ] Review OCR confidence and correct low-confidence words before applying.
+- [ ] Implement and validate document-specific OpenType/TrueType font synthesis and embedding; this remains design-only and is not complete.
 - [ ] Verify OCR text is selectable and editable in Edit PDF, not only searchable/invisible.
 - [ ] Check font matching, font size, estimated weight, sampled text color, line spacing, columns, and alignment against the scan; confirm fallback-font limitations are disclosed.
 - [ ] Confirm masking does not damage table rules, checkboxes, signatures, colored backgrounds, logos, or nearby graphics; fall back to searchable-only OCR when visual reconstruction is unsuitable.
@@ -56,12 +58,13 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 - [ ] Compare identical PDFs and confirm no false differences.
 - [ ] Compare text-only, image-only, layout, rotation, page-size, page-order, inserted-page, and removed-page changes.
 - [ ] Verify the Compare PDFs dialog selects two independent files, shows page statuses, side-by-side previews, visual diff preview, text differences, and exports a TXT report.
-- [ ] Verify synchronized zoom/pan, overlay/blink view, adjustable visual-difference sensitivity, and inserted/reordered-page alignment when implemented.
+- [ ] Verify shared zoom/pan, side-by-side, adjustable-opacity overlay, timed blink, adjustable visual-difference sensitivity, and inserted/reordered-page alignment.
 - [ ] Export the comparison report and confirm neither input PDF was modified.
 
 ## Additional PDF tools
 - [ ] Verify each added tool has a working action, meaningful progress/error states, and source-preserving output.
-- [ ] Verify Bates/page numbering, headers/footers, crop/resize, flatten, image extraction, optimization, repair, and batch operations where implemented.
+- [ ] Verify Bates/page numbering settings and undo/save behavior.
+- [ ] Implement and verify remaining headers/footers, crop/resize, flatten, image extraction, repair, and batch operations where supported.
 - [ ] Test redaction against text extraction, copy/paste, search, and rendered output to confirm content is actually removed.
 - [ ] Confirm unsupported/encrypted/malformed documents receive accurate capability messages.
 
