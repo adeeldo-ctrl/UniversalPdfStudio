@@ -615,6 +615,18 @@
                                    Foreground="{DynamicResource TextPrimaryBrush}"/>
                         <TextBlock x:Name="WorkspaceSubtitleText" Text="Your PDF workspace, ready when you are."
                                    FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,6,0,0"/>
+                        <StackPanel x:Name="HomeDashboardFilterPanel" Orientation="Horizontal"
+                                    Visibility="Collapsed" Margin="0,14,0,0">
+                            <TextBlock Text="File type" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,10,0"/>
+                            <ComboBox x:Name="HomeFileFilterCombo" Width="190" SelectedIndex="0"
+                                      SelectionChanged="HomeFileFilter_SelectionChanged">
+                                <ComboBoxItem Content="All file types" Tag="All"/>
+                                <ComboBoxItem Content="PDF documents" Tag="PDF"/>
+                                <ComboBoxItem Content="Office documents" Tag="Office"/>
+                                <ComboBoxItem Content="Images" Tag="Images"/>
+                            </ComboBox>
+                        </StackPanel>
                     </StackPanel>
                     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                         <WrapPanel x:Name="WorkspaceCardsPanel" ItemWidth="286" ItemHeight="190"/>
