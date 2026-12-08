@@ -121,6 +121,7 @@ public partial class MainWindow : Window
             ReturnToViewMode();
             DocumentWorkspaceGrid.Visibility = Visibility.Collapsed;
             WorkspaceLandingPanel.Visibility = Visibility.Collapsed;
+            FormsWorkspacePanel.Visibility = Visibility.Collapsed;
             OrganizePagesPanel.Visibility = Visibility.Visible;
             NormalActionRibbon.Visibility = Visibility.Collapsed;
             EditPdfRibbon.Visibility = Visibility.Collapsed;
@@ -131,6 +132,19 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (workspace == "Forms")
+        {
+            DocumentWorkspaceGrid.Visibility = Visibility.Collapsed;
+            WorkspaceLandingPanel.Visibility = Visibility.Collapsed;
+            OrganizePagesPanel.Visibility = Visibility.Collapsed;
+            FormsWorkspacePanel.Visibility = Visibility.Visible;
+            NormalActionRibbon.Visibility = Visibility.Collapsed;
+            EditPdfRibbon.Visibility = Visibility.Collapsed;
+            _ = ViewModel.LoadFormFieldsAsync();
+            ViewModel.StatusMessage = "PDF Forms — detect and fill supported interactive fields.";
+            return;
+        }
+
         ShowLandingWorkspace(workspace);
     }
 
@@ -138,6 +152,7 @@ public partial class MainWindow : Window
     {
         WorkspaceLandingPanel.Visibility = Visibility.Collapsed;
         OrganizePagesPanel.Visibility = Visibility.Collapsed;
+        FormsWorkspacePanel.Visibility = Visibility.Collapsed;
         DocumentWorkspaceGrid.Visibility = Visibility.Visible;
         NormalActionRibbon.Visibility = _isPdfEditMode ? Visibility.Collapsed : Visibility.Visible;
         EditPdfRibbon.Visibility = _isPdfEditMode ? Visibility.Visible : Visibility.Collapsed;
@@ -147,6 +162,7 @@ public partial class MainWindow : Window
     {
         DocumentWorkspaceGrid.Visibility = Visibility.Collapsed;
         OrganizePagesPanel.Visibility = Visibility.Collapsed;
+        FormsWorkspacePanel.Visibility = Visibility.Collapsed;
         WorkspaceLandingPanel.Visibility = Visibility.Visible;
         NormalActionRibbon.Visibility = Visibility.Collapsed;
         EditPdfRibbon.Visibility = Visibility.Collapsed;
@@ -222,10 +238,6 @@ public partial class MainWindow : Window
 
             case "Protect PDF":
                 AddWorkspaceCard("◇", "Password protection", "Encrypt the active PDF with separate open and owner passwords, and choose document permissions.", "Protect active PDF", ProtectPdf_Click);
-                break;
-
-            case "Forms":
-                AddWorkspaceCard("☷", "PDF forms", "Interactive form viewing and filling are being implemented in this update.", "Not available yet", null);
                 break;
 
             case "Settings":
@@ -688,7 +700,11 @@ public partial class MainWindow : Window
     {
         _isPdfEditMode = false;
         EditPdfRibbon.Visibility = Visibility.Collapsed;
-        NormalActionRibbon.Visibility = Visibility.Visible;
+        bool landingWorkspaceVisible =
+            WorkspaceLandingPanel?.Visibility == Visibility.Visible ||
+            OrganizePagesPanel?.Visibility == Visibility.Visible ||
+            FormsWorkspacePanel?.Visibility == Visibility.Visible;
+        NormalActionRibbon.Visibility = landingWorkspaceVisible ? Visibility.Collapsed : Visibility.Visible;
         ToolSelect.IsChecked = true;
         ToolSelectText.IsChecked = false;
         ViewModel.ActiveTool = ToolMode.Select;
@@ -926,6 +942,12 @@ public partial class MainWindow : Window
 
     private async void ReplacePageFromPdf_Click(object sender, RoutedEventArgs e) =>
         await ViewModel.ReplaceCurrentPageFromPdfAsync();
+
+    private async void ReloadFormFields_Click(object sender, RoutedEventArgs e) =>
+        await ViewModel.LoadFormFieldsAsync();
+
+    private async void ApplyFormFields_Click(object sender, RoutedEventArgs e) =>
+        await ViewModel.ApplyFormFieldsAsync();
 
     private void OrganizerPageList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
