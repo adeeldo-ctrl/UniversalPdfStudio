@@ -228,13 +228,14 @@ public sealed class ComparePdfsDialog : Window
 
     private async void PageSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (_comparison is null || _originalBytes is null || _revisedBytes is null ||
-            _pages.SelectedIndex < 0 || _pages.SelectedIndex >= _comparison.Pages.Count) return;
+        var comparison = _comparison;
+        byte[]? originalBytes = _originalBytes;
+        byte[]? revisedBytes = _revisedBytes;
+        if (comparison is null || originalBytes is null || revisedBytes is null ||
+            _pages.SelectedIndex < 0 || _pages.SelectedIndex >= comparison.Pages.Count) return;
 
         int index = _pages.SelectedIndex;
-        var page = _comparison.Pages[index];
-        byte[] originalBytes = _originalBytes;
-        byte[] revisedBytes = _revisedBytes;
+        var page = comparison.Pages[index];
         try
         {
             _originalImage.Source = page.OriginalPageNumber is int oldPage
