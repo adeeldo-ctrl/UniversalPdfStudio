@@ -64,7 +64,8 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 ## Additional PDF tools
 - [ ] Verify each added tool has a working action, meaningful progress/error states, and source-preserving output.
 - [ ] Verify Bates/page numbering settings, output-copy naming, and that the original PDF remains byte-for-byte unchanged.
-- [ ] Implement and verify remaining headers/footers, crop/resize, flatten, image extraction, repair, and batch operations where supported.
+- [ ] Verify optional header/footer text, placement, and no overlap with page numbers.
+- [ ] Implement and verify remaining crop/resize, flatten, image extraction, repair, and batch operations where supported.
 - [ ] Test redaction against text extraction, copy/paste, search, and rendered output to confirm content is actually removed.
 - [ ] Confirm unsupported/encrypted/malformed documents receive accurate capability messages.
 
