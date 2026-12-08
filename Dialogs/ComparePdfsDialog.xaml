@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Compare Two PDFs" Height="760" Width="1180"
         MinHeight="620" MinWidth="900" WindowStartupLocation="CenterOwner"
-        Background="{DynamicResource WindowBackgroundBrush}">
+        Background="#FFF7F8FC">
     <Grid Margin="22">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -14,15 +14,15 @@
         </Grid.RowDefinitions>
         <StackPanel Grid.Row="0" Margin="0,0,0,16">
             <TextBlock Text="COMPARE TWO PDFs" FontSize="25" FontWeight="Bold"
-                       Foreground="{DynamicResource TextPrimaryBrush}"/>
+                       Foreground="#FF172033"/>
             <TextBlock Text="Compare page appearance and extracted text. Source files are never modified."
-                       Margin="0,5,0,0" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                       Margin="0,5,0,0" Foreground="#FF667085"/>
         </StackPanel>
         <Grid Grid.Row="1" Margin="0,0,0,14">
             <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="14"/><ColumnDefinition/></Grid.ColumnDefinitions>
-            <Border Grid.Column="0" Padding="14" CornerRadius="10" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+            <Border Grid.Column="0" Padding="14" CornerRadius="10" BorderBrush="#FFD8DEE9" BorderThickness="1">
                 <StackPanel>
-                    <TextBlock Text="ORIGINAL PDF" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                    <TextBlock Text="ORIGINAL PDF" FontWeight="Bold" Foreground="#FF667085"/>
                     <DockPanel Margin="0,8,0,0">
                         <Button Content="Choose original…" Click="ChooseOriginal_Click" Padding="12,7"/>
                         <TextBlock x:Name="OriginalPathText" Margin="10,0,0,0" VerticalAlignment="Center"
@@ -30,9 +30,9 @@
                     </DockPanel>
                 </StackPanel>
             </Border>
-            <Border Grid.Column="2" Padding="14" CornerRadius="10" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+            <Border Grid.Column="2" Padding="14" CornerRadius="10" BorderBrush="#FFD8DEE9" BorderThickness="1">
                 <StackPanel>
-                    <TextBlock Text="REVISED PDF" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                    <TextBlock Text="REVISED PDF" FontWeight="Bold" Foreground="#FF667085"/>
                     <DockPanel Margin="0,8,0,0">
                         <Button Content="Choose revised…" Click="ChooseRevised_Click" Padding="12,7"/>
                         <TextBlock x:Name="RevisedPathText" Margin="10,0,0,0" VerticalAlignment="Center"
@@ -45,11 +45,11 @@
             <Button x:Name="CompareButton" Content="Compare PDFs" Click="Compare_Click"
                     Padding="18,9" FontWeight="SemiBold" IsEnabled="False"/>
             <TextBlock x:Name="SummaryText" Margin="16,0,0,0" VerticalAlignment="Center"
-                       Foreground="{DynamicResource TextSecondaryBrush}" Text="Choose two PDF files to begin."/>
+                       Foreground="#FF667085" Text="Choose two PDF files to begin."/>
         </DockPanel>
         <Grid Grid.Row="3">
             <Grid.ColumnDefinitions><ColumnDefinition Width="300"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-            <Border Grid.Column="0" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+            <Border Grid.Column="0" BorderBrush="#FFD8DEE9" BorderThickness="1"
                     CornerRadius="10" Padding="8">
                 <DockPanel>
                     <TextBlock DockPanel.Dock="Top" Text="PAGE DIFFERENCES" FontWeight="Bold" Margin="6,4,6,10"/>
@@ -57,11 +57,11 @@
                              BorderThickness="0" Background="Transparent">
                         <ListBox.ItemTemplate>
                             <DataTemplate>
-                                <Border Padding="9" Margin="0,2" CornerRadius="7" Background="{DynamicResource CardBackgroundBrush}">
+                                <Border Padding="9" Margin="0,2" CornerRadius="7" Background="#FFF0F3F8">
                                     <StackPanel>
                                         <TextBlock Text="{Binding Title}" FontWeight="SemiBold"/>
                                         <TextBlock Text="{Binding Detail}" FontSize="11"
-                                                   Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
+                                                   Foreground="#FF667085" TextWrapping="Wrap"/>
                                     </StackPanel>
                                 </Border>
                             </DataTemplate>
@@ -69,7 +69,7 @@
                     </ListBox>
                 </DockPanel>
             </Border>
-            <Border Grid.Column="2" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+            <Border Grid.Column="2" BorderBrush="#FFD8DEE9" BorderThickness="1"
                     CornerRadius="10" Padding="12">
                 <Grid>
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
@@ -78,12 +78,12 @@
                         <Image x:Name="DifferenceImage" Stretch="Uniform" MaxWidth="780" MaxHeight="520"/>
                     </ScrollViewer>
                     <TextBlock x:Name="TextChanges" Grid.Row="2" Margin="0,10,0,0"
-                               TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                               TextWrapping="Wrap" Foreground="#FF667085"/>
                 </Grid>
             </Border>
         </Grid>
         <DockPanel Grid.Row="4" Margin="0,14,0,0">
-            <TextBlock x:Name="StatusText" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}"/>
+            <TextBlock x:Name="StatusText" VerticalAlignment="Center" Foreground="#FF667085"/>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" DockPanel.Dock="Right">
                 <Button x:Name="ExportReportButton" Content="Export TXT Report" Click="ExportReport_Click"
                         Padding="14,8" IsEnabled="False" Margin="0,0,8,0"/>
