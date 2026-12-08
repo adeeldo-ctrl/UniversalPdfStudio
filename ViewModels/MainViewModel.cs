@@ -144,7 +144,7 @@ public sealed class MainViewModel : ObservableObject
             RecentFiles.Add(path);
         foreach (var path in settings.PinnedFiles.Where(File.Exists).Distinct(StringComparer.OrdinalIgnoreCase).Take(12))
             PinnedFiles.Add(path);
-        foreach (var entry in settings.LastOpenedUtc ?? [])
+        foreach (var entry in settings.LastOpenedUtc ?? new Dictionary<string, DateTimeOffset>())
         {
             if (!string.IsNullOrWhiteSpace(entry.Key))
                 _lastOpenedUtc[entry.Key] = entry.Value;
