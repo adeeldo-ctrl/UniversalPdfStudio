@@ -186,7 +186,7 @@ No paid cloud conversion API, subscription SDK, or user-document upload service 
 - [x] Add a dedicated Compare PDFs dialog with independent Original/Revised selectors, page status list, rendered difference preview, side-by-side and adjustable-opacity overlay views, sensitivity control, moved-page labels, and TXT report export.
 - [x] Add text-fingerprint sequence alignment for inserted/removed pages, a moved-page matching pass, page-size-aware image normalization, and an adjustable pixel-difference sensitivity control.
 - [x] Add side-by-side page previews and adjustable-opacity overlay mode. Image-only scanned pages still use same-position fallback; moved-page fingerprinting is strongest when pages contain extractable text.
-- [ ] Add synchronized zoom/pan and a timed blink mode for the two source previews.
+- [x] Add shared zoom and common scroll/pan behavior for side-by-side and overlay previews, plus a timed 650 ms blink mode.
 - [x] Add low-quality scan preprocessing (300 DPI render, grayscale conversion, percentile-based contrast stretch) and a second Otsu-threshold OCR retry when the first pass recognizes very little text; the source PDF page itself remains available beneath editable reconstruction.
 - [x] Add an OCR font-family preference populated from locally installed Windows fonts and embed OCR text using the selected family.
 - [x] Add an optional visible editable OCR reconstruction mode: mask recognized word regions using sampled nearby background color, then place editable PDF text using OCR word geometry, estimated text color/weight, and the selected local font.
