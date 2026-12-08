@@ -1601,7 +1601,7 @@ public sealed class MainViewModel : ObservableObject
         await RunBusyAsync("Running Windows OCR on PDF pages...", async () =>
         {
             PushUndoSnapshot();
-            var res = await OcrService.RunOcrAsync(ActiveTab.WorkingPdfBytes, pageIndices, dlg.SelectedOcrLanguage);
+            var res = await OcrService.RunOcrAsync(ActiveTab.WorkingPdfBytes, pageIndices, dlg.SelectedOcrLanguage, fontFamily: dlg.SelectedOcrFontFamily);
             ActiveTab.WorkingPdfBytes = res.SearchablePdfBytes;
             extracted = res.ExtractedText;
             wordCount = res.RecognizedWordCount;
