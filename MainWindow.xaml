@@ -155,6 +155,8 @@
                         <Button Content="Watermarks" Style="{StaticResource ToolbarButtonStyle}" Click="Watermark_Click"/>
                         <Button Content="OCR" Style="{StaticResource ToolbarButtonStyle}" Click="Ocr_Click" ToolTip="Make scanned PDF searchable"/>
                         <Button Content="Compress" Style="{StaticResource ToolbarButtonStyle}" Click="Compress_Click"/>
+                        <Button Content="Bates / Page Numbers" Style="{StaticResource ToolbarButtonStyle}" Click="PageNumbers_Click"
+                                ToolTip="Apply numbered page labels with prefix, suffix, and position options"/>
                     </WrapPanel>
                 </TabItem>
                 <TabItem Header="Convert">
