@@ -868,6 +868,8 @@
                                                     <ComboBox Grid.Column="1" Grid.RowSpan="2"
                                                               ItemsSource="{Binding Options}"
                                                               SelectedItem="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                              IsEditable="{Binding IsEditableChoice}"
+                                                              Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                               MinHeight="34" VerticalContentAlignment="Center"
                                                               Visibility="{Binding IsChoiceField, Converter={StaticResource BoolToVis}}"
                                                               IsEnabled="{Binding IsEnabled}"
