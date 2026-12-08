@@ -146,6 +146,9 @@ public static class PdfFormService
             }
         }
 
+        // Ask compatible PDF viewers to refresh widget appearances for choice fields.
+        acroForm.Elements.SetBoolean(PdfAcroForm.Keys.NeedAppearances, true);
+
         using var output = new MemoryStream();
         document.Save(output, false);
         return output.ToArray();
