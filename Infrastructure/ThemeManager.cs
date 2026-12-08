@@ -4,7 +4,7 @@ namespace UniversalPdfStudio.Infrastructure;
 
 public static class ThemeManager
 {
-    public static bool IsDark { get; private set; } = true;
+    public static bool IsDark { get; private set; }
 
     public static void ApplyTheme(bool dark)
     {
@@ -12,7 +12,8 @@ public static class ThemeManager
         var merged = Application.Current.Resources.MergedDictionaries;
         if (merged.Count == 0) return;
 
-        var uri = new Uri(dark ? "Themes/DarkTheme.xaml" : "Themes/LightTheme.xaml", UriKind.Relative);
+        // The non-dark mode is the approved Hybrid theme, not a plain all-white theme.
+        var uri = new Uri(dark ? "Themes/DarkTheme.xaml" : "Themes/HybridTheme.xaml", UriKind.Relative);
         merged[0] = new ResourceDictionary { Source = uri };
     }
 }
