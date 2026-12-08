@@ -1117,6 +1117,14 @@ public partial class MainWindow : Window
         }
     }
 
+    private void CombineQueue_DragOver(object sender, DragEventArgs e)
+    {
+        e.Effects = e.Data.GetDataPresent(typeof(CombineFileItem))
+            ? DragDropEffects.Move
+            : DragDropEffects.None;
+        e.Handled = true;
+    }
+
     private void CombineQueue_Drop(object sender, DragEventArgs e)
     {
         if (!e.Data.GetDataPresent(typeof(CombineFileItem)))
