@@ -223,6 +223,7 @@ public partial class MainWindow : Window
 
         WorkspaceTitleText.Text = workspace;
         HomeDashboardFilterPanel.Visibility = workspace == "Home" ? Visibility.Visible : Visibility.Collapsed;
+        HomeActivityPanel.Visibility = workspace == "Home" ? Visibility.Visible : Visibility.Collapsed;
         WorkspaceSubtitleText.Text = workspace switch
         {
             "Home" => "Open a document or jump straight into a PDF task.",
