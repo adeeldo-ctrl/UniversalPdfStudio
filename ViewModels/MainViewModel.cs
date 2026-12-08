@@ -27,6 +27,15 @@ public sealed class MainViewModel : ObservableObject
     public ObservableCollection<string> RecentFiles { get; } = [];
     public ObservableCollection<string> PinnedFiles { get; } = [];
     public ObservableCollection<PdfFormFieldViewModel> FormFields { get; } = [];
+    public ObservableCollection<CombineFileItem> CombineQueue { get; } = [];
+    public bool HasCombineQueueItems => CombineQueue.Count > 0;
+
+    private CombineFileItem? _selectedCombineFile;
+    public CombineFileItem? SelectedCombineFile
+    {
+        get => _selectedCombineFile;
+        set => SetProperty(ref _selectedCombineFile, value);
+    }
     public ObservableCollection<PdfFormFieldViewModel> VisibleFormFields { get; } = [];
     public bool HasVisibleFormFields => VisibleFormFields.Count > 0;
     public bool HasNoVisibleFormFields => VisibleFormFields.Count == 0;
@@ -1078,6 +1087,111 @@ public sealed class MainViewModel : ObservableObject
             byte[] baked = BakeForExport(ActiveTab);
             byte[] extracted = await Task.Run(() => PdfEditorService.ExtractPages(baked, indices));
             OpenPdfBytesInNewTab(extracted, null, $"{Path.GetFileNameWithoutExtension(ActiveTab.DisplayName)}_Extracted.pdf", isDirty: true);
+        });
+    }
+
+    public void AddPdfsToCombine()
+    {
+        var dialog = new OpenFileDialog
+        {
+            Multiselect = true,
+            Title = "Add PDF files to the combine queue",
+            Filter = "PDF Documents (*.pdf)|*.pdf"
+        };
+        if (dialog.ShowDialog() != true) return;
+
+        foreach (string path in dialog.FileNames)
+        {
+            if (!File.Exists(path) || CombineQueue.Any(item =>
+                    string.Equals(item.FilePath, path, StringComparison.OrdinalIgnoreCase)))
+                continue;
+
+            CombineQueue.Add(new CombineFileItem(path));
+        }
+
+        if (SelectedCombineFile is null && CombineQueue.Count > 0)
+            SelectedCombineFile = CombineQueue[0];
+
+        OnPropertyChanged(nameof(HasCombineQueueItems));
+        StatusMessage = $"Combine queue: {CombineQueue.Count} PDF file(s).";
+    }
+
+    public void RemoveSelectedCombineFile()
+    {
+        if (SelectedCombineFile is null) return;
+        int index = CombineQueue.IndexOf(SelectedCombineFile);
+        CombineQueue.Remove(SelectedCombineFile);
+        SelectedCombineFile = CombineQueue.Count == 0
+            ? null
+            : CombineQueue[Math.Clamp(index, 0, CombineQueue.Count - 1)];
+        OnPropertyChanged(nameof(HasCombineQueueItems));
+        StatusMessage = $"Combine queue: {CombineQueue.Count} PDF file(s).";
+    }
+
+    public void MoveSelectedCombineFile(int direction)
+    {
+        if (SelectedCombineFile is null || direction == 0) return;
+        int index = CombineQueue.IndexOf(SelectedCombineFile);
+        int target = index + Math.Sign(direction);
+        if (index < 0 || target < 0 || target >= CombineQueue.Count) return;
+
+        var item = CombineQueue[index];
+        CombineQueue.RemoveAt(index);
+        CombineQueue.Insert(target, item);
+        SelectedCombineFile = item;
+        StatusMessage = $"Moved {item.DisplayName} to position {target + 1}.";
+    }
+
+    public void ClearCombineQueue()
+    {
+        CombineQueue.Clear();
+        SelectedCombineFile = null;
+        OnPropertyChanged(nameof(HasCombineQueueItems));
+        StatusMessage = "Combine queue cleared.";
+    }
+
+    public async Task MergeQueuedPdfsAsync(bool appendToCurrent)
+    {
+        if (CombineQueue.Count == 0)
+        {
+            MessageBox.Show("Add at least one PDF file to the queue first.",
+                "Combine Files", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var queuedFiles = CombineQueue.Select(item => item.FilePath).ToList();
+        var targetTab = ActiveTab;
+        await RunBusyAsync("Combining queued PDF files...", async () =>
+        {
+            var pdfBytes = new List<byte[]>();
+            if (appendToCurrent)
+            {
+                if (targetTab is null)
+                    throw new InvalidOperationException("Open a PDF before appending the combine queue.");
+                pdfBytes.Add(BakeForExport(targetTab));
+            }
+
+            foreach (string path in queuedFiles)
+                pdfBytes.Add(await File.ReadAllBytesAsync(path));
+
+            byte[] merged = await Task.Run(() => PdfEditorService.MergePdfs(pdfBytes));
+            if (appendToCurrent && targetTab is not null)
+            {
+                PushUndoSnapshot();
+                targetTab.WorkingPdfBytes = merged;
+                targetTab.IsDirty = true;
+                foreach (var page in targetTab.Pages)
+                    page.Annotations.Clear();
+                await ReloadTabPagesAsync(targetTab, preserveAnnotations: false);
+                StatusMessage = $"Appended {queuedFiles.Count} queued PDF file(s) to {targetTab.DisplayName}.";
+            }
+            else
+            {
+                OpenPdfBytesInNewTab(merged, null, "Combined_Document.pdf", isDirty: true);
+                StatusMessage = $"Combined {queuedFiles.Count} PDF file(s) into a new document.";
+            }
+
+            ClearCombineQueue();
         });
     }
 
