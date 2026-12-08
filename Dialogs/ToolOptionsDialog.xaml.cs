@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Media;
 using UniversalPdfStudio.Models;
 
 namespace UniversalPdfStudio.Dialogs;
@@ -24,6 +25,7 @@ public partial class ToolOptionsDialog : Window
         CompressLow.IsChecked == true ? CompressionLevel.Low :
         CompressHigh.IsChecked == true ? CompressionLevel.High : CompressionLevel.Medium;
     public string SelectedOcrLanguage => OcrLangCombo.SelectedItem?.ToString() ?? string.Empty;
+    public string SelectedOcrFontFamily => OcrFontCombo.SelectedItem?.ToString() ?? "Arial";
     public string OcrRangeResult => OcrRangeBox.Text;
     public bool ExportAllPages => ExportAllRadio.IsChecked == true;
     public string ExportPageRangeText => ExportRangeBox.Text;
@@ -81,6 +83,18 @@ public partial class ToolOptionsDialog : Window
                     if (OcrLangCombo.Items.Count > 0)
                         OcrLangCombo.SelectedIndex = 0;
                 }
+
+                foreach (var family in Fonts.SystemFontFamilies
+                             .Select(font => font.Source)
+                             .Distinct(StringComparer.OrdinalIgnoreCase)
+                             .OrderBy(name => name, StringComparer.OrdinalIgnoreCase))
+                    OcrFontCombo.Items.Add(family);
+
+                int preferredFontIndex = OcrFontCombo.Items.IndexOf("Arial");
+                OcrFontCombo.SelectedIndex = preferredFontIndex >= 0
+                    ? preferredFontIndex
+                    : OcrFontCombo.Items.Count > 0 ? 0 : -1;
+
                 OkBtn.Content = "Run OCR";
                 break;
 
