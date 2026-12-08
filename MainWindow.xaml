@@ -713,7 +713,7 @@
                             <Button Content="Apply changes" Style="{StaticResource ToolbarButtonStyle}"
                                     Click="ApplyFormFields_Click"/>
                             <Button Content="Save PDF" Style="{StaticResource ToolbarButtonStyle}"
-                                    Click="Save_Click"/>
+                                    Click="SaveFormPdf_Click"/>
                             <Button Content="Open PDF" Style="{StaticResource ToolbarButtonStyle}"
                                     Click="Open_Click"/>
                         </WrapPanel>
