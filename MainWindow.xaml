@@ -691,6 +691,98 @@
                 </DockPanel>
             </Border>
 
+            <Border x:Name="FormsWorkspacePanel" Grid.Column="1" Visibility="Collapsed"
+                    Background="{DynamicResource BgPrimaryBrush}" Padding="28,24">
+                <DockPanel LastChildFill="True">
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,18">
+                        <TextBlock Text="PDF Forms" FontSize="26" FontWeight="Bold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        <TextBlock Text="Detect and fill standard interactive PDF fields. Apply changes, then save the document."
+                                   Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,5,0,14"/>
+                        <WrapPanel>
+                            <Button Content="↻ Detect / Reload fields" Style="{StaticResource ToolbarButtonStyle}"
+                                    Click="ReloadFormFields_Click"/>
+                            <Button Content="Apply changes" Style="{StaticResource ToolbarButtonStyle}"
+                                    Click="ApplyFormFields_Click"/>
+                            <Button Content="Save PDF" Style="{StaticResource ToolbarButtonStyle}"
+                                    Click="Save_Click"/>
+                            <Button Content="Open PDF" Style="{StaticResource ToolbarButtonStyle}"
+                                    Click="Open_Click"/>
+                        </WrapPanel>
+                    </StackPanel>
+
+                    <Border Background="{DynamicResource BgSecondaryBrush}"
+                            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                            CornerRadius="12" Padding="14">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Bottom" Margin="4,12,4,0"
+                                       Text="Supported: text, checkbox, dropdown, list and radio fields. XFA-only forms and signature controls are not editable here yet."
+                                       TextWrapping="Wrap" FontSize="11.5"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"/>
+                            <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                          HorizontalScrollBarVisibility="Disabled">
+                                <ItemsControl ItemsSource="{Binding FormFields}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{DynamicResource BgSurfaceBrush}"
+                                                    BorderBrush="{DynamicResource BorderBrush}"
+                                                    BorderThickness="1" CornerRadius="9"
+                                                    Padding="14" Margin="0,0,0,10">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="2*"/>
+                                                        <ColumnDefinition Width="3*"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <Grid.RowDefinitions>
+                                                        <RowDefinition Height="Auto"/>
+                                                        <RowDefinition Height="Auto"/>
+                                                    </Grid.RowDefinitions>
+                                                    <StackPanel Grid.Column="0" Margin="0,0,14,0">
+                                                        <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold"
+                                                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                                                   TextWrapping="Wrap"/>
+                                                        <TextBlock Text="{Binding FieldType}" FontSize="11"
+                                                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                                                   Margin="0,4,0,0"/>
+                                                    </StackPanel>
+                                                    <TextBox Grid.Column="1" Grid.RowSpan="2"
+                                                             Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                             AcceptsReturn="True" TextWrapping="Wrap"
+                                                             MinHeight="36" MaxHeight="110"
+                                                             VerticalContentAlignment="Center"
+                                                             Visibility="{Binding IsTextField, Converter={StaticResource BoolToVis}}"
+                                                             IsEnabled="{Binding IsEnabled}"
+                                                             ToolTip="{Binding Name}"/>
+                                                    <CheckBox Grid.Column="1" Grid.RowSpan="2"
+                                                              Content="Checked"
+                                                              IsChecked="{Binding IsChecked, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                              VerticalAlignment="Center"
+                                                              Visibility="{Binding IsCheckBox, Converter={StaticResource BoolToVis}}"
+                                                              IsEnabled="{Binding IsEnabled}"
+                                                              ToolTip="{Binding Name}"/>
+                                                    <ComboBox Grid.Column="1" Grid.RowSpan="2"
+                                                              ItemsSource="{Binding Options}"
+                                                              SelectedItem="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                              MinHeight="34" VerticalContentAlignment="Center"
+                                                              Visibility="{Binding IsChoiceField, Converter={StaticResource BoolToVis}}"
+                                                              IsEnabled="{Binding IsEnabled}"
+                                                              ToolTip="{Binding Name}"/>
+                                                    <TextBlock Grid.Column="1" Grid.RowSpan="2"
+                                                               Text="This field type is detected but cannot be edited by this version."
+                                                               TextWrapping="Wrap" VerticalAlignment="Center"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                                               Visibility="{Binding IsUnsupported, Converter={StaticResource BoolToVis}}"/>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </DockPanel>
+                    </Border>
+                </DockPanel>
+            </Border>
+
         </Grid>
 
         <!-- ROW 4: Status Bar & Zoom / Navigation -->
