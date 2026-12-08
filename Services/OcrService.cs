@@ -29,7 +29,7 @@ public static class OcrService
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(pdfBytes);
-        return Task.Run<IReadOnlyList<int>>(() =>
+        return Task.Run<IReadOnlyList<int>>(async () =>
         {
             using var document = PdfDocument.Open(pdfBytes);
             var scannedPages = new List<int>();
