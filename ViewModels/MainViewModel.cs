@@ -1138,9 +1138,10 @@ public sealed class MainViewModel : ObservableObject
         if (sourceIndex < 0 || targetIndex < 0 || sourceIndex == targetIndex) return;
 
         CombineQueue.RemoveAt(sourceIndex);
-        CombineQueue.Insert(targetIndex, source);
+        int insertIndex = sourceIndex < targetIndex ? targetIndex - 1 : targetIndex;
+        CombineQueue.Insert(insertIndex, source);
         SelectedCombineFile = source;
-        StatusMessage = $"Moved {source.DisplayName} to position {targetIndex + 1}.";
+        StatusMessage = $"Moved {source.DisplayName} to position {insertIndex + 1}.";
     }
 
     public void MoveSelectedCombineFile(int direction)
