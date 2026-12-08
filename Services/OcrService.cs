@@ -41,14 +41,59 @@ public static class OcrService
                 double pageArea = Math.Max(1, page.Width * page.Height);
                 double textDensity = text.Length / pageArea;
 
-                // Textless pages and pages with only a tiny/partial text layer are
-                // likely scans. OCR still reviews the rendered page before editing.
+                // Avoid launching OCR on genuinely blank pages. A low-resolution
+                // render is sufficient to distinguish a blank page from a scanned page
+                // and keeps the detection pass much cheaper than the full OCR render.
                 if (text.Length < 80 || textDensity < 0.00025)
-                    scannedPages.Add(index);
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (await HasVisiblePageContentAsync(pdfBytes, index, cancellationToken))
+                        scannedPages.Add(index);
+                }
             }
 
             return scannedPages;
         }, cancellationToken);
+    }
+
+    private static async Task<bool> HasVisiblePageContentAsync(
+        byte[] pdfBytes,
+        int pageIndex,
+        CancellationToken cancellationToken)
+    {
+        byte[] preview = await Task.Run(
+            () => PdfRenderService.RenderPagePngBytes(pdfBytes, pageIndex, 36),
+            cancellationToken);
+        using var bitmap = SKBitmap.Decode(preview)
+            ?? throw new InvalidDataException($"Could not inspect PDF page {pageIndex + 1} for OCR detection.");
+
+        long inkPixels = 0;
+        long coloredPixels = 0;
+        long totalPixels = (long)bitmap.Width * bitmap.Height;
+        int stride = Math.Max(1, Math.Min(bitmap.Width, bitmap.Height) / 300);
+        for (int y = 0; y < bitmap.Height; y += stride)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            for (int x = 0; x < bitmap.Width; x += stride)
+            {
+                SKColor pixel = bitmap.GetPixel(x, y);
+                int luminance = (int)Math.Round(
+                    0.2126 * pixel.Red + 0.7152 * pixel.Green + 0.0722 * pixel.Blue);
+                if (luminance < 238) inkPixels++;
+                if (Math.Max(pixel.Red, Math.Max(pixel.Green, pixel.Blue)) -
+                    Math.Min(pixel.Red, Math.Min(pixel.Green, pixel.Blue)) > 18)
+                    coloredPixels++;
+            }
+        }
+
+        long sampledPixels = Math.Max(1, (long)Math.Ceiling(bitmap.Width / (double)stride) *
+                                         (long)Math.Ceiling(bitmap.Height / (double)stride));
+        double inkRatio = inkPixels / (double)sampledPixels;
+        double colorRatio = coloredPixels / (double)sampledPixels;
+
+        // Tiny scanner dust and isolated specks should not trigger OCR, while faint
+        // scans and colored documents still pass the conservative content threshold.
+        return inkRatio >= 0.0002 || colorRatio >= 0.0005;
     }
 
     public static async Task<(byte[] SearchablePdfBytes, string ExtractedText, int RecognizedWordCount)> RunOcrAsync(
