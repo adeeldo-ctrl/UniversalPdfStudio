@@ -82,20 +82,25 @@ public static class OfficeConversionService
         mainPart.Document.Save();
     }
 
-    public static Task<byte[]> WordToPdfAsync(string docxPath)
+    public static async Task<byte[]> WordToPdfAsync(string docxPath)
     {
         if (OfficeNativePdfExport.IsWordAvailable)
-            return Task.Run(() => OfficeNativePdfExport.TryExportWordToPdf(docxPath)
+            return await Task.Run(() => OfficeNativePdfExport.TryExportWordToPdf(docxPath)
                 ?? throw new InvalidOperationException("Microsoft Word was detected but native PDF export returned no document."));
-        return Task.FromResult(WordToPdf(docxPath));
+
+        var libreOfficePdf = await LibreOfficePdfExport.TryExportToPdfAsync(docxPath);
+        return libreOfficePdf ?? WordToPdf(docxPath);
     }
 
-    public static Task<byte[]> PowerPointToPdfAsync(string pptxPath)
+    public static async Task<byte[]> PowerPointToPdfAsync(string pptxPath)
     {
-        if (!OfficeNativePdfExport.IsPowerPointAvailable)
-            return Task.FromException<byte[]>(new InvalidOperationException("PowerPoint-to-PDF requires Microsoft PowerPoint to be installed."));
-        return Task.Run(() => OfficeNativePdfExport.TryExportPowerPointToPdf(pptxPath)
-            ?? throw new InvalidOperationException("Microsoft PowerPoint was detected but native PDF export returned no document."));
+        if (OfficeNativePdfExport.IsPowerPointAvailable)
+            return await Task.Run(() => OfficeNativePdfExport.TryExportPowerPointToPdf(pptxPath)
+                ?? throw new InvalidOperationException("Microsoft PowerPoint was detected but native PDF export returned no document."));
+
+        var libreOfficePdf = await LibreOfficePdfExport.TryExportToPdfAsync(pptxPath);
+        return libreOfficePdf ?? throw new InvalidOperationException(
+            "PowerPoint-to-PDF requires Microsoft PowerPoint or the free LibreOffice desktop application.");
     }
 
     public static byte[] WordToPdf(string docxPath)
@@ -409,16 +414,19 @@ public static class OfficeConversionService
         workbookPart.Workbook.Save();
     }
 
-    public static Task<byte[]> ExcelToPdfAsync(string xlsxPath)
+    public static async Task<byte[]> ExcelToPdfAsync(string xlsxPath)
     {
-        // Native Excel automation runs away from the WPF dispatcher on its own
-        // STA thread. The Open XML/PdfSharp fallback remains on the caller's
-        // dispatcher because its Windows font backend can touch WPF-owned fonts.
+        // Native Excel automation runs on its dedicated STA thread.
         if (ExcelNativePdfExport.IsAvailable)
-            return Task.Run(() => ExcelNativePdfExport.TryExportWithInstalledExcel(xlsxPath)
+            return await Task.Run(() => ExcelNativePdfExport.TryExportWithInstalledExcel(xlsxPath)
                 ?? throw new InvalidOperationException("Microsoft Excel was detected but its native PDF export could not be started."));
 
-        return Task.FromResult(ExcelToPdfFallback(xlsxPath));
+        var libreOfficePdf = await LibreOfficePdfExport.TryExportToPdfAsync(xlsxPath);
+        if (libreOfficePdf is not null) return libreOfficePdf;
+
+        // Keep the Open XML/PdfSharp fallback on the caller's dispatcher because
+        // its Windows font backend can touch WPF-owned fonts.
+        return ExcelToPdfFallback(xlsxPath);
     }
 
     public static byte[] ExcelToPdf(string xlsxPath)
