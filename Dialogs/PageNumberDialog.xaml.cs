@@ -9,6 +9,8 @@ public partial class PageNumberDialog : Window
 {
     public string Prefix => PrefixTextBox.Text;
     public string Suffix => SuffixTextBox.Text;
+    public string HeaderText => HeaderTextBox.Text;
+    public string FooterText => FooterTextBox.Text;
     public int StartingNumber { get; private set; } = 1;
     public int DigitWidth { get; private set; } = 6;
     public double FontSize { get; private set; } = 10;
