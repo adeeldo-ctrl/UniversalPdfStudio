@@ -131,6 +131,9 @@ No paid cloud conversion API, subscription SDK, or user-document upload service 
 - OCR each selected page with word/line bounding boxes and confidence values; allow language selection and page-range selection.
 - Reconstruct selectable/editable text at the detected page positions, retaining line breaks, alignment, columns, and approximate spacing.
 - Estimate font size, weight, slant, and text color from the scan where practical; match against locally available fonts and show the selected match before applying.
+- If no installed font is a close match, add a document-specific OpenType/TrueType font synthesis pipeline: segment OCR glyph samples, trace outlines, infer Unicode mappings and font metrics, validate the generated font, and embed it in the PDF. Keep missing/low-confidence glyphs on a clearly disclosed fallback.
+- Do not claim exact original-font recovery: raster scans contain no original font metadata. Generated fonts are visual approximations and require enough clean examples of each character.
+- Handle Urdu/Arabic joining, ligatures, right-to-left shaping, and mixed scripts with script-aware segmentation and shaping; never use a Latin-only glyph segmentation fallback for these scripts.
 - Preserve the original page size, rotation, margins, graphics, tables, and non-text regions. Avoid painting over neighboring content when masking scanned text.
 - Provide an OCR review step for low-confidence words and a way to correct text before saving.
 - Clearly explain that an exact original font cannot always be recovered from a raster scan; use the closest available font and retain the original page image as the visual reference.
@@ -184,5 +187,6 @@ No paid cloud conversion API, subscription SDK, or user-document upload service 
 - [x] Add an optional visible editable OCR reconstruction mode: mask recognized word regions using sampled nearby background color, then place editable PDF text using OCR word geometry, estimated text color/weight, and the selected local font.
 - [ ] Validate visible reconstruction on plain scans, skewed/faded scans, tables, ruled forms, colored paper, and mixed graphics; add safer fallback when masking would damage page elements.
 - [ ] Add OCR confidence review/correction and improve font-style matching; original font family cannot be guaranteed from raster-only scans.
+- [ ] Implement document-specific OpenType/TrueType font synthesis and PDF embedding when installed-font matching is inadequate (design: docs/OCR_CUSTOM_FONT_RECONSTRUCTION.md).
 - [ ] Consolidated verification (tracked in `docs/FINAL_VERIFICATION_CHECKLIST.md`).
 - [ ] User approval for final build.
