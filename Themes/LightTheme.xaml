@@ -42,4 +42,17 @@
     <SolidColorBrush x:Key="DangerBrush" Color="{StaticResource DangerColor}"/>
     <SolidColorBrush x:Key="SuccessBrush" Color="{StaticResource SuccessColor}"/>
     <SolidColorBrush x:Key="WarningBrush" Color="{StaticResource WarningColor}"/>
+
+    <Color x:Key="SidebarBackgroundColor">#10243D</Color>
+    <Color x:Key="SidebarElevatedColor">#183451</Color>
+    <Color x:Key="SidebarHoverColor">#214364</Color>
+    <Color x:Key="SidebarSelectedColor">#245B91</Color>
+    <Color x:Key="SidebarTextColor">#F5F8FC</Color>
+    <Color x:Key="SidebarMutedColor">#B4C3D5</Color>
+    <SolidColorBrush x:Key="SidebarBackgroundBrush" Color="{StaticResource SidebarBackgroundColor}"/>
+    <SolidColorBrush x:Key="SidebarElevatedBrush" Color="{StaticResource SidebarElevatedColor}"/>
+    <SolidColorBrush x:Key="SidebarHoverBrush" Color="{StaticResource SidebarHoverColor}"/>
+    <SolidColorBrush x:Key="SidebarSelectedBrush" Color="{StaticResource SidebarSelectedColor}"/>
+    <SolidColorBrush x:Key="SidebarTextBrush" Color="{StaticResource SidebarTextColor}"/>
+    <SolidColorBrush x:Key="SidebarMutedBrush" Color="{StaticResource SidebarMutedColor}"/>
 </ResourceDictionary>
