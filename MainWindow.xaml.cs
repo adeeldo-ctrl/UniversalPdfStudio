@@ -63,6 +63,8 @@ public partial class MainWindow : Window
             if (e.PropertyName == nameof(MainViewModel.ActiveTab))
             {
                 ReturnToViewMode();
+                if (ViewModel.ActiveTab?.FilePath is string activePath)
+                    ViewModel.RecordRecentFile(activePath);
                 if (FormsWorkspacePanel.Visibility == Visibility.Visible)
                     _ = ViewModel.LoadFormFieldsAsync();
             }
