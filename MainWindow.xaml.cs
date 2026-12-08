@@ -90,6 +90,36 @@ public partial class MainWindow : Window
     {
         if (sender is not RadioButton item || item.Tag is not string workspace) return;
 
+        if (FormsWorkspacePanel.Visibility == Visibility.Visible &&
+            workspace != "Forms" && ViewModel.FormFields.Any(field => field.IsModified))
+        {
+            var choice = MessageBox.Show(
+                "There are unapplied form changes. Choose Yes to apply them to the open PDF, No to discard them, or Cancel to stay in Forms.",
+                "Unapplied Form Changes",
+                MessageBoxButton.YesNoCancel,
+                MessageBoxImage.Warning);
+
+            if (choice == MessageBoxResult.Cancel)
+            {
+                NavForms.IsChecked = true;
+                return;
+            }
+
+            if (choice == MessageBoxResult.Yes)
+            {
+                await ViewModel.ApplyFormFieldsAsync();
+                if (ViewModel.FormFields.Any(field => field.IsModified))
+                {
+                    NavForms.IsChecked = true;
+                    return;
+                }
+            }
+            else
+            {
+                await ViewModel.LoadFormFieldsAsync();
+            }
+        }
+
         if (_isPdfEditMode && workspace != "Edit PDF")
         {
             await RequestExitPdfEditingAsync();
