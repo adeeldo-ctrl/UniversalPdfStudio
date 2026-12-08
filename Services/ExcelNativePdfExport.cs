@@ -9,6 +9,9 @@ namespace UniversalPdfStudio.Services;
 /// </summary>
 internal static class ExcelNativePdfExport
 {
+    public static bool IsAvailable =>
+        OperatingSystem.IsWindows() && Type.GetTypeFromProgID("Excel.Application") is not null;
+
     public static byte[]? TryExportWithInstalledExcel(string xlsxPath)
     {
         if (!OperatingSystem.IsWindows())
