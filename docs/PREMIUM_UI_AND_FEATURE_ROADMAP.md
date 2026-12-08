@@ -113,9 +113,11 @@
 - [x] Feature branch created from the existing conversion work branch.
 - [x] Automatic GitHub Actions build triggers disabled on the new feature branch; workflow is manual-dispatch only so implementation pushes do not create builds.
 - [x] Hybrid palette added and set as the startup theme for new installations.
-- [ ] Premium navigation shell and dedicated workspaces.
-- [ ] Home dashboard.
-- [ ] Organize Pages workspace.
+- [x] Premium navy navigation shell, collapsible icon-only mode, and workspace host added.
+- [x] Functional Home, Export, Create, Combine, OCR, Sign, and Settings action-card workspaces added as the first navigation layer.
+- [ ] Replace interim Protect PDF and Forms capability notices with complete working tools.
+- [ ] Expand Home dashboard with persistent recent files, pinned documents, and activity.
+- [ ] Build dedicated Organize Pages canvas with large thumbnails, multi-select, and full contextual actions.
 - [ ] Export/Create/Combine workspaces.
 - [ ] Advanced tools and conversion fidelity improvements.
 - [ ] Consolidated verification.
