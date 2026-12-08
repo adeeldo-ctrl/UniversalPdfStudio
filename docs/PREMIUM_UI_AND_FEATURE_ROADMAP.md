@@ -129,7 +129,8 @@ No paid cloud conversion API, subscription SDK, or user-document upload service 
 - [x] Premium navy navigation shell, collapsible icon-only mode, and workspace host added.
 - [x] Functional Home, Export, Create, Combine, OCR, Sign, and Settings action-card workspaces added as the first navigation layer.
 - [x] Add password-protected PDF export with separate open/owner passwords and configurable permissions.
-- [ ] Implement supported interactive PDF form viewing and filling; retain honest capability messaging.
+- [x] Implement standard AcroForm field detection and editing for text, checkboxes, dropdowns, list boxes (single selection), and radio groups; unsupported fields stay read-only and XFA-only PDFs are identified.
+- [ ] Verify form filling and save/reopen behavior against representative real-world PDFs; investigate edge cases in PDFsharp's limited AcroForm support.
 - [x] Add persistent recent-file history (up to 12 existing files) and actionable recent-document cards to Home.
 - [ ] Add pinned documents, richer file metadata, and recent activity.
 - [x] Add dedicated Organize Pages workspace with larger thumbnails, drag-to-reorder, and page action toolbar.
