@@ -104,6 +104,31 @@ public static class OcrService
             var decoder = await BitmapDecoder.CreateAsync(ras);
             using var softwareBitmap = await decoder.GetSoftwareBitmapAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied);
             var ocrResult = await engine.RecognizeAsync(softwareBitmap);
+            int firstPassWords = ocrResult.Lines.Sum(line => line.Words.Count(word => !string.IsNullOrWhiteSpace(word.Text)));
+
+            // Poor scans can respond better to a high-contrast binary pass. Retry only
+            // when the first pass finds almost nothing, then keep whichever pass reads more.
+            if (firstPassWords < 3 || ocrResult.Text.Trim().Length < 12)
+            {
+                progress?.Report(new OcrProgressUpdate(
+                    pageIdx + 1,
+                    totalDocumentPages > 0 ? totalDocumentPages : doc.PageCount,
+                    completedScannedPages,
+                    orderedPages.Count,
+                    totalWords,
+                    "Low-confidence scan — retrying with threshold enhancement"));
+
+                byte[] binaryPng = CreateBinaryOcrImage(enhancedPng);
+                using var retryStream = new InMemoryRandomAccessStream();
+                await retryStream.WriteAsync(binaryPng.AsBufferFromBytes());
+                retryStream.Seek(0);
+                var retryDecoder = await BitmapDecoder.CreateAsync(retryStream);
+                using var retryBitmap = await retryDecoder.GetSoftwareBitmapAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied);
+                var retryResult = await engine.RecognizeAsync(retryBitmap);
+                int retryWords = retryResult.Lines.Sum(line => line.Words.Count(word => !string.IsNullOrWhiteSpace(word.Text)));
+                if (retryWords > firstPassWords)
+                    ocrResult = retryResult;
+            }
 
             sb.AppendLine($"--- Page {pageIdx + 1} ---");
             sb.AppendLine(ocrResult.Text);
@@ -227,6 +252,68 @@ public static class OcrService
         }
 
         using var encoded = enhanced.Encode(SKEncodedImageFormat.Png, 100);
+        return encoded.ToArray();
+    }
+
+    private static byte[] CreateBinaryOcrImage(byte[] sourcePng)
+    {
+        using var source = SKBitmap.Decode(sourcePng)
+            ?? throw new InvalidDataException("Could not decode the enhanced OCR image.");
+
+        var histogram = new int[256];
+        for (int y = 0; y < source.Height; y++)
+        {
+            for (int x = 0; x < source.Width; x++)
+            {
+                var pixel = source.GetPixel(x, y);
+                int gray = (int)Math.Clamp(
+                    0.2126 * pixel.Red + 0.7152 * pixel.Green + 0.0722 * pixel.Blue,
+                    0, 255);
+                histogram[gray]++;
+            }
+        }
+
+        int total = checked(source.Width * source.Height);
+        double sum = 0;
+        for (int i = 0; i < histogram.Length; i++)
+            sum += i * histogram[i];
+
+        double sumBackground = 0;
+        int weightBackground = 0;
+        double bestVariance = -1;
+        int threshold = 180;
+        for (int value = 0; value < 256; value++)
+        {
+            weightBackground += histogram[value];
+            if (weightBackground == 0) continue;
+            int weightForeground = total - weightBackground;
+            if (weightForeground == 0) break;
+
+            sumBackground += value * histogram[value];
+            double meanBackground = sumBackground / weightBackground;
+            double meanForeground = (sum - sumBackground) / weightForeground;
+            double variance = (double)weightBackground * weightForeground *
+                              Math.Pow(meanBackground - meanForeground, 2);
+            if (variance > bestVariance)
+            {
+                bestVariance = variance;
+                threshold = value;
+            }
+        }
+
+        using var binary = new SKBitmap(source.Width, source.Height, SKColorType.Rgba8888, SKAlphaType.Premul);
+        for (int y = 0; y < source.Height; y++)
+        {
+            for (int x = 0; x < source.Width; x++)
+            {
+                var pixel = source.GetPixel(x, y);
+                double gray = 0.2126 * pixel.Red + 0.7152 * pixel.Green + 0.0722 * pixel.Blue;
+                byte value = gray <= threshold ? (byte)0 : (byte)255;
+                binary.SetPixel(x, y, new SKColor(value, value, value, 255));
+            }
+        }
+
+        using var encoded = binary.Encode(SKEncodedImageFormat.Png, 100);
         return encoded.ToArray();
     }
 
