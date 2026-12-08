@@ -205,6 +205,7 @@ public partial class MainWindow : Window
         WorkspaceCardsPanel.Children.Clear();
 
         WorkspaceTitleText.Text = workspace;
+        HomeDashboardFilterPanel.Visibility = workspace == "Home" ? Visibility.Visible : Visibility.Collapsed;
         WorkspaceSubtitleText.Text = workspace switch
         {
             "Home" => "Open a document or jump straight into a PDF task.",
@@ -238,7 +239,7 @@ public partial class MainWindow : Window
                         (_, _) => { ViewModel.TogglePinnedFile(capturedActivePath); ShowLandingWorkspace("Home"); });
                 }
 
-                foreach (var pinnedPath in ViewModel.PinnedFiles.ToList())
+                foreach (var pinnedPath in ViewModel.PinnedFiles.Where(IsHomeFileVisible).ToList())
                 {
                     string capturedPath = pinnedPath;
                     AddWorkspaceCard("★", System.IO.Path.GetFileName(capturedPath), GetFileMetadata(capturedPath),
@@ -254,7 +255,7 @@ public partial class MainWindow : Window
                         });
                 }
 
-                foreach (var recentPath in ViewModel.RecentFiles.Where(path => !ViewModel.IsPinnedFile(path)).ToList())
+                foreach (var recentPath in ViewModel.RecentFiles.Where(path => !ViewModel.IsPinnedFile(path) && IsHomeFileVisible(path)).ToList())
                 {
                     string capturedPath = recentPath;
                     AddWorkspaceCard("PDF", System.IO.Path.GetFileName(capturedPath), GetFileMetadata(capturedPath),
@@ -313,6 +314,27 @@ public partial class MainWindow : Window
                 AddWorkspaceCard("ⓘ", "About PDF EDITOR", "Application information and branding.", "About", About_Click);
                 break;
         }
+    }
+
+    private bool IsHomeFileVisible(string path)
+    {
+        string extension = System.IO.Path.GetExtension(path).ToLowerInvariant();
+        string filter = (HomeFileFilterCombo.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "All";
+        return filter switch
+        {
+            "PDF" => extension == ".pdf",
+            "Office" => extension is ".docx" or ".xlsx" or ".pptx",
+            "Images" => extension is ".png" or ".jpg" or ".jpeg" or ".bmp" or ".webp",
+            _ => true
+        };
+    }
+
+    private void HomeFileFilter_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (WorkspaceLandingPanel?.Visibility == Visibility.Visible &&
+            WorkspaceTitleText?.Text == "Home" &&
+            HomeFileFilterCombo?.SelectedItem is not null)
+            ShowLandingWorkspace("Home");
     }
 
     private string GetFileMetadata(string path)
