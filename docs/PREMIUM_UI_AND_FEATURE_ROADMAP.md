@@ -116,7 +116,8 @@
 - [x] Premium navy navigation shell, collapsible icon-only mode, and workspace host added.
 - [x] Functional Home, Export, Create, Combine, OCR, Sign, and Settings action-card workspaces added as the first navigation layer.
 - [ ] Replace interim Protect PDF and Forms capability notices with complete working tools.
-- [ ] Expand Home dashboard with persistent recent files, pinned documents, and activity.
+- [x] Add persistent recent-file history (up to 12 existing files) and actionable recent-document cards to Home.
+- [ ] Add pinned documents, richer file metadata, and recent activity.
 - [ ] Build dedicated Organize Pages canvas with large thumbnails, multi-select, and full contextual actions.
 - [ ] Export/Create/Combine workspaces.
 - [ ] Advanced tools and conversion fidelity improvements.
