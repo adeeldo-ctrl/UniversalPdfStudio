@@ -213,7 +213,7 @@ public partial class MainWindow : Window
                 break;
 
             case "Protect PDF":
-                AddWorkspaceCard("◇", "PDF protection", "Password encryption and permission controls are being implemented in this update.", "Not available yet", null);
+                AddWorkspaceCard("◇", "Password protection", "Encrypt the active PDF with separate open and owner passwords, and choose document permissions.", "Protect active PDF", ProtectPdf_Click);
                 break;
 
             case "Forms":
@@ -282,6 +282,44 @@ public partial class MainWindow : Window
         content.Children.Add(actionButton);
         card.Child = content;
         WorkspaceCardsPanel.Children.Add(card);
+    }
+
+
+    private async void ProtectPdf_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel.ActiveTab is null)
+        {
+            MessageBox.Show(this, "Open a PDF before using Protect PDF.", "No active document", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var dialog = new UniversalPdfStudio.Dialogs.ProtectPdfDialog { Owner = this };
+        if (dialog.ShowDialog() != true) return;
+
+        var saveDialog = new Microsoft.Win32.SaveFileDialog
+        {
+            Filter = "Protected PDF (*.pdf)|*.pdf",
+            FileName = System.IO.Path.GetFileNameWithoutExtension(ViewModel.ActiveTab.DisplayName) + "_protected.pdf",
+            AddExtension = true,
+            DefaultExt = ".pdf"
+        };
+        if (saveDialog.ShowDialog(this) != true) return;
+
+        try
+        {
+            var protectedBytes = await Task.Run(() => UniversalPdfStudio.Services.PdfSecurityService.Protect(
+                ViewModel.ActiveTab.WorkingPdfBytes, dialog.Options));
+            await System.IO.File.WriteAllBytesAsync(saveDialog.FileName, protectedBytes);
+            await ViewModel.OpenExternalFilesAsync(new[] { saveDialog.FileName });
+            NavViewPdf.IsChecked = true;
+            ViewModel.StatusMessage = "Password-protected PDF created.";
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this,
+                "The PDF could not be protected. It may already require an owner password, use unsupported encryption, or contain features that cannot be rewritten safely.\n\n" + ex.Message,
+                "Protect PDF failed", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 
     private void ToggleAppNavigation_Click(object sender, RoutedEventArgs e)
