@@ -25,6 +25,18 @@ public sealed class MainViewModel : ObservableObject
 
     public ObservableCollection<string> RecentFiles { get; } = [];
     public ObservableCollection<PdfFormFieldViewModel> FormFields { get; } = [];
+    public ObservableCollection<PdfFormFieldViewModel> VisibleFormFields { get; } = [];
+
+    private string _formFieldSearchText = string.Empty;
+    public string FormFieldSearchText
+    {
+        get => _formFieldSearchText;
+        set
+        {
+            if (SetProperty(ref _formFieldSearchText, value))
+                RefreshVisibleFormFields();
+        }
+    }
 
 
     public PdfDocumentTab? ActiveTab
@@ -133,6 +145,7 @@ public sealed class MainViewModel : ObservableObject
             FormFields.Clear();
             foreach (var field in fields)
                 FormFields.Add(field);
+            RefreshVisibleFormFields();
 
             int supported = fields.Count(field => !field.IsUnsupported);
             int unsupported = fields.Count - supported;
@@ -181,7 +194,21 @@ public sealed class MainViewModel : ObservableObject
     public void ClearFormFields()
     {
         FormFields.Clear();
+        VisibleFormFields.Clear();
+        FormFieldSearchText = string.Empty;
         StatusMessage = "Form field list cleared.";
+    }
+
+    private void RefreshVisibleFormFields()
+    {
+        VisibleFormFields.Clear();
+        string query = FormFieldSearchText.Trim();
+        foreach (var field in FormFields.Where(field =>
+                     query.Length == 0 ||
+                     field.DisplayName.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                     field.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                     field.FieldType.Contains(query, StringComparison.OrdinalIgnoreCase)))
+            VisibleFormFields.Add(field);
     }
 
     public void RecordRecentFile(string path)
