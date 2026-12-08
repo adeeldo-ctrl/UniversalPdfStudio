@@ -699,7 +699,11 @@
                                    Foreground="{DynamicResource TextPrimaryBrush}"/>
                         <TextBlock Text="Detect and fill standard interactive PDF fields. Apply changes, then save the document."
                                    Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,5,0,14"/>
-                        <WrapPanel>
+                        <WrapPanel VerticalAlignment="Center">
+                            <TextBox Width="260" Height="34" Margin="0,0,10,8"
+                                     Text="{Binding FormFieldSearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                     ToolTip="Search by field label, internal name, or field type"/>
+
                             <Button Content="↻ Detect / Reload fields" Style="{StaticResource ToolbarButtonStyle}"
                                     Click="ReloadFormFields_Click"/>
                             <Button Content="Apply changes" Style="{StaticResource ToolbarButtonStyle}"
@@ -721,7 +725,7 @@
                                        Foreground="{DynamicResource TextSecondaryBrush}"/>
                             <ScrollViewer VerticalScrollBarVisibility="Auto"
                                           HorizontalScrollBarVisibility="Disabled">
-                                <ItemsControl ItemsSource="{Binding FormFields}">
+                                <ItemsControl ItemsSource="{Binding VisibleFormFields}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <Border Background="{DynamicResource BgSurfaceBrush}"
