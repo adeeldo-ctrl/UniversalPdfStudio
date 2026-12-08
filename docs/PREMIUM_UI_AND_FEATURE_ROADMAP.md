@@ -124,7 +124,8 @@ No paid cloud conversion API, subscription SDK, or user-document upload service 
 ### G. Scanned-document recovery and editable OCR
 - [x] Detect textless / very-low-text-density pages when the user enters Edit PDF and ask permission before automatic OCR.
 - [x] On approval, show an animated scan window with current PDF page, scan-page progress, and recognized-word count; OCR likely scanned pages and rebuild visible editable text before opening the editor.
-- [ ] Validate detection thresholds against mixed native-text/scanned PDFs and blank pages; tune false positives/false negatives.
+- [x] Add a low-resolution visual-content check to avoid triggering OCR on genuinely blank pages when the text layer is missing.
+- [ ] Validate detection thresholds against mixed native-text/scanned PDFs, faint scans, and blank pages; tune false positives/false negatives.
 - [ ] Verify the animation and OCR workflow on long PDFs, mixed language scans, rotated pages, and failure/retry scenarios.
 - [ ] Implement custom document-specific OpenType/TrueType font synthesis and PDF embedding; the current font selection only uses installed Windows fonts.
 - Add a dedicated **Editable OCR** workflow alongside the existing searchable-text OCR mode; never silently replace the original scan.
@@ -182,8 +183,9 @@ No paid cloud conversion API, subscription SDK, or user-document upload service 
 - [x] Complete Forms workspace UI polish: required-field markers/validation, password and unsupported-field safeguards, editable combo support, field search, and unsaved-change prompts.
 - [ ] Continue conversion fidelity improvements and validate the visual Excel workbook package in Excel/LibreOffice.
 - [x] Add an initial local PDF comparison engine for ordinal page-by-page text and rendered-pixel differences; expose per-page diff images and added/removed text tokens.
-- [x] Add a dedicated Compare PDFs dialog with independent Original/Revised selectors, page-by-page status list, rendered visual-difference preview, extracted added/removed word summary, and TXT report export.
-- [ ] Add synchronized side-by-side/overlay views, adjustable visual-difference sensitivity, and content-fingerprint alignment for inserted/reordered pages. Current comparison is ordinal and can misalign pages after insertions.
+- [x] Add a dedicated Compare PDFs dialog with independent Original/Revised selectors, page status list, rendered difference preview, added/removed text summary, adjustable sensitivity, moved-page labels, and TXT report export.
+- [x] Add text-fingerprint sequence alignment for inserted/removed pages, a moved-page matching pass, page-size-aware image normalization, and an adjustable pixel-difference sensitivity control.
+- [ ] Add synchronized side-by-side/overlay/blink viewing. Image-only scanned pages still use same-position fallback; moved-page fingerprinting is strongest when pages contain extractable text.
 - [x] Add low-quality scan preprocessing (300 DPI render, grayscale conversion, percentile-based contrast stretch) and a second Otsu-threshold OCR retry when the first pass recognizes very little text; the source PDF page itself remains available beneath editable reconstruction.
 - [x] Add an OCR font-family preference populated from locally installed Windows fonts and embed OCR text using the selected family.
 - [x] Add an optional visible editable OCR reconstruction mode: mask recognized word regions using sampled nearby background color, then place editable PDF text using OCR word geometry, estimated text color/weight, and the selected local font.
