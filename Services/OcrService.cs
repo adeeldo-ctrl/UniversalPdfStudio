@@ -188,6 +188,17 @@ public static class OcrService
             PdfEditorService.ApplyVisualTransform(gfx, page);
             var invisibleBrush = new XSolidBrush(XColor.FromArgb(1, 0, 0, 0));
             string selectedFontFamily = string.IsNullOrWhiteSpace(fontFamily) ? "Arial" : fontFamily.Trim();
+            string matchedFontFamily = visibleEditableText
+                ? PdfFontHelper.FindClosestInstalledFamily(
+                    gfx,
+                    ocrResult.Lines.SelectMany(line => line.Words)
+                        .Where(word => !string.IsNullOrWhiteSpace(word.Text))
+                        .Select(word => (
+                            word.Text,
+                            Math.Max(2, word.BoundingRect.Width * ptPerPixel),
+                            Math.Max(6, word.BoundingRect.Height * ptPerPixel))),
+                    selectedFontFamily)
+                : selectedFontFamily;
 
             foreach (var line in ocrResult.Lines)
             {
@@ -216,12 +227,12 @@ public static class OcrService
 
                         double fontSize = Math.Clamp(height * 0.82, 6, 72);
                         bool bold = EstimateBold(sourceBitmap, pixelX, pixelY, pixelWidth, pixelHeight, background);
-                        var font = PdfFontHelper.CreateXFont(selectedFontFamily, fontSize, bold, false);
+                        var font = PdfFontHelper.CreateXFont(matchedFontFamily, fontSize, bold, false);
                         XSize measured = gfx.MeasureString(word.Text, font);
                         if (measured.Width > width && measured.Width > 0)
                         {
                             fontSize = Math.Max(5, fontSize * width / measured.Width * 0.96);
-                            font = PdfFontHelper.CreateXFont(selectedFontFamily, fontSize, bold, false);
+                            font = PdfFontHelper.CreateXFont(matchedFontFamily, fontSize, bold, false);
                         }
 
                         gfx.DrawString(
@@ -234,7 +245,7 @@ public static class OcrService
                     else
                     {
                         double fontSize = Math.Clamp(height * 0.85, 6, 72);
-                        var font = PdfFontHelper.CreateXFont(selectedFontFamily, fontSize, false, false);
+                        var font = PdfFontHelper.CreateXFont(matchedFontFamily, fontSize, false, false);
                         gfx.DrawString(word.Text, font, invisibleBrush, new XPoint(x, y + fontSize));
                     }
                 }
