@@ -1383,6 +1383,7 @@ public sealed class MainViewModel : ObservableObject
             // touch dispatcher-owned resources, and a worker causes cross-thread failures.
             OfficeConversionService.PdfToWord(baked, dlg.FileName, targets, progress);
             StatusMessage = $"Exported {targets.Count} page(s) to {Path.GetFileName(dlg.FileName)}.";
+            AddActivityEntry("Exported PDF to Word", Path.GetFileName(dlg.FileName));
             MessageBox.Show($"Exported {targets.Count} page(s) to Word:\n{dlg.FileName}", "PDF to Word", MessageBoxButton.OK, MessageBoxImage.Information);
         });
     }
@@ -1422,6 +1423,7 @@ public sealed class MainViewModel : ObservableObject
             // inside the PDF rendering stack.
             OfficeConversionService.PdfToPowerPoint(baked, dlg.FileName, targets, optDlg.SelectedImageDpi, progress);
             StatusMessage = $"Exported {targets.Count} visual slide(s) to {Path.GetFileName(dlg.FileName)}.";
+            AddActivityEntry("Exported PDF to PowerPoint", Path.GetFileName(dlg.FileName));
             MessageBox.Show(
                 $"Exported {targets.Count} PDF page(s) as image-based slides:\n{dlg.FileName}\n\nSlide contents are visual snapshots and are not editable PowerPoint text or shapes.",
                 "PDF to PowerPoint", MessageBoxButton.OK, MessageBoxImage.Information);
@@ -1496,6 +1498,7 @@ public sealed class MainViewModel : ObservableObject
                 string modeNote = visualExport
                     ? "Each worksheet contains a high-resolution page image. The original page appearance is preserved, but the page content is not editable as spreadsheet cells."
                     : "Detected text is exported as editable cells; complex page layout may need adjustment.";
+                AddActivityEntry("Exported PDF to Excel", Path.GetFileName(outputPath));
                 MessageBox.Show($"Exported {exportTargets.Length} page(s) to Excel:\n{outputPath}\n\n{modeNote}",
                     "PDF to Excel", MessageBoxButton.OK, MessageBoxImage.Information);
             });
@@ -1533,6 +1536,7 @@ public sealed class MainViewModel : ObservableObject
                 StatusMessage = $"Exporting image {p.Current} of {p.Total}...");
             var files = await Task.Run(() => OfficeConversionService.PdfToImages(baked, folderDlg.FolderName, baseName, fmt, targets, dpi, progress));
             StatusMessage = $"Exported {files.Count} {fmt.ToString().ToUpperInvariant()} image(s).";
+            AddActivityEntry($"Exported PDF to {fmt.ToString().ToUpperInvariant()}", $"{files.Count} image(s)");
             MessageBox.Show($"Exported {files.Count} image(s) to:\n{folderDlg.FolderName}", "Export Images", MessageBoxButton.OK, MessageBoxImage.Information);
         });
     }
