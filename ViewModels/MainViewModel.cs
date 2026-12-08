@@ -192,8 +192,12 @@ public sealed class MainViewModel : ObservableObject
             {
                 await RunBusyAsync($"Converting {Path.GetFileName(path)} to PDF...", async () =>
                 {
-                    byte[] pdfBytes = await Task.Run(() => OfficeConversionService.ExcelToPdf(path));
-                    OpenPdfBytesInNewTab(pdfBytes, null, Path.ChangeExtension(Path.GetFileName(path), ".pdf"), isDirty: true);
+                    // PdfSharp's Windows font backend can touch WPF-owned font objects.
+                    // Keep ExcelToPdf on the UI dispatcher to avoid cross-thread access
+                    // ("The calling thread cannot access this object...").
+                    byte[] pdfBytes = OfficeConversionService.ExcelToPdf(path);
+                    await Application.Current.Dispatcher.InvokeAsync(() =>
+                        OpenPdfBytesInNewTab(pdfBytes, null, Path.ChangeExtension(Path.GetFileName(path), ".pdf"), isDirty: true));
                 });
             }
         }
