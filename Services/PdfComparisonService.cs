@@ -68,6 +68,8 @@ public static class PdfComparisonService
 
         int originalCount = originalTextPdf.NumberOfPages;
         int revisedCount = revisedTextPdf.NumberOfPages;
+        var originalPageMetas = PdfRenderService.GetPageMetas(originalPdf);
+        var revisedPageMetas = PdfRenderService.GetPageMetas(revisedPdf);
         int total = Math.Max(originalCount, revisedCount);
         var results = new List<PdfPageComparisonResult>(total);
 
@@ -102,7 +104,11 @@ public static class PdfComparisonService
             using var newBitmap = SKBitmap.Decode(revisedPng)
                 ?? throw new InvalidDataException($"Could not decode revised page {index + 1}.");
 
-            bool sizeChanged = oldBitmap.Width != newBitmap.Width || oldBitmap.Height != newBitmap.Height;
+            var oldMeta = originalPageMetas[index];
+            var newMeta = revisedPageMetas[index];
+            bool sizeChanged = Math.Abs(oldMeta.WidthPt - newMeta.WidthPt) > 0.5 ||
+                               Math.Abs(oldMeta.HeightPt - newMeta.HeightPt) > 0.5 ||
+                               oldMeta.Rotation != newMeta.Rotation;
             byte[] diffPng = CreateDifferenceImage(oldBitmap, newBitmap, threshold, out double differencePercent);
             bool textChanged = added.Count > 0 || removed.Count > 0;
             bool changed = sizeChanged || differencePercent > 0.01 || textChanged;
@@ -172,13 +178,20 @@ public static class PdfComparisonService
         string original,
         string revised)
     {
-        var oldWords = original.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        var newWords = revised.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        var oldSet = new HashSet<string>(oldWords, StringComparer.Ordinal);
-        var newSet = new HashSet<string>(newWords, StringComparer.Ordinal);
+        var oldCounts = original.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .GroupBy(word => word, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
+        var newCounts = revised.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .GroupBy(word => word, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
 
-        return (
-            newWords.Where(word => !oldSet.Contains(word)).Distinct(StringComparer.Ordinal).Take(500).ToList(),
-            oldWords.Where(word => !newSet.Contains(word)).Distinct(StringComparer.Ordinal).Take(500).ToList());
+        var added = newCounts.SelectMany(pair =>
+                Enumerable.Repeat(pair.Key, Math.Max(0, pair.Value - oldCounts.GetValueOrDefault(pair.Key))))
+            .Take(500).ToList();
+        var removed = oldCounts.SelectMany(pair =>
+                Enumerable.Repeat(pair.Key, Math.Max(0, pair.Value - newCounts.GetValueOrDefault(pair.Key))))
+            .Take(500).ToList();
+
+        return (added, removed);
     }
 }
