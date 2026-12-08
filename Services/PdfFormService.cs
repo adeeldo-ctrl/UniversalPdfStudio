@@ -88,7 +88,7 @@ public static class PdfFormService
 
                 default:
                     result.Add(new PdfFormFieldViewModel(
-                        name, displayName, "Unsupported field", isUnsupported: true, isEnabled: false));
+                        name, displayName, "Unsupported field", isUnsupported: true, isEnabled: false, isRequired: required));
                     break;
             }
         }
