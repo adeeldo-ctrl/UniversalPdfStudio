@@ -487,6 +487,7 @@ public partial class MainWindow : Window
     private async void PdfToJpg_Click(object sender, RoutedEventArgs e) => await ViewModel.ConvertPdfToImagesAsync(ExportImageFormat.Jpg);
     private async void WordToPdf_Click(object sender, RoutedEventArgs e) => await ViewModel.ConvertWordToPdfAsync();
     private async void ExcelToPdf_Click(object sender, RoutedEventArgs e) => await ViewModel.ConvertExcelToPdfAsync();
+    private async void PowerPointToPdf_Click(object sender, RoutedEventArgs e) => await ViewModel.ConvertPowerPointToPdfAsync();
     private async void ImagesToPdf_Click(object sender, RoutedEventArgs e) => await ViewModel.ConvertImagesToPdfAsync();
 
     // Canvas events

@@ -33,88 +33,69 @@ public static class OfficeConversionService
         var targets = (pageIndices is { Count: > 0 }
             ? pageIndices.Where(i => i >= 0 && i < pdf.NumberOfPages)
             : Enumerable.Range(0, pdf.NumberOfPages)).ToList();
+        if (targets.Count == 0) throw new InvalidOperationException("The selected page range contains no pages.");
 
+        // A PDF page is a positioned canvas, not a flowing text document.
+        // Reconstructing extracted words as paragraphs destroys columns,
+        // tables, heading positions, graphics and precise spacing. Embed a
+        // high-resolution page snapshot so the DOCX matches the source page.
         using var wordDoc = WordprocessingDocument.Create(outputDocxPath, WordprocessingDocumentType.Document);
         var mainPart = wordDoc.AddMainDocumentPart();
         mainPart.Document = new W.Document(new W.Body());
         var body = mainPart.Document.Body!;
+        uint imageId = 1;
 
-        uint imgIdCounter = 1;
-
-        for (int idx = 0; idx < targets.Count; idx++)
+        foreach (int pageIndex in targets)
         {
-            int pageNum = targets[idx] + 1;
-            progress?.Report((idx + 1, targets.Count));
+            progress?.Report((targets.IndexOf(pageIndex) + 1, targets.Count));
+            var page = pdf.GetPage(pageIndex + 1);
+            byte[] png = PdfRenderService.RenderPagePngBytes(pdfBytes, pageIndex, 220);
 
-            var page = pdf.GetPage(pageNum);
-            var words = page.GetWords().ToList();
-            bool wroteContentOnPage = false;
+            var imagePart = mainPart.AddImagePart(ImagePartType.Png);
+            using (var stream = new MemoryStream(png))
+                imagePart.FeedData(stream);
 
-            // Group words into visual lines
-            var lines = GroupWordsIntoLines(words);
-            foreach (var line in lines)
-            {
-                string text = string.Join(" ", line.Select(w => w.Text));
-                if (string.IsNullOrWhiteSpace(text)) continue;
+            const long maxWidthEmu = 7315200L;  // 8 inches
+            const long maxHeightEmu = 9601200L; // 10.5 inches
+            double sourceWidthEmu = page.Width * 12700d;
+            double sourceHeightEmu = page.Height * 12700d;
+            double scale = Math.Min(maxWidthEmu / sourceWidthEmu, maxHeightEmu / sourceHeightEmu);
+            long imageWidth = Math.Max(1L, (long)Math.Round(sourceWidthEmu * scale));
+            long imageHeight = Math.Max(1L, (long)Math.Round(sourceHeightEmu * scale));
+            string relationshipId = mainPart.GetIdOfPart(imagePart);
 
-                wroteContentOnPage = true;
-                var firstLetter = line.SelectMany(w => w.Letters).FirstOrDefault();
-                double ptSize = firstLetter is not null && firstLetter.PointSize > 1 ? firstLetter.PointSize : 11;
-                bool isHeading = ptSize >= 15;
-                string halfPoints = Math.Clamp((int)Math.Round(ptSize * 2), 14, 96).ToString();
+            var imageParagraph = CreateWordImageParagraph(relationshipId, imageId++, imageWidth, imageHeight);
+            imageParagraph.ParagraphProperties = new W.ParagraphProperties(
+                new W.Justification { Val = W.JustificationValues.Center },
+                new W.SpacingBetweenLines { Before = "0", After = "0", Line = "240", LineRule = W.LineSpacingRuleValues.Auto });
+            body.Append(imageParagraph);
 
-                var runProps = new W.RunProperties(
-                    new W.FontSize { Val = halfPoints },
-                    new W.FontSizeComplexScript { Val = halfPoints });
-                if (isHeading)
-                    runProps.Append(new W.Bold());
-
-                var para = new W.Paragraph(
-                    new W.ParagraphProperties(new W.SpacingBetweenLines { After = isHeading ? "160" : "80" }),
-                    new W.Run(runProps, new W.Text(text) { Space = SpaceProcessingModeValues.Preserve }));
-                body.Append(para);
-            }
-
-            // Include embedded page images (PNG + JPEG/RawMemory fallback via SkiaSharp)
-            foreach (var img in page.GetImages())
-            {
-                byte[]? pngBytes = null;
-                if (img.TryGetPng(out var directPng) && directPng.Length > 0)
-                    pngBytes = directPng;
-                else if (img.RawMemory.Length > 0)
-                    pngBytes = NormalizeImageForXImage(img.RawMemory.ToArray());
-
-                if (pngBytes is not { Length: > 0 }) continue;
-                wroteContentOnPage = true;
-
-                var imgPart = mainPart.AddImagePart(ImagePartType.Png);
-                using (var ms = new MemoryStream(pngBytes))
-                    imgPart.FeedData(ms);
-
-                string relId = mainPart.GetIdOfPart(imgPart);
-                long emuW = (long)Math.Clamp(img.Bounds.Width * 12700, 91440, 5486400);
-                long emuH = (long)Math.Clamp(img.Bounds.Height * 12700, 91440, 6858000);
-                body.Append(CreateWordImageParagraph(relId, imgIdCounter++, emuW, emuH));
-            }
-
-            // Fallback for scanned/vector-only pages so no page is ever dropped
-            if (!wroteContentOnPage)
-            {
-                byte[] snapshotPng = PdfRenderService.RenderPagePngBytes(pdfBytes, pageNum - 1, 140);
-                var imgPart = mainPart.AddImagePart(ImagePartType.Png);
-                using (var ms = new MemoryStream(snapshotPng))
-                    imgPart.FeedData(ms);
-                string relId = mainPart.GetIdOfPart(imgPart);
-                long emuW = (long)Math.Clamp(page.Width * 12700, 91440, 5486400);
-                long emuH = (long)Math.Clamp(page.Height * 12700, 91440, 6858000);
-                body.Append(CreateWordImageParagraph(relId, imgIdCounter++, emuW, emuH));
-            }
-
-            if (idx < targets.Count - 1)
+            if (pageIndex != targets[^1])
                 body.Append(new W.Paragraph(new W.Run(new W.Break { Type = BreakValues.Page })));
         }
 
+        // Letter canvas with small margins; each source page image is centered
+        // and proportionally fitted, retaining its complete original appearance.
+        body.Append(new W.SectionProperties(
+            new W.PageSize { Width = 12240U, Height = 15840U },
+            new W.PageMargin { Top = 360, Bottom = 360, Left = 360U, Right = 360U, Header = 0U, Footer = 0U, Gutter = 0U }));
         mainPart.Document.Save();
+    }
+
+    public static Task<byte[]> WordToPdfAsync(string docxPath)
+    {
+        if (OfficeNativePdfExport.IsWordAvailable)
+            return Task.Run(() => OfficeNativePdfExport.TryExportWordToPdf(docxPath)
+                ?? throw new InvalidOperationException("Microsoft Word was detected but native PDF export returned no document."));
+        return Task.FromResult(WordToPdf(docxPath));
+    }
+
+    public static Task<byte[]> PowerPointToPdfAsync(string pptxPath)
+    {
+        if (!OfficeNativePdfExport.IsPowerPointAvailable)
+            return Task.FromException<byte[]>(new InvalidOperationException("PowerPoint-to-PDF requires Microsoft PowerPoint to be installed."));
+        return Task.Run(() => OfficeNativePdfExport.TryExportPowerPointToPdf(pptxPath)
+            ?? throw new InvalidOperationException("Microsoft PowerPoint was detected but native PDF export returned no document."));
     }
 
     public static byte[] WordToPdf(string docxPath)
@@ -428,7 +409,26 @@ public static class OfficeConversionService
         workbookPart.Workbook.Save();
     }
 
+    public static Task<byte[]> ExcelToPdfAsync(string xlsxPath)
+    {
+        // Native Excel automation runs away from the WPF dispatcher on its own
+        // STA thread. The Open XML/PdfSharp fallback remains on the caller's
+        // dispatcher because its Windows font backend can touch WPF-owned fonts.
+        if (ExcelNativePdfExport.IsAvailable)
+            return Task.Run(() => ExcelNativePdfExport.TryExportWithInstalledExcel(xlsxPath)
+                ?? throw new InvalidOperationException("Microsoft Excel was detected but its native PDF export could not be started."));
+
+        return Task.FromResult(ExcelToPdfFallback(xlsxPath));
+    }
+
     public static byte[] ExcelToPdf(string xlsxPath)
+    {
+        // Synchronous compatibility entry point. Call ExcelToPdfAsync from UI code.
+        var nativePdf = ExcelNativePdfExport.TryExportWithInstalledExcel(xlsxPath);
+        return nativePdf ?? ExcelToPdfFallback(xlsxPath);
+    }
+
+    private static byte[] ExcelToPdfFallback(string xlsxPath)
     {
         PdfFontHelper.EnsureInitialized();
         using var spreadsheet = SpreadsheetDocument.Open(xlsxPath, false);

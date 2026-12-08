@@ -131,7 +131,7 @@ public sealed class MainViewModel : ObservableObject
         var dlg = new OpenFileDialog
         {
             Multiselect = true,
-            Filter = "Supported Files|*.pdf;*.docx;*.xlsx;*.png;*.jpg;*.jpeg;*.bmp;*.webp|PDF Documents|*.pdf|Word Documents|*.docx|Excel Workbooks|*.xlsx|Images|*.png;*.jpg;*.jpeg;*.bmp;*.webp"
+            Filter = "Supported Files|*.pdf;*.docx;*.xlsx;*.pptx;*.png;*.jpg;*.jpeg;*.bmp;*.webp|PDF Documents|*.pdf|Word Documents|*.docx|Excel Workbooks|*.xlsx|PowerPoint Presentations|*.pptx|Images|*.png;*.jpg;*.jpeg;*.bmp;*.webp"
         };
         if (dlg.ShowDialog() != true) return;
         await OpenExternalFilesAsync(dlg.FileNames);
@@ -146,11 +146,20 @@ public sealed class MainViewModel : ObservableObject
         var otherPaths = pathList.Where(p => !IsImageExtension(Path.GetExtension(p))).ToList();
         bool hasExcel = otherPaths.Any(p => Path.GetExtension(p).Equals(".xlsx", StringComparison.OrdinalIgnoreCase));
         bool hasWord = otherPaths.Any(p => Path.GetExtension(p).Equals(".docx", StringComparison.OrdinalIgnoreCase));
-        if ((hasExcel || hasWord) && MessageBox.Show(
-                "These office conversions use the built-in document renderer. They preserve extracted content and basic layout, but do not reproduce every source feature such as exact page setup, headers/footers, formula recalculation, or all cell/paragraph formatting. Continue?",
+        bool hasPowerPoint = otherPaths.Any(p => Path.GetExtension(p).Equals(".pptx", StringComparison.OrdinalIgnoreCase));
+        if ((hasExcel && !ExcelNativePdfExport.IsAvailable) || (hasWord && !OfficeNativePdfExport.IsWordAvailable))
+        {
+            if (MessageBox.Show(
+                "Microsoft Excel or Word is not installed. The built-in fallback may not preserve every original layout detail, including exact pagination, headers/footers, fonts, and page setup. Continue?",
                 "Office Conversion Limits", MessageBoxButton.OKCancel, MessageBoxImage.Information) != MessageBoxResult.OK)
+                return;
+        }
+        if (hasPowerPoint && !OfficeNativePdfExport.IsPowerPointAvailable)
+        {
+            MessageBox.Show("PowerPoint-to-PDF requires Microsoft PowerPoint to be installed.",
+                "PowerPoint Required", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
-
+        }
         if (imagePaths.Count > 0)
         {
             await RunBusyAsync("Converting image(s) to PDF...", async () =>
@@ -184,7 +193,7 @@ public sealed class MainViewModel : ObservableObject
             {
                 await RunBusyAsync($"Converting {Path.GetFileName(path)} to PDF...", async () =>
                 {
-                    byte[] pdfBytes = await Task.Run(() => OfficeConversionService.WordToPdf(path));
+                    byte[] pdfBytes = await OfficeConversionService.WordToPdfAsync(path);
                     OpenPdfBytesInNewTab(pdfBytes, null, Path.ChangeExtension(Path.GetFileName(path), ".pdf"), isDirty: true);
                 });
             }
@@ -192,8 +201,21 @@ public sealed class MainViewModel : ObservableObject
             {
                 await RunBusyAsync($"Converting {Path.GetFileName(path)} to PDF...", async () =>
                 {
-                    byte[] pdfBytes = await Task.Run(() => OfficeConversionService.ExcelToPdf(path));
-                    OpenPdfBytesInNewTab(pdfBytes, null, Path.ChangeExtension(Path.GetFileName(path), ".pdf"), isDirty: true);
+                    // Native Excel PDF rendering runs on a dedicated STA worker.
+                    // If Excel is unavailable, the Open XML/PdfSharp fallback stays
+                    // on the WPF dispatcher to avoid cross-thread font access.
+                    byte[] pdfBytes = await OfficeConversionService.ExcelToPdfAsync(path);
+                    await Application.Current.Dispatcher.InvokeAsync(() =>
+                        OpenPdfBytesInNewTab(pdfBytes, null, Path.ChangeExtension(Path.GetFileName(path), ".pdf"), isDirty: true));
+                });
+            }
+            else if (ext == ".pptx")
+            {
+                await RunBusyAsync($"Converting {Path.GetFileName(path)} to PDF...", async () =>
+                {
+                    byte[] pdfBytes = await OfficeConversionService.PowerPointToPdfAsync(path);
+                    await Application.Current.Dispatcher.InvokeAsync(() =>
+                        OpenPdfBytesInNewTab(pdfBytes, null, Path.ChangeExtension(Path.GetFileName(path), ".pdf"), isDirty: true));
                 });
             }
         }
@@ -828,7 +850,9 @@ public sealed class MainViewModel : ObservableObject
             byte[] baked = BakeForExport(ActiveTab);
             var progress = new Progress<(int Current, int Total)>(p =>
                 StatusMessage = $"Exporting PDF to Word: page {p.Current} of {p.Total}...");
-            await Task.Run(() => OfficeConversionService.PdfToWord(baked, dlg.FileName, targets, progress));
+            // Keep this conversion on the WPF dispatcher: PDF render/font backends can
+            // touch dispatcher-owned resources, and a worker causes cross-thread failures.
+            OfficeConversionService.PdfToWord(baked, dlg.FileName, targets, progress);
             StatusMessage = $"Exported {targets.Count} page(s) to {Path.GetFileName(dlg.FileName)}.";
             MessageBox.Show($"Exported {targets.Count} page(s) to Word:\n{dlg.FileName}", "PDF to Word", MessageBoxButton.OK, MessageBoxImage.Information);
         });
@@ -865,7 +889,9 @@ public sealed class MainViewModel : ObservableObject
             byte[] baked = BakeForExport(ActiveTab);
             var progress = new Progress<(int Current, int Total)>(p =>
                 StatusMessage = $"Exporting PowerPoint slide {p.Current} of {p.Total}...");
-            await Task.Run(() => OfficeConversionService.PdfToPowerPoint(baked, dlg.FileName, targets, optDlg.SelectedImageDpi, progress));
+            // Render and package on the owning dispatcher to avoid cross-thread access
+            // inside the PDF rendering stack.
+            OfficeConversionService.PdfToPowerPoint(baked, dlg.FileName, targets, optDlg.SelectedImageDpi, progress);
             StatusMessage = $"Exported {targets.Count} visual slide(s) to {Path.GetFileName(dlg.FileName)}.";
             MessageBox.Show(
                 $"Exported {targets.Count} PDF page(s) as image-based slides:\n{dlg.FileName}\n\nSlide contents are visual snapshots and are not editable PowerPoint text or shapes.",
@@ -896,16 +922,41 @@ public sealed class MainViewModel : ObservableObject
         };
         if (dlg.ShowDialog() != true) return;
 
+        var dispatcher = Application.Current.Dispatcher;
+        var exportTab = ActiveTab;
+        var exportTargets = targets.ToArray();
+        var outputPath = dlg.FileName;
+        var separateSheets = optDlg.ExcelSeparateSheets;
+
         await RunBusyAsync($"Exporting {targets.Count} page(s) to Excel (.xlsx)...", async () =>
         {
-            byte[] baked = BakeForExport(ActiveTab);
-            var progress = new Progress<(int Current, int Total)>(p =>
-                StatusMessage = $"Exporting PDF to Excel: page {p.Current} of {p.Total}...");
-            await Task.Run(() => OfficeConversionService.PdfToExcel(baked, dlg.FileName, targets, progress, optDlg.ExcelSeparateSheets));
-            StatusMessage = optDlg.ExcelSeparateSheets
-                ? $"Exported {targets.Count} worksheet(s) to {Path.GetFileName(dlg.FileName)}."
-                : $"Exported {targets.Count} page(s) to one worksheet in {Path.GetFileName(dlg.FileName)}.";
-            MessageBox.Show($"Exported {targets.Count} page(s) to Excel:\n{dlg.FileName}", "PDF to Excel", MessageBoxButton.OK, MessageBoxImage.Information);
+            // Snapshot all WPF-bound document state on the UI thread before starting
+            // the worker. The conversion worker must never touch the view model.
+            byte[] baked = BakeForExport(exportTab);
+            IProgress<(int Current, int Total)> progress = new Progress<(int Current, int Total)>(p =>
+            {
+                // Marshal explicitly: do not depend on whichever SynchronizationContext
+                // happens to be current when this operation is invoked.
+                if (dispatcher.CheckAccess())
+                    StatusMessage = $"Exporting PDF to Excel: page {p.Current} of {p.Total}...";
+                else
+                    dispatcher.BeginInvoke(() =>
+                        StatusMessage = $"Exporting PDF to Excel: page {p.Current} of {p.Total}...");
+            });
+
+            // PDF extraction/export remains on the WPF dispatcher because the current
+            // PDF processing stack may access dispatcher-owned resources.
+            OfficeConversionService.PdfToExcel(
+                baked, outputPath, exportTargets, progress, separateSheets);
+
+            await dispatcher.InvokeAsync(() =>
+            {
+                StatusMessage = separateSheets
+                    ? $"Exported {exportTargets.Length} worksheet(s) to {Path.GetFileName(outputPath)}."
+                    : $"Exported {exportTargets.Length} page(s) to one worksheet in {Path.GetFileName(outputPath)}.";
+                MessageBox.Show($"Exported {exportTargets.Length} page(s) to Excel:\n{outputPath}",
+                    "PDF to Excel", MessageBoxButton.OK, MessageBoxImage.Information);
+            });
         });
     }
 
@@ -954,6 +1005,13 @@ public sealed class MainViewModel : ObservableObject
     public async Task ConvertExcelToPdfAsync()
     {
         var dlg = new OpenFileDialog { Filter = "Excel Workbooks (*.xlsx)|*.xlsx" };
+        if (dlg.ShowDialog() != true) return;
+        await OpenExternalFilesAsync([dlg.FileName]);
+    }
+
+    public async Task ConvertPowerPointToPdfAsync()
+    {
+        var dlg = new OpenFileDialog { Filter = "PowerPoint Presentations (*.pptx)|*.pptx" };
         if (dlg.ShowDialog() != true) return;
         await OpenExternalFilesAsync([dlg.FileName]);
     }
