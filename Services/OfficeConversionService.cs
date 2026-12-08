@@ -117,6 +117,22 @@ public static class OfficeConversionService
         mainPart.Document.Save();
     }
 
+    public static Task<byte[]> WordToPdfAsync(string docxPath)
+    {
+        if (OfficeNativePdfExport.IsWordAvailable)
+            return Task.Run(() => OfficeNativePdfExport.TryExportWordToPdf(docxPath)
+                ?? throw new InvalidOperationException("Microsoft Word was detected but native PDF export returned no document."));
+        return Task.FromResult(WordToPdf(docxPath));
+    }
+
+    public static Task<byte[]> PowerPointToPdfAsync(string pptxPath)
+    {
+        if (!OfficeNativePdfExport.IsPowerPointAvailable)
+            return Task.FromException<byte[]>(new InvalidOperationException("PowerPoint-to-PDF requires Microsoft PowerPoint to be installed."));
+        return Task.Run(() => OfficeNativePdfExport.TryExportPowerPointToPdf(pptxPath)
+            ?? throw new InvalidOperationException("Microsoft PowerPoint was detected but native PDF export returned no document."));
+    }
+
     public static byte[] WordToPdf(string docxPath)
     {
         PdfFontHelper.EnsureInitialized();
