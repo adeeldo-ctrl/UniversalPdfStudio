@@ -623,6 +623,73 @@
                     </ScrollViewer>
                 </DockPanel>
             </Border>
+            <Border x:Name="OrganizePagesPanel" Grid.Column="1" Visibility="Collapsed"
+                    Background="{DynamicResource BgPrimaryBrush}" Padding="26,22">
+                <DockPanel LastChildFill="True">
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,16">
+                        <TextBlock Text="Organize Pages" FontSize="25" FontWeight="Bold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        <TextBlock Text="Reorder pages by dragging thumbnails. Select a page to use the page actions."
+                                   Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,5,0,12"/>
+                        <WrapPanel>
+                            <Button Content="↶ Rotate left" Style="{StaticResource ToolbarButtonStyle}" Click="RotateLeft_Click"/>
+                            <Button Content="↷ Rotate right" Style="{StaticResource ToolbarButtonStyle}" Click="RotateRight_Click"/>
+                            <Button Content="↑ Move up" Style="{StaticResource ToolbarButtonStyle}" Click="MoveUp_Click"/>
+                            <Button Content="↓ Move down" Style="{StaticResource ToolbarButtonStyle}" Click="MoveDown_Click"/>
+                            <Button Content="＋ Insert blank" Style="{StaticResource ToolbarButtonStyle}" Click="InsertPage_Click"/>
+                            <Button Content="Delete page" Style="{StaticResource ToolbarButtonStyle}" Click="DeletePage_Click"/>
+                            <Button Content="Extract pages" Style="{StaticResource ToolbarButtonStyle}" Click="ExtractPages_Click"/>
+                            <Button Content="Split PDF" Style="{StaticResource ToolbarButtonStyle}" Click="SplitPdf_Click"/>
+                        </WrapPanel>
+                    </StackPanel>
+                    <Border Background="{DynamicResource BgSecondaryBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                            BorderThickness="1" CornerRadius="12" Padding="14">
+                        <DockPanel>
+                            <TextBlock x:Name="OrganizerSelectionText" DockPanel.Dock="Bottom"
+                                       Text="Select a page" Foreground="{DynamicResource TextSecondaryBrush}"
+                                       Margin="4,12,4,0"/>
+                            <ListBox x:Name="OrganizerPageList" ItemsSource="{Binding ActiveTab.Pages}"
+                                     SelectedIndex="{Binding ActiveTab.CurrentPageIndex, Mode=TwoWay}"
+                                     SelectionMode="Single" AllowDrop="True"
+                                     Background="Transparent" BorderThickness="0"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                     PreviewMouseLeftButtonDown="Thumb_MouseDown"
+                                     PreviewMouseMove="Thumb_MouseMove" Drop="Thumb_Drop"
+                                     SelectionChanged="OrganizerPageList_SelectionChanged">
+                                <ListBox.ItemsPanel>
+                                    <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                                </ListBox.ItemsPanel>
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem">
+                                        <Setter Property="Padding" Value="0"/>
+                                        <Setter Property="Margin" Value="7"/>
+                                        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                        <Setter Property="Background" Value="Transparent"/>
+                                        <Setter Property="BorderThickness" Value="0"/>
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Width="176" Padding="10" CornerRadius="9"
+                                                Background="{DynamicResource BgSurfaceBrush}"
+                                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+                                            <StackPanel>
+                                                <Border Background="White" CornerRadius="4" Padding="4">
+                                                    <Image Source="{Binding ThumbnailImage}" Height="190" Stretch="Uniform"/>
+                                                </Border>
+                                                <TextBlock Text="{Binding PageNumber, StringFormat='Page {0}'}"
+                                                           HorizontalAlignment="Center" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,8,0,0"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </DockPanel>
+                    </Border>
+                </DockPanel>
+            </Border>
+
         </Grid>
 
         <!-- ROW 4: Status Bar & Zoom / Navigation -->
