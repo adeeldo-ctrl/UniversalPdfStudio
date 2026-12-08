@@ -95,7 +95,7 @@ No paid cloud conversion API, subscription SDK, or user-document upload service 
 - Word → PDF: prefer installed Word native export for layout, headers/footers, tables, fonts and pagination; retain a documented fallback.
 - PowerPoint → PDF: prefer installed PowerPoint native export for slide fidelity; explain dependency.
 - PDF → Word: current fidelity-first export embeds each rendered PDF page as a high-resolution image; add a separate editable-text mode later and label the trade-off clearly.
-- PDF → Excel: current mode extracts detected text into editable cells; improve table styling and consider a separate page-image workbook mode to preserve visual layout.
+- PDF → Excel: editable extraction now adds inferred column widths, grid borders, readable Aptos typography, and invariant numeric cell values; a separate page-image workbook mode remains a future option.
 - PDF → PowerPoint: current fidelity-first export uses one rendered page image per slide; add editable reconstruction only where reliable and label limitations.
 - PDF → JPEG/PNG: page range, resolution/DPI, quality, output naming, and batch export.
 - Never claim exact formatting preservation when the conversion engine cannot guarantee it.
@@ -138,6 +138,7 @@ No paid cloud conversion API, subscription SDK, or user-document upload service 
 - [x] Add duplicate page, insert first page from another PDF, and replace current page from another PDF.
 - [x] Add initial Export/Create/Combine action-card workspaces with real conversion and merge actions.
 - [x] Add optional free LibreOffice headless fallback for Word/Excel/PowerPoint to PDF when installed (no bundled runtime or paid service).
+- [x] Build a dedicated Forms workspace with live field search, empty states, change indicators, and Apply / Save actions.
 - [ ] Finish Forms workspace and advanced tool polish; continue conversion fidelity improvements.
 - [ ] Consolidated verification.
 - [ ] User approval for final build.
