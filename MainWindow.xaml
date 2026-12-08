@@ -292,7 +292,7 @@
                                          ToolTip="Home">
                                 <StackPanel Orientation="Horizontal"><TextBlock Text="⌂" Width="28"/><TextBlock Text="Home"/></StackPanel>
                             </RadioButton>
-                            <RadioButton x:Name="NavViewPdf" GroupName="AppNavigation" Tag="View PDF" IsChecked="True"
+                            <RadioButton x:Name="NavViewPdf" GroupName="AppNavigation" Tag="View PDF"
                                          Style="{StaticResource SidebarNavItemStyle}" Checked="WorkspaceNavigation_Checked"
                                          ToolTip="View PDF">
                                 <StackPanel Orientation="Horizontal"><TextBlock Text="▤" Width="28"/><TextBlock Text="View PDF"/></StackPanel>
