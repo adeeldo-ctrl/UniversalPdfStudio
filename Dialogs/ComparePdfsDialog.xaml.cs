@@ -64,6 +64,10 @@ public partial class ComparePdfsDialog : Window
         ExportReportButton.IsEnabled = false;
         PageResultsList.ItemsSource = null;
         DifferenceImage.Source = null;
+        OriginalPageImage.Source = null;
+        RevisedPageImage.Source = null;
+        OverlayOriginalImage.Source = null;
+        OverlayRevisedImage.Source = null;
         TextChanges.Text = string.Empty;
         SummaryText.Text = "Comparing pages…";
         StatusText.Text = "Rendering pages and comparing text locally.";
@@ -119,6 +123,14 @@ public partial class ComparePdfsDialog : Window
         DifferenceImage.Source = page.DifferenceImagePng is { Length: > 0 } png
             ? LoadImage(png)
             : null;
+        OriginalPageImage.Source = page.OriginalPageImagePng is { Length: > 0 } oldPng
+            ? LoadImage(oldPng) : null;
+        RevisedPageImage.Source = page.RevisedPageImagePng is { Length: > 0 } newPng
+            ? LoadImage(newPng) : null;
+        OverlayOriginalImage.Source = OriginalPageImage.Source;
+        OverlayRevisedImage.Source = RevisedPageImage.Source;
+        OverlayRevisedImage.Opacity = OverlayOpacitySlider.Value;
+        UpdatePreviewMode();
 
         var changes = new StringBuilder();
         if (page.AddedText.Count > 0)
@@ -132,6 +144,24 @@ public partial class ComparePdfsDialog : Window
         if (page.Difference == PdfPageDifferenceKind.Reordered)
             changes.AppendLine("This page was matched to a different page position in the revised PDF.");
         TextChanges.Text = changes.Length == 0 ? "No text changes detected." : changes.ToString();
+    }
+
+    private void PreviewMode_SelectionChanged(object sender, SelectionChangedEventArgs e) =>
+        UpdatePreviewMode();
+
+    private void UpdatePreviewMode()
+    {
+        if (DifferencePreview is null || SideBySidePreview is null || OverlayPreview is null) return;
+        DifferencePreview.Visibility = PreviewModeCombo.SelectedIndex == 0 ? Visibility.Visible : Visibility.Collapsed;
+        SideBySidePreview.Visibility = PreviewModeCombo.SelectedIndex == 1 ? Visibility.Visible : Visibility.Collapsed;
+        OverlayPreview.Visibility = PreviewModeCombo.SelectedIndex == 2 ? Visibility.Visible : Visibility.Collapsed;
+        OverlayControls.Visibility = PreviewModeCombo.SelectedIndex == 2 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void OverlayOpacitySlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (OverlayRevisedImage is not null)
+            OverlayRevisedImage.Opacity = e.NewValue;
     }
 
     private static BitmapImage LoadImage(byte[] bytes)
