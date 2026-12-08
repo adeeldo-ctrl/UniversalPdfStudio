@@ -737,7 +737,7 @@
                                 <TextBlock Text="No PDFs added yet. Select Add PDFs to build your combine queue."
                                            TextWrapping="Wrap" HorizontalAlignment="Center" VerticalAlignment="Center"
                                            Foreground="{DynamicResource TextSecondaryBrush}"
-                                           Visibility="{Binding HasCombineQueueItems, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}"/>
+                                           Visibility="{Binding HasNoCombineQueueItems, Converter={StaticResource BoolToVis}}"/>
                                 <ListBox x:Name="CombineQueueList" ItemsSource="{Binding CombineQueue}"
                                          SelectedItem="{Binding SelectedCombineFile, Mode=TwoWay}"
                                          Background="Transparent" BorderThickness="0"
