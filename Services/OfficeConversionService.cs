@@ -430,6 +430,14 @@ public static class OfficeConversionService
 
     public static byte[] ExcelToPdf(string xlsxPath)
     {
+        // Prefer Excel's native PDF renderer when Microsoft Excel is installed.
+        // This preserves workbook print layout, cell formatting, merged cells,
+        // row heights, column widths, formulas, and visible worksheets far more
+        // faithfully than reconstructing a table from Open XML cell values.
+        var nativePdf = ExcelNativePdfExport.TryExportWithInstalledExcel(xlsxPath);
+        if (nativePdf is not null)
+            return nativePdf;
+
         PdfFontHelper.EnsureInitialized();
         using var spreadsheet = SpreadsheetDocument.Open(xlsxPath, false);
         var wbPart = spreadsheet.WorkbookPart ?? throw new InvalidOperationException("Invalid Excel workbook.");
