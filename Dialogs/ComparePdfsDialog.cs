@@ -233,13 +233,15 @@ public sealed class ComparePdfsDialog : Window
 
         int index = _pages.SelectedIndex;
         var page = _comparison.Pages[index];
+        byte[] originalBytes = _originalBytes;
+        byte[] revisedBytes = _revisedBytes;
         try
         {
             _originalImage.Source = page.OriginalPageNumber is int oldPage
-                ? await Task.Run(() => PdfRenderService.RenderPageToBitmapSource(_originalBytes, oldPage - 1, 100))
+                ? await Task.Run(() => PdfRenderService.RenderPageToBitmapSource(originalBytes, oldPage - 1, 100))
                 : null;
             _revisedImage.Source = page.RevisedPageNumber is int newPage
-                ? await Task.Run(() => PdfRenderService.RenderPageToBitmapSource(_revisedBytes, newPage - 1, 100))
+                ? await Task.Run(() => PdfRenderService.RenderPageToBitmapSource(revisedBytes, newPage - 1, 100))
                 : null;
             _differenceImage.Source = page.DifferenceImagePng is { Length: > 0 } diff
                 ? PdfRenderService.BitmapSourceFromPng(diff)
