@@ -74,7 +74,7 @@ public partial class ToolOptionsDialog : Window
             case ToolDialogKind.OcrPdf:
                 Title = "OCR Scanned PDF";
                 HeaderTitle.Text = "Run Optical Character Recognition (OCR)";
-                SubTitle.Text = "Uses offline Windows OCR to place selectable/searchable text over the scanned page. Choose the closest installed font for later edits; exact font recovery from an image is not guaranteed.";
+                SubTitle.Text = "Enhances contrast on low-quality scans, then uses offline Windows OCR to place selectable/searchable text over the scanned page. Choose the closest installed font for later edits; exact font recovery from an image is not guaranteed.";
                 OcrPanel.Visibility = Visibility.Visible;
                 if (ocrLanguages is not null)
                 {
