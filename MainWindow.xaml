@@ -629,7 +629,44 @@
                         </StackPanel>
                     </StackPanel>
                     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                        <WrapPanel x:Name="WorkspaceCardsPanel" ItemWidth="286" ItemHeight="190"/>
+                        <StackPanel>
+                            <WrapPanel x:Name="WorkspaceCardsPanel" ItemWidth="286" ItemHeight="190"/>
+                            <StackPanel x:Name="HomeActivityPanel" Visibility="Collapsed" Margin="0,20,0,0">
+                                <TextBlock Text="Recent activity" FontSize="18" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource TextPrimaryBrush}" Margin="2,0,0,10"/>
+                                <Border Background="{DynamicResource BgSecondaryBrush}"
+                                        BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                        CornerRadius="12" Padding="12">
+                                    <StackPanel>
+                                        <TextBlock Text="Activity will appear here as you open, pin, combine, and fill PDF documents."
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" Margin="4,6"
+                                                   Visibility="{Binding HasNoRecentActivity, Converter={StaticResource BoolToVis}}"/>
+                                        <ItemsControl ItemsSource="{Binding RecentActivity}"
+                                                      Visibility="{Binding HasRecentActivity, Converter={StaticResource BoolToVis}}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Grid Margin="4,7">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="130"/>
+                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="110"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Text="{Binding Action}" FontWeight="SemiBold"
+                                                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                        <TextBlock Grid.Column="1" Text="{Binding FileName}"
+                                                                   TextTrimming="CharacterEllipsis"
+                                                                   Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                                        <TextBlock Grid.Column="2" Text="{Binding DisplayTime}"
+                                                                   HorizontalAlignment="Right"
+                                                                   Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11"/>
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </StackPanel>
                     </ScrollViewer>
                 </DockPanel>
             </Border>
