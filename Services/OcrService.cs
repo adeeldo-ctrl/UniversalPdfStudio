@@ -20,7 +20,8 @@ public static class OcrService
         IReadOnlyList<int> pageIndices,
         string? languageTag = null,
         int renderDpi = 300,
-        string? fontFamily = null)
+        string? fontFamily = null,
+        bool visibleEditableText = false)
     {
         PdfFontHelper.EnsureInitialized();
 
@@ -61,8 +62,12 @@ public static class OcrService
             sb.AppendLine();
 
             var page = doc.Pages[pageIdx];
-            // Prepend invisible searchable text layer behind the scanned page content
-            using var gfx = XGraphics.FromPdfPage(page, XGraphicsPdfPageOptions.Prepend);
+            // Editable reconstruction masks the scanned word area and places visible PDF text
+            // above it. Searchable-only mode retains the original scan untouched.
+            using var sourceBitmap = visibleEditableText ? SKBitmap.Decode(pngBytes) : null;
+            using var gfx = XGraphics.FromPdfPage(
+                page,
+                visibleEditableText ? XGraphicsPdfPageOptions.Append : XGraphicsPdfPageOptions.Prepend);
             PdfEditorService.ApplyVisualTransform(gfx, page);
             var invisibleBrush = new XSolidBrush(XColor.FromArgb(1, 0, 0, 0));
             string selectedFontFamily = string.IsNullOrWhiteSpace(fontFamily) ? "Arial" : fontFamily.Trim();
@@ -75,10 +80,46 @@ public static class OcrService
                     totalWords++;
                     double x = word.BoundingRect.X * ptPerPixel;
                     double y = word.BoundingRect.Y * ptPerPixel;
-                    double h = Math.Max(6, word.BoundingRect.Height * ptPerPixel);
-                    double fontSize = Math.Clamp(h * 0.85, 6, 72);
-                    var font = PdfFontHelper.CreateXFont(selectedFontFamily, fontSize, false, false);
-                    gfx.DrawString(word.Text, font, invisibleBrush, new XPoint(x, y + fontSize));
+                    double width = Math.Max(2, word.BoundingRect.Width * ptPerPixel);
+                    double height = Math.Max(6, word.BoundingRect.Height * ptPerPixel);
+
+                    if (visibleEditableText && sourceBitmap is not null)
+                    {
+                        int pixelX = (int)Math.Floor(word.BoundingRect.X);
+                        int pixelY = (int)Math.Floor(word.BoundingRect.Y);
+                        int pixelWidth = Math.Max(1, (int)Math.Ceiling(word.BoundingRect.Width));
+                        int pixelHeight = Math.Max(1, (int)Math.Ceiling(word.BoundingRect.Height));
+                        SKColor background = SampleBorderColor(sourceBitmap, pixelX, pixelY, pixelWidth, pixelHeight);
+                        SKColor foreground = SampleTextColor(sourceBitmap, pixelX, pixelY, pixelWidth, pixelHeight, background);
+
+                        double padding = 0.35;
+                        gfx.DrawRectangle(
+                            new XSolidBrush(XColor.FromArgb(255, background.Red, background.Green, background.Blue)),
+                            new XRect(x - padding, y - padding, width + padding * 2, height + padding * 2));
+
+                        double fontSize = Math.Clamp(height * 0.82, 6, 72);
+                        bool bold = EstimateBold(sourceBitmap, pixelX, pixelY, pixelWidth, pixelHeight, background);
+                        var font = PdfFontHelper.CreateXFont(selectedFontFamily, fontSize, bold, false);
+                        XSize measured = gfx.MeasureString(word.Text, font);
+                        if (measured.Width > width && measured.Width > 0)
+                        {
+                            fontSize = Math.Max(5, fontSize * width / measured.Width * 0.96);
+                            font = PdfFontHelper.CreateXFont(selectedFontFamily, fontSize, bold, false);
+                        }
+
+                        gfx.DrawString(
+                            word.Text,
+                            font,
+                            new XSolidBrush(XColor.FromArgb(255, foreground.Red, foreground.Green, foreground.Blue)),
+                            new XRect(x, y, width, height),
+                            XStringFormats.Center);
+                    }
+                    else
+                    {
+                        double fontSize = Math.Clamp(height * 0.85, 6, 72);
+                        var font = PdfFontHelper.CreateXFont(selectedFontFamily, fontSize, false, false);
+                        gfx.DrawString(word.Text, font, invisibleBrush, new XPoint(x, y + fontSize));
+                    }
                 }
             }
         }
@@ -130,6 +171,94 @@ public static class OcrService
 
         using var encoded = enhanced.Encode(SKEncodedImageFormat.Png, 100);
         return encoded.ToArray();
+    }
+
+    private static SKColor SampleBorderColor(SKBitmap bitmap, int x, int y, int width, int height)
+    {
+        var samples = new List<SKColor>();
+        int left = Math.Max(0, x - 3);
+        int top = Math.Max(0, y - 3);
+        int right = Math.Min(bitmap.Width - 1, x + width + 2);
+        int bottom = Math.Min(bitmap.Height - 1, y + height + 2);
+
+        for (int px = left; px <= right; px++)
+        {
+            for (int py = top; py <= Math.Min(bitmap.Height - 1, y - 1); py++)
+                samples.Add(bitmap.GetPixel(px, py));
+            for (int py = Math.Max(0, y + height); py <= bottom; py++)
+                samples.Add(bitmap.GetPixel(px, py));
+        }
+
+        for (int py = Math.Max(0, y); py < Math.Min(bitmap.Height, y + height); py++)
+        {
+            for (int px = left; px < Math.Min(bitmap.Width, x); px++)
+                samples.Add(bitmap.GetPixel(px, py));
+            for (int px = Math.Max(0, x + width); px <= right; px++)
+                samples.Add(bitmap.GetPixel(px, py));
+        }
+
+        if (samples.Count == 0) return SKColors.White;
+        byte red = Median(samples.Select(color => color.Red));
+        byte green = Median(samples.Select(color => color.Green));
+        byte blue = Median(samples.Select(color => color.Blue));
+        return new SKColor(red, green, blue, 255);
+    }
+
+    private static SKColor SampleTextColor(SKBitmap bitmap, int x, int y, int width, int height, SKColor background)
+    {
+        int left = Math.Clamp(x, 0, bitmap.Width - 1);
+        int top = Math.Clamp(y, 0, bitmap.Height - 1);
+        int right = Math.Clamp(x + width, left + 1, bitmap.Width);
+        int bottom = Math.Clamp(y + height, top + 1, bitmap.Height);
+        double backgroundLuma = 0.2126 * background.Red + 0.7152 * background.Green + 0.0722 * background.Blue;
+        var ink = new List<SKColor>();
+
+        for (int py = top; py < bottom; py++)
+        {
+            for (int px = left; px < right; px++)
+            {
+                var color = bitmap.GetPixel(px, py);
+                double luma = 0.2126 * color.Red + 0.7152 * color.Green + 0.0722 * color.Blue;
+                if (luma < backgroundLuma - 24)
+                    ink.Add(color);
+            }
+        }
+
+        if (ink.Count == 0) return new SKColor(20, 20, 20, 255);
+        return new SKColor(
+            (byte)ink.Average(color => color.Red),
+            (byte)ink.Average(color => color.Green),
+            (byte)ink.Average(color => color.Blue),
+            255);
+    }
+
+    private static bool EstimateBold(SKBitmap bitmap, int x, int y, int width, int height, SKColor background)
+    {
+        int left = Math.Clamp(x, 0, bitmap.Width - 1);
+        int top = Math.Clamp(y, 0, bitmap.Height - 1);
+        int right = Math.Clamp(x + width, left + 1, bitmap.Width);
+        int bottom = Math.Clamp(y + height, top + 1, bitmap.Height);
+        double backgroundLuma = 0.2126 * background.Red + 0.7152 * background.Green + 0.0722 * background.Blue;
+        int inkPixels = 0;
+        int totalPixels = Math.Max(1, (right - left) * (bottom - top));
+
+        for (int py = top; py < bottom; py++)
+        {
+            for (int px = left; px < right; px++)
+            {
+                var color = bitmap.GetPixel(px, py);
+                double luma = 0.2126 * color.Red + 0.7152 * color.Green + 0.0722 * color.Blue;
+                if (luma < backgroundLuma - 24) inkPixels++;
+            }
+        }
+
+        return inkPixels / (double)totalPixels > 0.22;
+    }
+
+    private static byte Median(IEnumerable<byte> values)
+    {
+        byte[] sorted = values.OrderBy(value => value).ToArray();
+        return sorted[sorted.Length / 2];
     }
 
     private static int FindPercentile(int[] histogram, int total, double percentile)
