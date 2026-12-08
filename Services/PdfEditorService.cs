@@ -432,13 +432,13 @@ public static class PdfEditorService
             using var graphics = XGraphics.FromPdfPage(page, XGraphicsPdfPageOptions.Append);
             ApplyVisualTransform(graphics, page);
             var (visualWidth, visualHeight) = GetVisualSize(page);
-            string number = (startingNumber + index).ToString("D" + digitWidth, CultureInfo.InvariantCulture);
+            string number = ((long)startingNumber + index).ToString("D" + digitWidth, CultureInfo.InvariantCulture);
             string label = (prefix ?? string.Empty) + number + (includeTotalPages
                 ? " / " + totalPages.ToString(CultureInfo.InvariantCulture)
                 : string.Empty) + (suffix ?? string.Empty);
 
-            const double margin = 22;
-            double boxWidth = Math.Min(240, Math.Max(100, visualWidth - margin * 2));
+            double margin = Math.Min(22, Math.Max(4, visualWidth * 0.05));
+            double boxWidth = Math.Min(240, Math.Max(20, visualWidth - margin * 2));
             const double boxHeight = 26;
             double x = position switch
             {
