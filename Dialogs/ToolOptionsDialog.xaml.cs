@@ -26,6 +26,7 @@ public partial class ToolOptionsDialog : Window
         CompressHigh.IsChecked == true ? CompressionLevel.High : CompressionLevel.Medium;
     public string SelectedOcrLanguage => OcrLangCombo.SelectedItem?.ToString() ?? string.Empty;
     public string SelectedOcrFontFamily => OcrFontCombo.SelectedItem?.ToString() ?? "Arial";
+    public bool OcrVisibleEditableResult => OcrEditableCheck.IsChecked == true;
     public string OcrRangeResult => OcrRangeBox.Text;
     public bool ExportAllPages => ExportAllRadio.IsChecked == true;
     public string ExportPageRangeText => ExportRangeBox.Text;
