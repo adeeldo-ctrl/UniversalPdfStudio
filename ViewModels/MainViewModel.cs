@@ -1615,7 +1615,7 @@ public sealed class MainViewModel : ObservableObject
 
         if (extracted is not null)
         {
-            StatusMessage = $"OCR complete — recognized {wordCount} words and embedded searchable text layer.";
+            StatusMessage = $"OCR complete — recognized {wordCount} words and embedded a selectable/searchable text layer. Use Edit PDF to work with recognized text where supported.";
             var resDlg = new ToolOptionsDialog(ToolDialogKind.ShowOcrText, ActiveTab.PageCount, ocrText: extracted)
             {
                 Owner = Application.Current.MainWindow
