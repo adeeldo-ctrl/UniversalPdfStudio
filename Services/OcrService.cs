@@ -87,6 +87,14 @@ public static class OcrService
         {
             if (pageIdx < 0 || pageIdx >= doc.PageCount) continue;
 
+            progress?.Report(new OcrProgressUpdate(
+                pageIdx + 1,
+                totalDocumentPages > 0 ? totalDocumentPages : doc.PageCount,
+                completedScannedPages,
+                orderedPages.Count,
+                totalWords,
+                "Scanning page image and preparing text recognition"));
+
             byte[] pngBytes = await Task.Run(() => PdfRenderService.RenderPagePngBytes(pdfBytes, pageIdx, renderDpi));
             byte[] enhancedPng = EnhanceForOcr(pngBytes);
             using var ras = new InMemoryRandomAccessStream();
@@ -96,7 +104,6 @@ public static class OcrService
             var decoder = await BitmapDecoder.CreateAsync(ras);
             using var softwareBitmap = await decoder.GetSoftwareBitmapAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied);
             var ocrResult = await engine.RecognizeAsync(softwareBitmap);
-            int wordsOnPage = ocrResult.Lines.Sum(line => line.Words.Count(word => !string.IsNullOrWhiteSpace(word.Text)));
 
             sb.AppendLine($"--- Page {pageIdx + 1} ---");
             sb.AppendLine(ocrResult.Text);
