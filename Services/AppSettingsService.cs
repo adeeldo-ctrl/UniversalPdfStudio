@@ -8,6 +8,7 @@ public sealed class AppSettings
     // Existing installations retain their saved dark/light preference. New installs
     // start in the Hybrid theme (light canvas + navy navigation).
     public bool IsDarkTheme { get; set; } = false;
+    public List<string> RecentFiles { get; set; } = [];
 }
 
 public static class AppSettingsService
