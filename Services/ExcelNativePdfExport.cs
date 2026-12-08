@@ -41,6 +41,7 @@ internal static class ExcelNativePdfExport
                 excel.DisplayAlerts = false;
                 excel.ScreenUpdating = false;
                 excel.EnableEvents = false;
+                excel.AutomationSecurity = 3; // msoAutomationSecurityForceDisable
 
                 workbooks = excel.Workbooks;
                 dynamic books = workbooks;
@@ -87,18 +88,18 @@ internal static class ExcelNativePdfExport
 
                 try
                 {
-                    if (application is not null)
-                    {
-                        ((dynamic)application).Quit();
-                        Marshal.FinalReleaseComObject(application);
-                    }
+                    if (workbooks is not null)
+                        Marshal.FinalReleaseComObject(workbooks);
                 }
                 catch { }
 
                 try
                 {
-                    if (workbooks is not null)
-                        Marshal.FinalReleaseComObject(workbooks);
+                    if (application is not null)
+                    {
+                        ((dynamic)application).Quit();
+                        Marshal.FinalReleaseComObject(application);
+                    }
                 }
                 catch { }
             }
