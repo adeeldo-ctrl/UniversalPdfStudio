@@ -10,7 +10,8 @@ public enum PdfPageDifferenceKind
     Unchanged,
     Changed,
     Added,
-    Removed
+    Removed,
+    Reordered
 }
 
 public sealed record PdfPageComparisonResult(
@@ -32,12 +33,15 @@ public sealed record PdfComparisonResult(
     IReadOnlyList<PdfPageComparisonResult> Pages);
 
 /// <summary>
-/// Local, source-preserving comparison of two PDF documents.
-/// Page alignment is ordinal in this first version; inserted/reordered page matching
-/// is intentionally left to a later fingerprint-based alignment layer.
+/// Local, source-preserving comparison. Text fingerprints align pages across insertions
+/// and removals; a second matching pass identifies moved pages. Scanned/image-only pages
+/// use ordinal fallback because their visual identity cannot be inferred from text alone.
 /// </summary>
 public static class PdfComparisonService
 {
+    private const double GapCost = 0.53;
+    private const double ReorderMatchThreshold = 0.72;
+
     public static Task<PdfComparisonResult> CompareAsync(
         byte[] originalPdf,
         byte[] revisedPdf,
@@ -68,70 +72,202 @@ public static class PdfComparisonService
 
         int originalCount = originalTextPdf.NumberOfPages;
         int revisedCount = revisedTextPdf.NumberOfPages;
-        var originalPageMetas = PdfRenderService.GetPageMetas(originalPdf);
-        var revisedPageMetas = PdfRenderService.GetPageMetas(revisedPdf);
-        int total = Math.Max(originalCount, revisedCount);
-        var results = new List<PdfPageComparisonResult>(total);
+        var originalMetas = PdfRenderService.GetPageMetas(originalPdf);
+        var revisedMetas = PdfRenderService.GetPageMetas(revisedPdf);
+        var originalTexts = Enumerable.Range(1, originalCount)
+            .Select(page => NormalizeText(originalTextPdf.GetPage(page).Text)).ToArray();
+        var revisedTexts = Enumerable.Range(1, revisedCount)
+            .Select(page => NormalizeText(revisedTextPdf.GetPage(page).Text)).ToArray();
 
-        for (int index = 0; index < total; index++)
+        var aligned = AlignPages(originalTexts, revisedTexts, originalMetas, revisedMetas);
+        MatchMovedPages(aligned, originalTexts, revisedTexts, originalMetas, revisedMetas);
+        aligned = aligned.OrderBy(pair => pair.OriginalIndex ?? int.MaxValue)
+            .ThenBy(pair => pair.RevisedIndex ?? int.MaxValue).ToList();
+
+        var results = new List<PdfPageComparisonResult>(aligned.Count);
+        foreach (var pair in aligned)
         {
             cancellationToken.ThrowIfCancellationRequested();
-
-            bool hasOriginal = index < originalCount;
-            bool hasRevised = index < revisedCount;
-            string oldText = hasOriginal ? NormalizeText(originalTextPdf.GetPage(index + 1).Text) : string.Empty;
-            string newText = hasRevised ? NormalizeText(revisedTextPdf.GetPage(index + 1).Text) : string.Empty;
-            var (added, removed) = GetTextChanges(oldText, newText);
+            bool hasOriginal = pair.OriginalIndex.HasValue;
+            bool hasRevised = pair.RevisedIndex.HasValue;
+            int oldIndex = pair.OriginalIndex ?? -1;
+            int newIndex = pair.RevisedIndex ?? -1;
 
             if (!hasOriginal || !hasRevised)
             {
+                string oldText = hasOriginal ? originalTexts[oldIndex] : string.Empty;
+                string newText = hasRevised ? revisedTexts[newIndex] : string.Empty;
+                var (added, removed) = GetTextChanges(oldText, newText);
                 results.Add(new PdfPageComparisonResult(
-                    hasOriginal ? index + 1 : null,
-                    hasRevised ? index + 1 : null,
+                    hasOriginal ? oldIndex + 1 : null,
+                    hasRevised ? newIndex + 1 : null,
                     hasOriginal ? PdfPageDifferenceKind.Removed : PdfPageDifferenceKind.Added,
-                    100d,
-                    false,
-                    added,
-                    removed,
-                    null));
+                    100d, false, added, removed, null));
                 continue;
             }
 
-            byte[] originalPng = PdfRenderService.RenderPagePngBytes(originalPdf, index, dpi);
-            byte[] revisedPng = PdfRenderService.RenderPagePngBytes(revisedPdf, index, dpi);
-            using var oldBitmap = SKBitmap.Decode(originalPng)
-                ?? throw new InvalidDataException($"Could not decode original page {index + 1}.");
-            using var newBitmap = SKBitmap.Decode(revisedPng)
-                ?? throw new InvalidDataException($"Could not decode revised page {index + 1}.");
-
-            var oldMeta = originalPageMetas[index];
-            var newMeta = revisedPageMetas[index];
+            string originalText = originalTexts[oldIndex];
+            string revisedText = revisedTexts[newIndex];
+            var (addedText, removedText) = GetTextChanges(originalText, revisedText);
+            var oldMeta = originalMetas[oldIndex];
+            var newMeta = revisedMetas[newIndex];
             bool sizeChanged = Math.Abs(oldMeta.WidthPt - newMeta.WidthPt) > 0.5 ||
                                Math.Abs(oldMeta.HeightPt - newMeta.HeightPt) > 0.5 ||
                                oldMeta.Rotation != newMeta.Rotation;
-            byte[] diffPng = CreateDifferenceImage(oldBitmap, newBitmap, threshold, out double differencePercent);
-            bool textChanged = added.Count > 0 || removed.Count > 0;
-            bool changed = sizeChanged || differencePercent > 0.01 || textChanged;
 
+            byte[] oldPng = PdfRenderService.RenderPagePngBytes(originalPdf, oldIndex, dpi);
+            byte[] newPng = PdfRenderService.RenderPagePngBytes(revisedPdf, newIndex, dpi);
+            using var oldBitmap = SKBitmap.Decode(oldPng)
+                ?? throw new InvalidDataException($"Could not decode original page {oldIndex + 1}.");
+            using var newBitmap = SKBitmap.Decode(newPng)
+                ?? throw new InvalidDataException($"Could not decode revised page {newIndex + 1}.");
+
+            byte[] diffPng = CreateDifferenceImage(oldBitmap, newBitmap, threshold, out double visualDifference);
+            bool textChanged = addedText.Count > 0 || removedText.Count > 0;
+            bool moved = pair.IsReordered;
+            bool changed = moved || sizeChanged || visualDifference > 0.01 || textChanged;
             results.Add(new PdfPageComparisonResult(
-                index + 1,
-                index + 1,
-                changed ? PdfPageDifferenceKind.Changed : PdfPageDifferenceKind.Unchanged,
-                differencePercent,
-                sizeChanged,
-                added,
-                removed,
-                diffPng));
+                oldIndex + 1,
+                newIndex + 1,
+                moved ? PdfPageDifferenceKind.Reordered :
+                    changed ? PdfPageDifferenceKind.Changed : PdfPageDifferenceKind.Unchanged,
+                visualDifference, sizeChanged, addedText, removedText, diffPng));
         }
 
         return new PdfComparisonResult(
             originalCount,
             revisedCount,
-            results.Count(page => page.Difference == PdfPageDifferenceKind.Changed),
+            results.Count(page => page.Difference is PdfPageDifferenceKind.Changed or PdfPageDifferenceKind.Reordered),
             results.Count(page => page.Difference == PdfPageDifferenceKind.Added),
             results.Count(page => page.Difference == PdfPageDifferenceKind.Removed),
             results);
     }
+
+    private static List<PagePair> AlignPages(
+        string[] original,
+        string[] revised,
+        IReadOnlyList<(double WidthPt, double HeightPt, int Rotation)> oldMetas,
+        IReadOnlyList<(double WidthPt, double HeightPt, int Rotation)> newMetas)
+    {
+        int m = original.Length, n = revised.Length;
+        var cost = new double[m + 1, n + 1];
+        var step = new byte[m + 1, n + 1]; // 1=match, 2=remove, 3=add
+        for (int i = 1; i <= m; i++) { cost[i, 0] = i * GapCost; step[i, 0] = 2; }
+        for (int j = 1; j <= n; j++) { cost[0, j] = j * GapCost; step[0, j] = 3; }
+
+        for (int i = 1; i <= m; i++)
+        {
+            for (int j = 1; j <= n; j++)
+            {
+                double similarity = PageSimilarity(original[i - 1], revised[j - 1],
+                    oldMetas[i - 1], newMetas[j - 1], i - 1 == j - 1);
+                double matchCost = cost[i - 1, j - 1] + (1.08 - similarity);
+                double removeCost = cost[i - 1, j] + GapCost;
+                double addCost = cost[i, j - 1] + GapCost;
+                if (matchCost <= removeCost && matchCost <= addCost)
+                {
+                    cost[i, j] = matchCost; step[i, j] = 1;
+                }
+                else if (removeCost <= addCost)
+                {
+                    cost[i, j] = removeCost; step[i, j] = 2;
+                }
+                else
+                {
+                    cost[i, j] = addCost; step[i, j] = 3;
+                }
+            }
+        }
+
+        var pairs = new List<PagePair>();
+        int x = m, y = n;
+        while (x > 0 || y > 0)
+        {
+            byte action = step[x, y];
+            if (x > 0 && y > 0 && action == 1)
+            {
+                pairs.Add(new PagePair(x - 1, y - 1, false)); x--; y--;
+            }
+            else if (x > 0 && (y == 0 || action == 2))
+            {
+                pairs.Add(new PagePair(x - 1, null, false)); x--;
+            }
+            else
+            {
+                pairs.Add(new PagePair(null, y - 1, false)); y--;
+            }
+        }
+
+        pairs.Reverse();
+        // Textless pages cannot be fingerprinted reliably. Keep same-position scan pages
+        // paired when both documents have equal page counts, rather than reporting all as add/remove.
+        if (original.Length == revised.Length)
+        {
+            var pairedOld = pairs.Where(p => p.OriginalIndex.HasValue).Select(p => p.OriginalIndex!.Value).ToHashSet();
+            var pairedNew = pairs.Where(p => p.RevisedIndex.HasValue).Select(p => p.RevisedIndex!.Value).ToHashSet();
+            for (int i = 0; i < original.Length; i++)
+            {
+                if (string.IsNullOrWhiteSpace(original[i]) && string.IsNullOrWhiteSpace(revised[i]) &&
+                    !pairedOld.Contains(i) && !pairedNew.Contains(i))
+                {
+                    pairs.Add(new PagePair(i, i, false));
+                }
+            }
+        }
+        return pairs;
+    }
+
+    private static void MatchMovedPages(
+        List<PagePair> pairs,
+        string[] original,
+        string[] revised,
+        IReadOnlyList<(double WidthPt, double HeightPt, int Rotation)> oldMetas,
+        IReadOnlyList<(double WidthPt, double HeightPt, int Rotation)> newMetas)
+    {
+        var removed = pairs.Where(p => p.OriginalIndex.HasValue && !p.RevisedIndex.HasValue).ToList();
+        var added = pairs.Where(p => !p.OriginalIndex.HasValue && p.RevisedIndex.HasValue).ToList();
+        foreach (var oldPair in removed)
+        {
+            int oldIndex = oldPair.OriginalIndex!.Value;
+            var best = added.Select(candidate =>
+                (Pair: candidate, Score: PageSimilarity(original[oldIndex], revised[candidate.RevisedIndex!.Value],
+                    oldMetas[oldIndex], newMetas[candidate.RevisedIndex.Value], false)))
+                .OrderByDescending(item => item.Score).FirstOrDefault();
+            if (best.Pair is null || best.Score < ReorderMatchThreshold) continue;
+            pairs.Remove(oldPair);
+            pairs.Remove(best.Pair);
+            pairs.Add(new PagePair(oldIndex, best.Pair.RevisedIndex, true));
+            added.Remove(best.Pair);
+        }
+    }
+
+    private static double PageSimilarity(
+        string original,
+        string revised,
+        (double WidthPt, double HeightPt, int Rotation) oldMeta,
+        (double WidthPt, double HeightPt, int Rotation) newMeta,
+        bool sameOrdinal)
+    {
+        var oldWords = original.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .ToHashSet(StringComparer.Ordinal);
+        var newWords = revised.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .ToHashSet(StringComparer.Ordinal);
+        double textScore;
+        if (oldWords.Count == 0 && newWords.Count == 0)
+            textScore = sameOrdinal ? 0.72 : 0.05;
+        else if (oldWords.Count == 0 || newWords.Count == 0)
+            textScore = 0;
+        else
+            textScore = oldWords.Intersect(newWords, StringComparer.Ordinal).Count() /
+                        (double)oldWords.Union(newWords, StringComparer.Ordinal).Count();
+
+        double oldRatio = oldMeta.WidthPt / Math.Max(1, oldMeta.HeightPt);
+        double newRatio = newMeta.WidthPt / Math.Max(1, newMeta.HeightPt);
+        double geometry = Math.Clamp(1 - Math.Abs(oldRatio - newRatio), 0, 1) * 0.08;
+        return Math.Clamp(textScore * 0.92 + geometry, 0, 1);
+    }
+
+    private sealed record PagePair(int? OriginalIndex, int? RevisedIndex, bool IsReordered);
 
     private static byte[] CreateDifferenceImage(
         SKBitmap original,
@@ -139,31 +275,28 @@ public static class PdfComparisonService
         byte threshold,
         out double differencePercent)
     {
+        // Normalize each page into a shared canvas while preserving aspect ratio. This
+        // prevents a page-size change from shifting all pixels and inflating the diff.
         int width = Math.Max(original.Width, revised.Width);
         int height = Math.Max(original.Height, revised.Height);
+        using var normalizedOld = new SKBitmap(width, height, SKColorType.Rgba8888, SKAlphaType.Premul);
+        using var normalizedNew = new SKBitmap(width, height, SKColorType.Rgba8888, SKAlphaType.Premul);
+        DrawContained(normalizedOld, original);
+        DrawContained(normalizedNew, revised);
         using var output = new SKBitmap(width, height, SKColorType.Rgba8888, SKAlphaType.Premul);
         int different = 0;
         int compared = checked(width * height);
-
-        using (var canvas = new SKCanvas(output))
-        {
-            canvas.Clear(SKColors.White);
-            canvas.Flush();
-        }
+        using (var canvas = new SKCanvas(output)) { canvas.Clear(SKColors.White); canvas.Flush(); }
 
         for (int y = 0; y < height; y++)
         {
             for (int x = 0; x < width; x++)
             {
-                SKColor a = x < original.Width && y < original.Height
-                    ? original.GetPixel(x, y) : SKColors.White;
-                SKColor b = x < revised.Width && y < revised.Height
-                    ? revised.GetPixel(x, y) : SKColors.White;
-
+                SKColor a = normalizedOld.GetPixel(x, y);
+                SKColor b = normalizedNew.GetPixel(x, y);
                 int delta = Math.Max(
                     Math.Max(Math.Abs(a.Red - b.Red), Math.Abs(a.Green - b.Green)),
                     Math.Max(Math.Abs(a.Blue - b.Blue), Math.Abs(a.Alpha - b.Alpha)));
-
                 if (delta <= threshold) continue;
                 different++;
                 output.SetPixel(x, y, new SKColor(235, 45, 55, 210));
@@ -175,8 +308,22 @@ public static class PdfComparisonService
         return encoded.ToArray();
     }
 
+    private static void DrawContained(SKBitmap destination, SKBitmap source)
+    {
+        using var canvas = new SKCanvas(destination);
+        canvas.Clear(SKColors.White);
+        float scale = Math.Min(destination.Width / (float)source.Width, destination.Height / (float)source.Height);
+        float width = source.Width * scale;
+        float height = source.Height * scale;
+        float left = (destination.Width - width) / 2;
+        float top = (destination.Height - height) / 2;
+        using var paint = new SKPaint { FilterQuality = SKFilterQuality.High, IsAntialias = true };
+        canvas.DrawBitmap(source, new SKRect(left, top, left + width, top + height), paint);
+        canvas.Flush();
+    }
+
     private static string NormalizeText(string text) =>
-        string.Join(" ", text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        string.Join(" ", text.ToLowerInvariant().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
     private static (IReadOnlyList<string> Added, IReadOnlyList<string> Removed) GetTextChanges(
         string original,
@@ -195,7 +342,6 @@ public static class PdfComparisonService
         var removed = oldCounts.SelectMany(pair =>
                 Enumerable.Repeat(pair.Key, Math.Max(0, pair.Value - newCounts.GetValueOrDefault(pair.Key))))
             .Take(500).ToList();
-
         return (added, removed);
     }
 }
