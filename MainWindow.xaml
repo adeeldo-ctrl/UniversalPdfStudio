@@ -158,9 +158,9 @@
                 </TabItem>
                 <TabItem Header="Convert">
                     <WrapPanel VerticalAlignment="Center" Margin="0,5,0,0">
-                        <Button Content="PDF → Word" Style="{StaticResource ToolbarButtonStyle}" Click="PdfToWord_Click"/>
+                        <Button Content="PDF → Word" Style="{StaticResource ToolbarButtonStyle}" Click="PdfToWord_Click" ToolTip="Visual-preservation export: each PDF page becomes a high-resolution image in Word."/>
                         <Button Content="PDF → PowerPoint" Style="{StaticResource ToolbarButtonStyle}" Click="PdfToPowerPoint_Click"
-                                ToolTip="Export selected PDF pages as visual slides"/>
+                                ToolTip="Visual-preservation export: each selected PDF page becomes a slide image."/>
                         <Button Content="PDF → Excel" Style="{StaticResource ToolbarButtonStyle}" Click="PdfToExcel_Click"/>
                         <Button Content="PDF → PNG" Style="{StaticResource ToolbarButtonStyle}" Click="PdfToPng_Click"/>
                         <Button Content="PDF → JPEG" Style="{StaticResource ToolbarButtonStyle}" Click="PdfToJpg_Click"/>
