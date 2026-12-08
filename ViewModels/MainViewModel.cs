@@ -1673,9 +1673,28 @@ public sealed class MainViewModel : ObservableObject
         var dialog = new PageNumberDialog { Owner = Application.Current.MainWindow };
         if (dialog.ShowDialog() != true) return;
 
-        await RunBusyAsync("Adding Bates and page numbers...", async () =>
+        var saveDialog = new SaveFileDialog
         {
-            PushUndoSnapshot();
+            Title = "Save numbered PDF as a new file",
+            Filter = "PDF files (*.pdf)|*.pdf",
+            DefaultExt = ".pdf",
+            AddExtension = true,
+            OverwritePrompt = true,
+            FileName = Path.GetFileNameWithoutExtension(tab.DisplayName) + "-numbered.pdf"
+        };
+        if (saveDialog.ShowDialog() != true) return;
+
+        if (!string.IsNullOrWhiteSpace(tab.FilePath) &&
+            string.Equals(Path.GetFullPath(saveDialog.FileName), Path.GetFullPath(tab.FilePath),
+                StringComparison.OrdinalIgnoreCase))
+        {
+            MessageBox.Show("Choose a new output filename so the original PDF remains unchanged.",
+                "Choose a New File", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        await RunBusyAsync("Creating numbered PDF copy...", async () =>
+        {
             byte[] sourceSnapshot = tab.WorkingPdfBytes;
             byte[] numberedPdf = await Task.Run(() => PdfEditorService.AddPageNumbers(
                 sourceSnapshot,
@@ -1686,11 +1705,10 @@ public sealed class MainViewModel : ObservableObject
                 dialog.IncludeTotalPages,
                 dialog.FontSize,
                 dialog.Position));
-            tab.WorkingPdfBytes = numberedPdf;
-            await ReloadTabPagesAsync(tab, preserveAnnotations: true);
+            await File.WriteAllBytesAsync(saveDialog.FileName, numberedPdf);
         });
 
-        StatusMessage = "Page numbering applied. Save the PDF to keep the new labels.";
+        StatusMessage = $"Numbered PDF copy saved: {Path.GetFileName(saveDialog.FileName)}. The open source document was not changed.";
     }
 
     public async Task CompressPdfAsync()
