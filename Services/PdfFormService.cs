@@ -24,11 +24,11 @@ public static class PdfFormService
             return [];
 
         var result = new List<PdfFormFieldViewModel>();
-        foreach (var field in acroForm.GetAllFields())
+        foreach (string name in acroForm.Fields.DescendantNames)
         {
-            string name = field.FullyQualifiedName;
-            if (string.IsNullOrWhiteSpace(name))
-                name = field.Name;
+            var field = acroForm.Fields[name];
+            if (field is null)
+                continue;
             string displayName = string.IsNullOrWhiteSpace(field.AlternateName)
                 ? name
                 : field.AlternateName;
