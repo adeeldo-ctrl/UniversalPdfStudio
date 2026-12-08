@@ -88,6 +88,12 @@ public partial class MainWindow : Window
     private void ToggleTheme_Click(object sender, RoutedEventArgs e) => ViewModel.IsDarkTheme = !ViewModel.IsDarkTheme;
     private void DefaultPdfApp_Click(object sender, RoutedEventArgs e) => ViewModel.OpenDefaultPdfAppSettings();
 
+    private void ComparePdfs_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new UniversalPdfStudio.Dialogs.ComparePdfsDialog { Owner = this };
+        dialog.ShowDialog();
+    }
+
     private bool _isAppNavigationCollapsed;
 
     private async void WorkspaceNavigation_Checked(object sender, RoutedEventArgs e)
