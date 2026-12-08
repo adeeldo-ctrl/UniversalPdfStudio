@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.IO;
 using System.IO.Compression;
+using System.Globalization;
 using PdfSharp;
 using PdfSharp.Drawing;
 using PdfSharp.Pdf;
@@ -392,6 +393,73 @@ public static class PdfEditorService
                 break;
             }
         }
+    }
+
+    public enum PdfPageNumberPosition
+    {
+        TopLeft,
+        TopCenter,
+        TopRight,
+        BottomLeft,
+        BottomCenter,
+        BottomRight
+    }
+
+    public static byte[] AddPageNumbers(
+        byte[] pdfBytes,
+        string prefix,
+        string suffix,
+        int startingNumber,
+        int digitWidth,
+        bool includeTotalPages,
+        double fontSize,
+        PdfPageNumberPosition position)
+    {
+        ArgumentNullException.ThrowIfNull(pdfBytes);
+        if (pdfBytes.Length == 0) throw new ArgumentException("The PDF is empty.", nameof(pdfBytes));
+        if (startingNumber < 0) throw new ArgumentOutOfRangeException(nameof(startingNumber));
+        if (digitWidth is < 1 or > 12) throw new ArgumentOutOfRangeException(nameof(digitWidth));
+        if (fontSize is < 5 or > 48) throw new ArgumentOutOfRangeException(nameof(fontSize));
+
+        PdfFontHelper.EnsureInitialized();
+        using var input = new MemoryStream(pdfBytes, writable: false);
+        using var document = PdfReader.Open(input, PdfDocumentOpenMode.Modify);
+        int totalPages = document.PageCount;
+
+        for (int index = 0; index < totalPages; index++)
+        {
+            var page = document.Pages[index];
+            using var graphics = XGraphics.FromPdfPage(page, XGraphicsPdfPageOptions.Append);
+            ApplyVisualTransform(graphics, page);
+            var (visualWidth, visualHeight) = GetVisualSize(page);
+            string number = (startingNumber + index).ToString("D" + digitWidth, CultureInfo.InvariantCulture);
+            string label = (prefix ?? string.Empty) + number + (includeTotalPages
+                ? " / " + totalPages.ToString(CultureInfo.InvariantCulture)
+                : string.Empty) + (suffix ?? string.Empty);
+
+            const double margin = 22;
+            double boxWidth = Math.Min(240, Math.Max(100, visualWidth - margin * 2));
+            const double boxHeight = 26;
+            double x = position switch
+            {
+                PdfPageNumberPosition.TopLeft or PdfPageNumberPosition.BottomLeft => margin,
+                PdfPageNumberPosition.TopRight or PdfPageNumberPosition.BottomRight => visualWidth - margin - boxWidth,
+                _ => (visualWidth - boxWidth) / 2
+            };
+            double y = position switch
+            {
+                PdfPageNumberPosition.TopLeft or PdfPageNumberPosition.TopCenter or PdfPageNumberPosition.TopRight => margin,
+                _ => visualHeight - margin - boxHeight
+            };
+
+            var font = PdfFontHelper.CreateXFont("Arial", fontSize, false, false);
+            graphics.DrawString(label, font, XBrushes.DimGray,
+                new XRect(x, y, boxWidth, boxHeight), XStringFormats.Center);
+        }
+
+        using var output = new MemoryStream();
+        document.Save(output, false);
+        return output.ToArray();
     }
 
     public static byte[] CompressPdf(byte[] pdfBytes, UniversalPdfStudio.Models.CompressionLevel level)
