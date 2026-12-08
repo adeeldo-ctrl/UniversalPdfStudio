@@ -23,6 +23,8 @@ public sealed class MainViewModel : ObservableObject
 
     public ObservableCollection<PdfDocumentTab> Tabs { get; } = [];
 
+    public ObservableCollection<string> RecentFiles { get; } = [];
+
     public PdfDocumentTab? ActiveTab
     {
         get => _activeTab;
@@ -87,7 +89,9 @@ public sealed class MainViewModel : ObservableObject
             if (SetProperty(ref _isDarkTheme, value))
             {
                 ThemeManager.ApplyTheme(value);
-                AppSettingsService.Save(new AppSettings { IsDarkTheme = value });
+                var settings = AppSettingsService.Load();
+                settings.IsDarkTheme = value;
+                AppSettingsService.Save(settings);
                 OnPropertyChanged(nameof(ThemeButtonLabel));
             }
         }
@@ -100,12 +104,34 @@ public sealed class MainViewModel : ObservableObject
 
     public MainViewModel()
     {
-        _isDarkTheme = AppSettingsService.Load().IsDarkTheme;
+        var settings = AppSettingsService.Load();
+        _isDarkTheme = settings.IsDarkTheme;
+        foreach (var path in settings.RecentFiles.Where(File.Exists).Distinct(StringComparer.OrdinalIgnoreCase).Take(12))
+            RecentFiles.Add(path);
         ThemeManager.ApplyTheme(_isDarkTheme);
         OnPropertyChanged(nameof(ThemeButtonLabel));
         RefreshDefaultAppStatus();
         // Create an initial blank document tab so user can start immediately or open files
         CreateNewBlankTab();
+    }
+
+    public void RecordRecentFile(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) return;
+
+        for (int i = RecentFiles.Count - 1; i >= 0; i--)
+        {
+            if (string.Equals(RecentFiles[i], path, StringComparison.OrdinalIgnoreCase))
+                RecentFiles.RemoveAt(i);
+        }
+
+        RecentFiles.Insert(0, path);
+        while (RecentFiles.Count > 12) RecentFiles.RemoveAt(RecentFiles.Count - 1);
+
+        var settings = AppSettingsService.Load();
+        settings.IsDarkTheme = IsDarkTheme;
+        settings.RecentFiles = RecentFiles.ToList();
+        AppSettingsService.Save(settings);
     }
 
     public void RefreshDefaultAppStatus()
@@ -142,6 +168,7 @@ public sealed class MainViewModel : ObservableObject
     {
         var pathList = paths.Where(File.Exists).ToList();
         if (pathList.Count == 0) return;
+        foreach (var path in pathList) RecordRecentFile(path);
 
         var imagePaths = pathList.Where(p => IsImageExtension(Path.GetExtension(p))).ToList();
         var otherPaths = pathList.Where(p => !IsImageExtension(Path.GetExtension(p))).ToList();
@@ -224,6 +251,7 @@ public sealed class MainViewModel : ObservableObject
 
     private void OpenPdfBytesInNewTab(byte[] pdfBytes, string? filePath, string displayName, bool isDirty)
     {
+        if (!string.IsNullOrWhiteSpace(filePath)) RecordRecentFile(filePath);
         var tab = new PdfDocumentTab
         {
             WorkingPdfBytes = pdfBytes,
