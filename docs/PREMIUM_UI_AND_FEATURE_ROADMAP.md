@@ -121,7 +121,7 @@
 - [ ] Add pinned documents, richer file metadata, and recent activity.
 - [x] Add dedicated Organize Pages workspace with larger thumbnails, drag-to-reorder, and page action toolbar.
 - [ ] Add multi-select page operations, insert-from-file, duplicate, and replace-page actions.
-- [ ] Export/Create/Combine workspaces.
-- [ ] Advanced tools and conversion fidelity improvements.
+- [x] Add initial Export/Create/Combine action-card workspaces with real conversion and merge actions.
+- [ ] Finish Forms workspace and advanced tool polish; continue conversion fidelity improvements.
 - [ ] Consolidated verification.
 - [ ] User approval for final build.
