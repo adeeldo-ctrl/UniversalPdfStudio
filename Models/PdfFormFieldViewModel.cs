@@ -17,6 +17,8 @@ public sealed class PdfFormFieldViewModel : ObservableObject
     public bool IsChoiceField { get; }
     public bool IsUnsupported { get; }
     public bool IsEnabled { get; }
+    public bool IsMultiline { get; }
+    public int MaxLength { get; }
     public ObservableCollection<string> Options { get; } = [];
 
     public string Value
@@ -56,6 +58,8 @@ public sealed class PdfFormFieldViewModel : ObservableObject
         bool isChoiceField = false,
         bool isUnsupported = false,
         bool isEnabled = true,
+        bool isMultiline = false,
+        int maxLength = 0,
         IEnumerable<string>? options = null)
     {
         Name = name;
@@ -68,6 +72,8 @@ public sealed class PdfFormFieldViewModel : ObservableObject
         IsChoiceField = isChoiceField;
         IsUnsupported = isUnsupported;
         IsEnabled = isEnabled;
+        IsMultiline = isMultiline;
+        MaxLength = Math.Max(0, maxLength);
 
         foreach (string option in options ?? [])
             Options.Add(option);
