@@ -26,6 +26,14 @@ public sealed class MainViewModel : ObservableObject
     public ObservableCollection<string> RecentFiles { get; } = [];
     public ObservableCollection<PdfFormFieldViewModel> FormFields { get; } = [];
     public ObservableCollection<PdfFormFieldViewModel> VisibleFormFields { get; } = [];
+    public bool HasVisibleFormFields => VisibleFormFields.Count > 0;
+    public bool HasNoVisibleFormFields => VisibleFormFields.Count == 0;
+    public string FormFieldSummary => FormFields.Count == 0
+        ? "No interactive fields loaded"
+        : $"{FormFields.Count} field(s) detected · {VisibleFormFields.Count} shown";
+    public string FormEmptyMessage => FormFields.Count == 0
+        ? "No fields loaded yet. Open an interactive PDF and select Detect / Reload fields."
+        : "No fields match this search. Clear the search text to see all detected fields.";
 
     private string _formFieldSearchText = string.Empty;
     public string FormFieldSearchText
@@ -209,6 +217,11 @@ public sealed class MainViewModel : ObservableObject
                      field.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
                      field.FieldType.Contains(query, StringComparison.OrdinalIgnoreCase)))
             VisibleFormFields.Add(field);
+
+        OnPropertyChanged(nameof(HasVisibleFormFields));
+        OnPropertyChanged(nameof(HasNoVisibleFormFields));
+        OnPropertyChanged(nameof(FormFieldSummary));
+        OnPropertyChanged(nameof(FormEmptyMessage));
     }
 
     public void RecordRecentFile(string path)
