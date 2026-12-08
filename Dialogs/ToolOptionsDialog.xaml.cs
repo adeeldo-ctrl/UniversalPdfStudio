@@ -106,7 +106,7 @@ public partial class ToolOptionsDialog : Window
             case ToolDialogKind.ExportExcel:
                 Title = "Export PDF to Excel";
                 HeaderTitle.Text = "Excel Export Options";
-                SubTitle.Text = $"Choose pages from the {pageCount}-page PDF and how to arrange them in the workbook.";
+                SubTitle.Text = $"Choose pages from the {pageCount}-page PDF. Export editable text and tables, or preserve each page as a high-resolution image.";
                 ExportPanel.Visibility = Visibility.Visible;
                 ExcelModePanel.Visibility = Visibility.Visible;
                 ExcelLayoutPanel.Visibility = Visibility.Visible;
