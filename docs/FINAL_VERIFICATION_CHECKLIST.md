@@ -34,6 +34,27 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 - [ ] Verify navigation between Home, View PDF, Edit PDF, Organize Pages, Combine Files, Forms, Export, Create, OCR, Sign, Protect, and Settings.
 - [ ] Recheck existing PDF editing, annotations, save ordering, OCR, signatures, protection, printing, and default-app integration.
 
+
+## Editable OCR and scan recovery
+- [ ] Test clean, skewed, low-resolution, faded, multi-column, table, mixed-language, and rotated scans.
+- [ ] Confirm the original scan remains recoverable and the workflow never overwrites the source file.
+- [ ] Review OCR confidence and correct low-confidence words before applying.
+- [ ] Verify OCR text is selectable and editable in Edit PDF, not only searchable/invisible.
+- [ ] Check font matching, font size, weight, text color, line spacing, columns, and alignment against the scan; confirm fallback-font limitations are disclosed.
+- [ ] Save, close, reopen, and verify text editability and page appearance.
+
+## Compare Two PDFs
+- [ ] Compare identical PDFs and confirm no false differences.
+- [ ] Compare text-only, image-only, layout, rotation, page-size, page-order, inserted-page, and removed-page changes.
+- [ ] Verify synchronized side-by-side view, overlay/blink view, visual-difference sensitivity, and text-difference summary.
+- [ ] Export the comparison report and confirm neither input PDF was modified.
+
+## Additional PDF tools
+- [ ] Verify each added tool has a working action, meaningful progress/error states, and source-preserving output.
+- [ ] Verify Bates/page numbering, headers/footers, crop/resize, flatten, image extraction, optimization, repair, and batch operations where implemented.
+- [ ] Test redaction against text extraction, copy/paste, search, and rendered output to confirm content is actually removed.
+- [ ] Confirm unsupported/encrypted/malformed documents receive accurate capability messages.
+
 ## Final release gate
 
 - [ ] Complete source review and consolidated static checks.
