@@ -1599,7 +1599,7 @@ public sealed class MainViewModel : ObservableObject
         var result = await OcrService.RunOcrAsync(
             tab.WorkingPdfBytes,
             scannedPageIndices,
-            languages.FirstOrDefault(),
+            languageTag: null,
             fontFamily: "Arial",
             visibleEditableText: true,
             progress: progress,
