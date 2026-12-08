@@ -288,8 +288,9 @@ public partial class MainWindow : Window
         try
         {
             var info = new FileInfo(path);
+            string fileType = info.Extension.TrimStart('.').ToUpperInvariant();
             double sizeKb = info.Length / 1024d;
-            return $"{sizeKb:N0} KB · Modified {info.LastWriteTime:dd MMM yyyy}";
+            return $"{fileType} · {sizeKb:N0} KB · Modified {info.LastWriteTime:dd MMM yyyy}";
         }
         catch
         {
