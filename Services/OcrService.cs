@@ -219,7 +219,7 @@ public static class OcrService
             {
                 var color = bitmap.GetPixel(px, py);
                 double luma = 0.2126 * color.Red + 0.7152 * color.Green + 0.0722 * color.Blue;
-                if (luma < backgroundLuma - 24)
+                if (Math.Abs(luma - backgroundLuma) > 24)
                     ink.Add(color);
             }
         }
@@ -248,7 +248,7 @@ public static class OcrService
             {
                 var color = bitmap.GetPixel(px, py);
                 double luma = 0.2126 * color.Red + 0.7152 * color.Green + 0.0722 * color.Blue;
-                if (luma < backgroundLuma - 24) inkPixels++;
+                if (Math.Abs(luma - backgroundLuma) > 24) inkPixels++;
             }
         }
 
