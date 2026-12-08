@@ -145,5 +145,5 @@ No paid cloud conversion API, subscription SDK, or user-document upload service 
 - [x] Build a dedicated Forms workspace with live field search, empty states, change indicators, text length/multiline constraints, Apply / Save actions, and safeguards against accidental loss of pending edits.
 - [x] Add PDF-to-Excel visual-preservation export mode with one high-resolution page image per worksheet alongside editable-cell extraction.
 - [ ] Finish Forms workspace and advanced tool polish; continue conversion fidelity improvements.
-- [ ] Consolidated verification.
+- [ ] Consolidated verification (tracked in `docs/FINAL_VERIFICATION_CHECKLIST.md`).
 - [ ] User approval for final build.
