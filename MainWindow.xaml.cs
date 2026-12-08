@@ -119,9 +119,15 @@ public partial class MainWindow : Window
         if (workspace == "Organize Pages")
         {
             ReturnToViewMode();
-            ShowDocumentWorkspace();
-            ViewModel.SidebarTabIndex = 0;
-            ViewModel.StatusMessage = "Organize Pages — drag thumbnails to reorder, or use the page actions.";
+            DocumentWorkspaceGrid.Visibility = Visibility.Collapsed;
+            WorkspaceLandingPanel.Visibility = Visibility.Collapsed;
+            OrganizePagesPanel.Visibility = Visibility.Visible;
+            NormalActionRibbon.Visibility = Visibility.Collapsed;
+            EditPdfRibbon.Visibility = Visibility.Collapsed;
+            OrganizerSelectionText.Text = ViewModel.ActiveTab is null
+                ? "Open a PDF to organize its pages."
+                : $"Ready — {ViewModel.ActiveTab.PageCount} pages. Drag a thumbnail to change its position.";
+            ViewModel.StatusMessage = "Organize Pages — drag a page thumbnail to reorder it.";
             return;
         }
 
@@ -131,6 +137,7 @@ public partial class MainWindow : Window
     private void ShowDocumentWorkspace()
     {
         WorkspaceLandingPanel.Visibility = Visibility.Collapsed;
+        OrganizePagesPanel.Visibility = Visibility.Collapsed;
         DocumentWorkspaceGrid.Visibility = Visibility.Visible;
         NormalActionRibbon.Visibility = _isPdfEditMode ? Visibility.Collapsed : Visibility.Visible;
         EditPdfRibbon.Visibility = _isPdfEditMode ? Visibility.Visible : Visibility.Collapsed;
@@ -139,6 +146,7 @@ public partial class MainWindow : Window
     private void ShowLandingWorkspace(string workspace)
     {
         DocumentWorkspaceGrid.Visibility = Visibility.Collapsed;
+        OrganizePagesPanel.Visibility = Visibility.Collapsed;
         WorkspaceLandingPanel.Visibility = Visibility.Visible;
         NormalActionRibbon.Visibility = Visibility.Collapsed;
         EditPdfRibbon.Visibility = Visibility.Collapsed;
@@ -871,6 +879,15 @@ public partial class MainWindow : Window
             ScrollToPage(ThumbnailList.SelectedIndex);
     }
 
+    private void OrganizerPageList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (OrganizerPageList.SelectedItem is PdfPageViewModel page && ViewModel.ActiveTab is not null)
+        {
+            ViewModel.ActiveTab.CurrentPageIndex = page.PageIndex;
+            OrganizerSelectionText.Text = $"Selected Page {page.PageIndex + 1} of {ViewModel.ActiveTab.PageCount}";
+        }
+    }
+
     private void ScrollToPage(int pageIndex)
     {
         if (pageIndex < 0 || pageIndex >= PagesItemsControl.Items.Count) return;
@@ -933,7 +950,8 @@ public partial class MainWindow : Window
         var diff = _thumbDragStart - e.GetPosition(null);
         if (Math.Abs(diff.Y) > SystemParameters.MinimumVerticalDragDistance)
         {
-            DragDrop.DoDragDrop(ThumbnailList, _draggedPage, DragDropEffects.Move);
+            var sourceList = sender as UIElement ?? ThumbnailList;
+            DragDrop.DoDragDrop(sourceList, _draggedPage, DragDropEffects.Move);
             _draggedPage = null;
         }
     }
