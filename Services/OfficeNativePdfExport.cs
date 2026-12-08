@@ -56,7 +56,7 @@ internal static class OfficeNativePdfExport
                 app.AutomationSecurity = 3; // msoAutomationSecurityForceDisable
                 presentationsObject = app.Presentations;
                 dynamic presentations = presentationsObject;
-                presentationObject = presentations.Open(Path.GetFullPath(path), true, false, false);
+                presentationObject = presentations.Open(Path.GetFullPath(path), -1, 0, 0);
                 ((dynamic)presentationObject).SaveAs(output, 32); // ppSaveAsPDF
                 return ReadAndDelete(output);
             }
