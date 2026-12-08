@@ -34,41 +34,56 @@ public static class PdfFormService
             string displayName = string.IsNullOrWhiteSpace(alternateName) ? name : alternateName;
 
             bool enabled = !field.ReadOnly;
+            bool required = (field.Flags & PdfAcroFieldFlags.Required) != 0;
             switch (field)
             {
+                case PdfTextField text when text.Password:
+                    result.Add(new PdfFormFieldViewModel(
+                        name, displayName, "Password field (protected)",
+                        isUnsupported: true, isEnabled: false, isRequired: required));
+                    break;
+
                 case PdfTextField text:
                     result.Add(new PdfFormFieldViewModel(
                         name, displayName, "Text", value: text.Text,
-                        isTextField: true, isEnabled: enabled,
+                        isTextField: true, isEnabled: enabled, isRequired: required,
                         isMultiline: text.MultiLine, maxLength: text.MaxLength));
                     break;
 
                 case PdfCheckBoxField checkBox:
                     result.Add(new PdfFormFieldViewModel(
                         name, displayName, "Checkbox", isChecked: checkBox.Checked,
-                        isCheckBox: true, isEnabled: enabled));
+                        isCheckBox: true, isEnabled: enabled, isRequired: required));
                     break;
 
                 case PdfComboBoxField combo:
                     result.Add(new PdfFormFieldViewModel(
                         name, displayName, "Dropdown",
                         value: combo.Elements.GetString(PdfAcroField.Keys.V),
-                        isChoiceField: true, isEditableChoice: true, isEnabled: enabled,
+                        isChoiceField: true,
+                        isEditableChoice: (combo.Flags & PdfAcroFieldFlags.Edit) != 0,
+                        isEnabled: enabled, isRequired: required,
                         options: ReadChoiceOptions(combo)));
+                    break;
+
+                case PdfListBoxField list when (list.Flags & PdfAcroFieldFlags.MultiSelect) != 0:
+                    result.Add(new PdfFormFieldViewModel(
+                        name, displayName, "Multi-select list (read-only)",
+                        isUnsupported: true, isEnabled: false, isRequired: required));
                     break;
 
                 case PdfListBoxField list:
                     result.Add(new PdfFormFieldViewModel(
                         name, displayName, "List (single selection)",
                         value: list.Elements.GetString(PdfAcroField.Keys.V),
-                        isChoiceField: true, isEnabled: enabled,
+                        isChoiceField: true, isEnabled: enabled, isRequired: required,
                         options: ReadChoiceOptions(list)));
                     break;
 
                 case PdfRadioButtonField:
                     result.Add(new PdfFormFieldViewModel(
                         name, displayName, "Radio group (read-only)",
-                        isUnsupported: true, isEnabled: false));
+                        isUnsupported: true, isEnabled: false, isRequired: required));
                     break;
 
                 default:
@@ -132,7 +147,7 @@ public static class PdfFormService
                     int selectedIndex = options.IndexOf(item.Value);
                     if (selectedIndex >= 0)
                         combo.SelectedIndex = selectedIndex;
-                    else if (!string.IsNullOrWhiteSpace(item.Value))
+                    else if (item.IsEditableChoice && !string.IsNullOrWhiteSpace(item.Value))
                         combo.Value = new PdfString(item.Value);
                     break;
                 }
