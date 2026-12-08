@@ -1,5 +1,6 @@
 using System.IO;
 using System.IO.Compression;
+using System.Globalization;
 using System.Text;
 using System.Xml;
 using System.Xml.Linq;
@@ -293,6 +294,9 @@ public static class OfficeConversionService
         using var spreadsheet = SpreadsheetDocument.Create(outputXlsxPath, SpreadsheetDocumentType.Workbook);
         var workbookPart = spreadsheet.AddWorkbookPart();
         workbookPart.Workbook = new S.Workbook();
+        var stylesPart = workbookPart.AddNewPart<WorkbookStylesPart>();
+        stylesPart.Stylesheet = CreatePdfExcelStylesheet();
+        stylesPart.Stylesheet.Save();
         var sheets = workbookPart.Workbook.AppendChild(new S.Sheets());
         WorksheetPart? combinedPart = null;
         S.SheetData? combinedData = null;
@@ -372,6 +376,27 @@ public static class OfficeConversionService
                 rowIndex++;
                 combinedRow = rowIndex;
             }
+            if (separateWorksheets || idx == 0)
+            {
+                var columns = new S.Columns();
+                for (int columnIndex = 0; columnIndex < colAnchors.Count; columnIndex++)
+                {
+                    double pointWidth = columnIndex + 1 < colAnchors.Count
+                        ? colAnchors[columnIndex + 1] - colAnchors[columnIndex]
+                        : Math.Max(70, page.Width - colAnchors[columnIndex]);
+                    double excelWidth = Math.Clamp(pointWidth / 6.5, 10, 48);
+                    uint excelColumn = (uint)columnIndex + 1;
+                    columns.Append(new S.Column
+                    {
+                        Min = excelColumn,
+                        Max = excelColumn,
+                        Width = excelWidth,
+                        CustomWidth = true
+                    });
+                }
+                wsPart.Worksheet.InsertBefore(columns, sheetData);
+            }
+
             foreach (var rowChunks in cellChunksPerRow)
             {
                 var row = new S.Row { RowIndex = rowIndex };
@@ -394,13 +419,19 @@ public static class OfficeConversionService
                 foreach (var kv in colValues.OrderBy(k => k.Key))
                 {
                     string cellRef = $"{GetExcelColumnName(kv.Key + 1)}{rowIndex}";
-                    bool isNumeric = double.TryParse(kv.Value, out _);
+                    double numericValue;
+                    bool isNumeric =
+                        double.TryParse(kv.Value, NumberStyles.Any, CultureInfo.InvariantCulture, out numericValue) ||
+                        double.TryParse(kv.Value, NumberStyles.Any, CultureInfo.CurrentCulture, out numericValue);
                     row.Append(new S.Cell
                     {
                         CellReference = cellRef,
+                        StyleIndex = isNumeric ? 1U : 0U,
                         DataType = isNumeric ? S.CellValues.Number : S.CellValues.InlineString,
                         InlineString = isNumeric ? null : new S.InlineString(new S.Text(kv.Value)),
-                        CellValue = isNumeric ? new S.CellValue(kv.Value) : null
+                        CellValue = isNumeric
+                            ? new S.CellValue(numericValue.ToString("G", CultureInfo.InvariantCulture))
+                            : null
                     });
                 }
 
@@ -412,6 +443,68 @@ public static class OfficeConversionService
         }
 
         workbookPart.Workbook.Save();
+    }
+
+    private static S.Stylesheet CreatePdfExcelStylesheet()
+    {
+        var stylesheet = new S.Stylesheet();
+
+        var fonts = new S.Fonts();
+        var bodyFont = new S.Font();
+        bodyFont.Append(new S.FontName { Val = "Aptos" });
+        bodyFont.Append(new S.FontSize { Val = 10D });
+        fonts.Append(bodyFont);
+        fonts.Count = (uint)fonts.ChildElements.Count;
+
+        var fills = new S.Fills();
+        var noFill = new S.Fill();
+        noFill.Append(new S.PatternFill { PatternType = S.PatternValues.None });
+        fills.Append(noFill);
+        var gray125 = new S.Fill();
+        gray125.Append(new S.PatternFill { PatternType = S.PatternValues.Gray125 });
+        fills.Append(gray125);
+        fills.Count = (uint)fills.ChildElements.Count;
+
+        var borders = new S.Borders();
+        borders.Append(new S.Border());
+        var gridBorder = new S.Border();
+        var gridColor = new S.Color { Rgb = "FFD9E1EA" };
+        gridBorder.Append(new S.LeftBorder { Style = S.BorderStyleValues.Thin, Color = (S.Color)gridColor.CloneNode(true) });
+        gridBorder.Append(new S.RightBorder { Style = S.BorderStyleValues.Thin, Color = (S.Color)gridColor.CloneNode(true) });
+        gridBorder.Append(new S.TopBorder { Style = S.BorderStyleValues.Thin, Color = (S.Color)gridColor.CloneNode(true) });
+        gridBorder.Append(new S.BottomBorder { Style = S.BorderStyleValues.Thin, Color = (S.Color)gridColor.CloneNode(true) });
+        gridBorder.Append(new S.DiagonalBorder());
+        borders.Append(gridBorder);
+        borders.Count = (uint)borders.ChildElements.Count;
+
+        var cellStyleFormats = new S.CellStyleFormats();
+        cellStyleFormats.Append(new S.CellFormat());
+        cellStyleFormats.Count = 1U;
+
+        var cellFormats = new S.CellFormats();
+        cellFormats.Append(new S.CellFormat { FontId = 0U, FillId = 0U, BorderId = 1U, ApplyBorder = true });
+        cellFormats.Append(new S.CellFormat
+        {
+            FontId = 0U,
+            FillId = 0U,
+            BorderId = 1U,
+            NumberFormatId = 4U,
+            ApplyBorder = true,
+            ApplyNumberFormat = true
+        });
+        cellFormats.Count = (uint)cellFormats.ChildElements.Count;
+
+        var cellStyles = new S.CellStyles();
+        cellStyles.Append(new S.CellStyle { Name = "Normal", FormatId = 0U, BuiltinId = 0U });
+        cellStyles.Count = 1U;
+
+        stylesheet.Append(fonts);
+        stylesheet.Append(fills);
+        stylesheet.Append(borders);
+        stylesheet.Append(cellStyleFormats);
+        stylesheet.Append(cellFormats);
+        stylesheet.Append(cellStyles);
+        return stylesheet;
     }
 
     public static async Task<byte[]> ExcelToPdfAsync(string xlsxPath)
