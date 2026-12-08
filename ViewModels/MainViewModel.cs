@@ -27,6 +27,8 @@ public sealed class MainViewModel : ObservableObject
     public ObservableCollection<string> RecentFiles { get; } = [];
     public ObservableCollection<string> PinnedFiles { get; } = [];
     public ObservableCollection<RecentActivityEntry> RecentActivity { get; } = [];
+    public bool HasRecentActivity => RecentActivity.Count > 0;
+    public bool HasNoRecentActivity => RecentActivity.Count == 0;
     public ObservableCollection<PdfFormFieldViewModel> FormFields { get; } = [];
     public ObservableCollection<CombineFileItem> CombineQueue { get; } = [];
     public bool HasCombineQueueItems => CombineQueue.Count > 0;
@@ -298,6 +300,8 @@ public sealed class MainViewModel : ObservableObject
         if (duplicate) return;
 
         RecentActivity.Insert(0, new RecentActivityEntry(action, fileName, now));
+        OnPropertyChanged(nameof(HasRecentActivity));
+        OnPropertyChanged(nameof(HasNoRecentActivity));
         while (RecentActivity.Count > 12)
             RecentActivity.RemoveAt(RecentActivity.Count - 1);
 
