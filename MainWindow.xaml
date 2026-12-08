@@ -815,7 +815,7 @@
                             CornerRadius="12" Padding="14">
                         <DockPanel>
                             <TextBlock DockPanel.Dock="Bottom" Margin="4,12,4,0"
-                                       Text="Supported: text (including multiline and length limits), checkbox, dropdown, single-selection list and radio fields. XFA-only forms and signature controls are not editable here yet."
+                                       Text="Editable: text (including multiline and length limits), checkbox, dropdown and single-selection list. Radio groups are detected read-only; XFA-only forms and signature controls are not editable here yet."
                                        TextWrapping="Wrap" FontSize="11.5"
                                        Foreground="{DynamicResource TextSecondaryBrush}"/>
                             <ScrollViewer VerticalScrollBarVisibility="Auto"
