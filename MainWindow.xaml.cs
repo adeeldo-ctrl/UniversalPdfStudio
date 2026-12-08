@@ -356,6 +356,16 @@ public partial class MainWindow : Window
             item.Padding = _isAppNavigationCollapsed ? new Thickness(12, 10, 8, 10) : new Thickness(12, 10);
             item.ToolTip = item.Tag?.ToString();
         }
+        foreach (var heading in FindVisualChildren<TextBlock>(AppNavigationSidebar)
+                     .Where(t => t.Text is "WORKSPACE" or "CONVERT & CREATE" or "ADVANCED TOOLS"))
+            heading.Visibility = _isAppNavigationCollapsed ? Visibility.Collapsed : Visibility.Visible;
+
+        if (sender is Button toggleButton)
+        {
+            toggleButton.Content = _isAppNavigationCollapsed ? "☰" : "☰  Collapse menu";
+            toggleButton.HorizontalContentAlignment = _isAppNavigationCollapsed
+                ? HorizontalAlignment.Center : HorizontalAlignment.Left;
+        }
     }
 
 
