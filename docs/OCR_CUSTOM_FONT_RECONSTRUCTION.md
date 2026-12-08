@@ -4,7 +4,7 @@
 
 When OCR cannot identify a close installed font, PDF EDITOR should be able to create a document-specific font from the scanned page's own glyph samples. The generated font must be embedded in the output PDF and used by visible editable OCR text.
 
-This is separate from choosing an installed Windows font. The current OCR pipeline only selects an installed family and estimates size, weight, and color; it does not synthesize a font.
+This is separate from choosing an installed Windows font. The current OCR pipeline compares OCR word-box width/height against locally installed Windows font metrics, then estimates size, weight, and color. It still does not synthesize a font.
 
 ## Required pipeline
 
@@ -38,4 +38,4 @@ This is separate from choosing an installed Windows font. The current OCR pipeli
 
 ## Status
 
-**Design only — not implemented or verified.** The existing OCR service currently chooses a locally installed font family; it does not yet create a new font. Do not mark this feature complete until the font-generation, embedding, and save/reopen acceptance tests pass.
+**Font synthesis: design only — not implemented or verified.** Installed-font metric matching is implemented in source, but the OCR service does not yet create a new font. Do not mark this feature complete until the font-generation, embedding, and save/reopen acceptance tests pass.
