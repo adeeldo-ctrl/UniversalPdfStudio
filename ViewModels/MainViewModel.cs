@@ -131,7 +131,7 @@ public sealed class MainViewModel : ObservableObject
         var dlg = new OpenFileDialog
         {
             Multiselect = true,
-            Filter = "Supported Files|*.pdf;*.docx;*.xlsx;*.png;*.jpg;*.jpeg;*.bmp;*.webp|PDF Documents|*.pdf|Word Documents|*.docx|Excel Workbooks|*.xlsx|Images|*.png;*.jpg;*.jpeg;*.bmp;*.webp"
+            Filter = "Supported Files|*.pdf;*.docx;*.xlsx;*.pptx;*.png;*.jpg;*.jpeg;*.bmp;*.webp|PDF Documents|*.pdf|Word Documents|*.docx|Excel Workbooks|*.xlsx|PowerPoint Presentations|*.pptx|Images|*.png;*.jpg;*.jpeg;*.bmp;*.webp"
         };
         if (dlg.ShowDialog() != true) return;
         await OpenExternalFilesAsync(dlg.FileNames);
@@ -146,11 +146,20 @@ public sealed class MainViewModel : ObservableObject
         var otherPaths = pathList.Where(p => !IsImageExtension(Path.GetExtension(p))).ToList();
         bool hasExcel = otherPaths.Any(p => Path.GetExtension(p).Equals(".xlsx", StringComparison.OrdinalIgnoreCase));
         bool hasWord = otherPaths.Any(p => Path.GetExtension(p).Equals(".docx", StringComparison.OrdinalIgnoreCase));
-        if ((hasExcel || hasWord) && MessageBox.Show(
-                "These office conversions use the built-in document renderer. They preserve extracted content and basic layout, but do not reproduce every source feature such as exact page setup, headers/footers, formula recalculation, or all cell/paragraph formatting. Continue?",
+        bool hasPowerPoint = otherPaths.Any(p => Path.GetExtension(p).Equals(".pptx", StringComparison.OrdinalIgnoreCase));
+        if ((hasExcel && !ExcelNativePdfExport.IsAvailable) || (hasWord && !OfficeNativePdfExport.IsWordAvailable))
+        {
+            if (MessageBox.Show(
+                "Microsoft Excel or Word is not installed. The built-in fallback may not preserve every original layout detail, including exact pagination, headers/footers, fonts, and page setup. Continue?",
                 "Office Conversion Limits", MessageBoxButton.OKCancel, MessageBoxImage.Information) != MessageBoxResult.OK)
+                return;
+        }
+        if (hasPowerPoint && !OfficeNativePdfExport.IsPowerPointAvailable)
+        {
+            MessageBox.Show("PowerPoint-to-PDF requires Microsoft PowerPoint to be installed.",
+                "PowerPoint Required", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
-
+        }
         if (imagePaths.Count > 0)
         {
             await RunBusyAsync("Converting image(s) to PDF...", async () =>
@@ -184,7 +193,7 @@ public sealed class MainViewModel : ObservableObject
             {
                 await RunBusyAsync($"Converting {Path.GetFileName(path)} to PDF...", async () =>
                 {
-                    byte[] pdfBytes = await Task.Run(() => OfficeConversionService.WordToPdf(path));
+                    byte[] pdfBytes = await OfficeConversionService.WordToPdfAsync(path);
                     OpenPdfBytesInNewTab(pdfBytes, null, Path.ChangeExtension(Path.GetFileName(path), ".pdf"), isDirty: true);
                 });
             }
@@ -196,6 +205,15 @@ public sealed class MainViewModel : ObservableObject
                     // If Excel is unavailable, the Open XML/PdfSharp fallback stays
                     // on the WPF dispatcher to avoid cross-thread font access.
                     byte[] pdfBytes = await OfficeConversionService.ExcelToPdfAsync(path);
+                    await Application.Current.Dispatcher.InvokeAsync(() =>
+                        OpenPdfBytesInNewTab(pdfBytes, null, Path.ChangeExtension(Path.GetFileName(path), ".pdf"), isDirty: true));
+                });
+            }
+            else if (ext == ".pptx")
+            {
+                await RunBusyAsync($"Converting {Path.GetFileName(path)} to PDF...", async () =>
+                {
+                    byte[] pdfBytes = await OfficeConversionService.PowerPointToPdfAsync(path);
                     await Application.Current.Dispatcher.InvokeAsync(() =>
                         OpenPdfBytesInNewTab(pdfBytes, null, Path.ChangeExtension(Path.GetFileName(path), ".pdf"), isDirty: true));
                 });
