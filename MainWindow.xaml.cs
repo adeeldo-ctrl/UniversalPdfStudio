@@ -271,7 +271,7 @@ public partial class MainWindow : Window
 
             case "Export PDF":
                 AddWorkspaceCard("W", "PDF to Word — visual copy", "Each PDF page is embedded as a high-resolution image to preserve its appearance. Text is not editable.", "Export visual Word file", PdfToWord_Click);
-                AddWorkspaceCard("X", "PDF to Excel — editable tables", "Extract detected text and table structure into editable cells. Complex page layout may need adjustment.", "Export to Excel", PdfToExcel_Click);
+                AddWorkspaceCard("X", "PDF to Excel — editable / visual", "Choose editable cell extraction or high-resolution page-image worksheets to preserve the original appearance.", "Export to Excel", PdfToExcel_Click);
                 AddWorkspaceCard("P", "PDF to PowerPoint — visual copy", "Each selected PDF page becomes a slide image, preserving the original page appearance.", "Export visual slides", PdfToPowerPoint_Click);
                 AddWorkspaceCard("▧", "PDF to JPEG", "Render pages as high-quality JPEG images.", "Export JPEG", PdfToJpg_Click);
                 AddWorkspaceCard("▧", "PDF to PNG", "Render pages as lossless PNG images.", "Export PNG", PdfToPng_Click);
