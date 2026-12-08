@@ -197,6 +197,18 @@ public sealed class MainViewModel : ObservableObject
             return Task.CompletedTask;
         }
 
+        var missingRequired = FormFields.Where(field =>
+            field.IsRequired && field.IsEnabled && !field.IsUnsupported &&
+            (field.IsCheckBox ? !field.IsChecked : string.IsNullOrWhiteSpace(field.Value))).ToList();
+        if (missingRequired.Count > 0)
+        {
+            string names = string.Join(Environment.NewLine, missingRequired.Take(8).Select(field => "• " + field.DisplayName));
+            MessageBox.Show(
+                "Complete the required fields before applying changes:" + Environment.NewLine + names,
+                "Required PDF Fields", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return Task.CompletedTask;
+        }
+
         var changed = FormFields.Where(field => field.IsModified && field.IsEnabled && !field.IsUnsupported).ToList();
         if (changed.Count == 0)
         {
