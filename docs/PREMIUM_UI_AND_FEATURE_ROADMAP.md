@@ -132,7 +132,8 @@ No paid cloud conversion API, subscription SDK, or user-document upload service 
 - [x] Implement standard AcroForm field detection and editing for text, checkboxes, dropdowns, list boxes (single selection), and radio groups; unsupported fields stay read-only and XFA-only PDFs are identified.
 - [ ] Verify form filling and save/reopen behavior against representative real-world PDFs; investigate edge cases in PDFsharp's limited AcroForm support.
 - [x] Add persistent recent-file history (up to 12 existing files) and actionable recent-document cards to Home.
-- [ ] Add pinned documents, richer file metadata, and recent activity.
+- [x] Add persisted pinned documents with quick pin/unpin actions on Home; show file size and last-modified metadata on recent and pinned cards.
+- [ ] Add richer activity history and file metadata filters.
 - [x] Add dedicated Organize Pages workspace with larger thumbnails, drag-to-reorder, and page action toolbar.
 - [x] Add multi-select rotate, delete, and extract page operations.
 - [x] Add duplicate page, insert first page from another PDF, and replace current page from another PDF.
