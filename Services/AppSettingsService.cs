@@ -5,7 +5,9 @@ namespace UniversalPdfStudio.Services;
 
 public sealed class AppSettings
 {
-    public bool IsDarkTheme { get; set; } = true;
+    // Existing installations retain their saved dark/light preference. New installs
+    // start in the Hybrid theme (light canvas + navy navigation).
+    public bool IsDarkTheme { get; set; } = false;
 }
 
 public static class AppSettingsService
@@ -27,8 +29,9 @@ public static class AppSettingsService
         }
         catch
         {
-            // Return default settings if file is unreadable
+            // Return default settings if file is unreadable.
         }
+
         return new AppSettings();
     }
 
@@ -38,11 +41,12 @@ public static class AppSettingsService
         {
             var dir = Path.GetDirectoryName(SettingsPath)!;
             Directory.CreateDirectory(dir);
-            File.WriteAllText(SettingsPath, JsonSerializer.Serialize(settings, new JsonSerializerOptions { WriteIndented = true }));
+            File.WriteAllText(SettingsPath, JsonSerializer.Serialize(settings,
+                new JsonSerializerOptions { WriteIndented = true }));
         }
         catch
         {
-            // Ignore settings write failure
+            // Ignore settings write failure.
         }
     }
 }
