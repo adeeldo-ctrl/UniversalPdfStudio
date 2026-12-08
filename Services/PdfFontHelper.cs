@@ -52,7 +52,7 @@ public static class PdfFontHelper
         ArgumentNullException.ThrowIfNull(graphics);
         var sampleSet = samples
             .Where(sample => !string.IsNullOrWhiteSpace(sample.Text) && sample.WidthPt > 0 && sample.HeightPt > 0)
-            .Take(32)
+            .Take(16)
             .ToList();
         if (sampleSet.Count == 0) return preferredFamily;
 
@@ -61,10 +61,10 @@ public static class PdfFontHelper
         {
             candidates = Fonts.SystemFontFamilies
                 .Select(family => family.Source)
-                .Append(preferredFamily)
+                .Prepend(preferredFamily)
                 .Where(name => !string.IsNullOrWhiteSpace(name))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
-                .Take(160)
+                .Take(80)
                 .ToArray();
         }
         catch
