@@ -168,6 +168,19 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (workspace == "Combine Files")
+        {
+            DocumentWorkspaceGrid.Visibility = Visibility.Collapsed;
+            WorkspaceLandingPanel.Visibility = Visibility.Collapsed;
+            OrganizePagesPanel.Visibility = Visibility.Collapsed;
+            FormsWorkspacePanel.Visibility = Visibility.Collapsed;
+            CombineFilesPanel.Visibility = Visibility.Visible;
+            NormalActionRibbon.Visibility = Visibility.Collapsed;
+            EditPdfRibbon.Visibility = Visibility.Collapsed;
+            ViewModel.StatusMessage = $"Combine Files — {ViewModel.CombineQueue.Count} PDF file(s) in the queue.";
+            return;
+        }
+
         if (workspace == "Forms")
         {
             DocumentWorkspaceGrid.Visibility = Visibility.Collapsed;
@@ -189,6 +202,7 @@ public partial class MainWindow : Window
         WorkspaceLandingPanel.Visibility = Visibility.Collapsed;
         OrganizePagesPanel.Visibility = Visibility.Collapsed;
         FormsWorkspacePanel.Visibility = Visibility.Collapsed;
+        CombineFilesPanel.Visibility = Visibility.Collapsed;
         DocumentWorkspaceGrid.Visibility = Visibility.Visible;
         NormalActionRibbon.Visibility = _isPdfEditMode ? Visibility.Collapsed : Visibility.Visible;
         EditPdfRibbon.Visibility = _isPdfEditMode ? Visibility.Visible : Visibility.Collapsed;
@@ -199,6 +213,7 @@ public partial class MainWindow : Window
         DocumentWorkspaceGrid.Visibility = Visibility.Collapsed;
         OrganizePagesPanel.Visibility = Visibility.Collapsed;
         FormsWorkspacePanel.Visibility = Visibility.Collapsed;
+        CombineFilesPanel.Visibility = Visibility.Collapsed;
         WorkspaceLandingPanel.Visibility = Visibility.Visible;
         NormalActionRibbon.Visibility = Visibility.Collapsed;
         EditPdfRibbon.Visibility = Visibility.Collapsed;
@@ -838,7 +853,8 @@ public partial class MainWindow : Window
         bool landingWorkspaceVisible =
             WorkspaceLandingPanel?.Visibility == Visibility.Visible ||
             OrganizePagesPanel?.Visibility == Visibility.Visible ||
-            FormsWorkspacePanel?.Visibility == Visibility.Visible;
+            FormsWorkspacePanel?.Visibility == Visibility.Visible ||
+            CombineFilesPanel?.Visibility == Visibility.Visible;
         NormalActionRibbon.Visibility = landingWorkspaceVisible ? Visibility.Collapsed : Visibility.Visible;
         ToolSelect.IsChecked = true;
         ToolSelectText.IsChecked = false;
@@ -1077,6 +1093,27 @@ public partial class MainWindow : Window
 
     private async void ReplacePageFromPdf_Click(object sender, RoutedEventArgs e) =>
         await ViewModel.ReplaceCurrentPageFromPdfAsync();
+
+    private void AddPdfsToCombine_Click(object sender, RoutedEventArgs e) =>
+        ViewModel.AddPdfsToCombine();
+
+    private void RemoveCombineFile_Click(object sender, RoutedEventArgs e) =>
+        ViewModel.RemoveSelectedCombineFile();
+
+    private void MoveCombineFileUp_Click(object sender, RoutedEventArgs e) =>
+        ViewModel.MoveSelectedCombineFile(-1);
+
+    private void MoveCombineFileDown_Click(object sender, RoutedEventArgs e) =>
+        ViewModel.MoveSelectedCombineFile(1);
+
+    private void ClearCombineQueue_Click(object sender, RoutedEventArgs e) =>
+        ViewModel.ClearCombineQueue();
+
+    private async void MergeQueueToNew_Click(object sender, RoutedEventArgs e) =>
+        await ViewModel.MergeQueuedPdfsAsync(appendToCurrent: false);
+
+    private async void AppendQueueToCurrent_Click(object sender, RoutedEventArgs e) =>
+        await ViewModel.MergeQueuedPdfsAsync(appendToCurrent: true);
 
     private async void ReloadFormFields_Click(object sender, RoutedEventArgs e)
     {
