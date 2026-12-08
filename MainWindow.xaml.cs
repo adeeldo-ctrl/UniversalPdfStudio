@@ -918,6 +918,15 @@ public partial class MainWindow : Window
     private async void ExtractSelectedPages_Click(object sender, RoutedEventArgs e) =>
         await ViewModel.ExtractPagesByIndicesAsync(GetOrganizerSelectedPageIndices());
 
+    private async void DuplicatePage_Click(object sender, RoutedEventArgs e) =>
+        await ViewModel.DuplicateCurrentPageAsync();
+
+    private async void InsertPageFromPdf_Click(object sender, RoutedEventArgs e) =>
+        await ViewModel.InsertFirstPageFromPdfAsync();
+
+    private async void ReplacePageFromPdf_Click(object sender, RoutedEventArgs e) =>
+        await ViewModel.ReplaceCurrentPageFromPdfAsync();
+
     private void OrganizerPageList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (OrganizerPageList.SelectedItem is PdfPageViewModel page && ViewModel.ActiveTab is not null)
