@@ -179,7 +179,7 @@ No paid cloud conversion API, subscription SDK, or user-document upload service 
 - [ ] Continue conversion fidelity improvements and validate the visual Excel workbook package in Excel/LibreOffice.
 - [x] Add an initial local PDF comparison engine for ordinal page-by-page text and rendered-pixel differences; expose per-page diff images and added/removed text tokens.
 - [ ] Add Compare PDFs workspace, two-file selection, synchronized side-by-side/overlay views, report export, and inserted/reordered-page alignment.
-- [x] Add a low-quality scan preprocessing pass (300 DPI render, grayscale conversion, percentile-based contrast stretch) before offline OCR; the source PDF page itself remains unchanged.
+- [x] Add low-quality scan preprocessing (300 DPI render, grayscale conversion, percentile-based contrast stretch) and a second Otsu-threshold OCR retry when the first pass recognizes very little text; the source PDF page itself remains available beneath editable reconstruction.
 - [x] Add an OCR font-family preference populated from locally installed Windows fonts and embed OCR text using the selected family.
 - [x] Add an optional visible editable OCR reconstruction mode: mask recognized word regions using sampled nearby background color, then place editable PDF text using OCR word geometry, estimated text color/weight, and the selected local font.
 - [ ] Validate visible reconstruction on plain scans, skewed/faded scans, tables, ruled forms, colored paper, and mixed graphics; add safer fallback when masking would damage page elements.
