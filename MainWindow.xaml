@@ -29,30 +29,6 @@
                     <Image Source="Assets/MadeByMA_Logo.png" Width="34" Height="34" Stretch="Uniform" Margin="0,0,8,0"
                            ToolTip="MA — MADE BY M ADEEL"/>
                     <TextBlock Text="PDF EDITOR" FontWeight="Bold" FontSize="15" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                    <Border Background="#064E3B" BorderBrush="#22C55E" BorderThickness="1" CornerRadius="8"
-                            Padding="9,4" Margin="0,0,16,0" VerticalAlignment="Center">
-                        <StackPanel>
-                            <TextBlock Text="M Adeel" FontWeight="Bold" FontSize="16" LineHeight="18"
-                                       HorizontalAlignment="Center">
-                                <TextBlock.Foreground>
-                                    <SolidColorBrush Color="#FFFFFF"/>
-                                </TextBlock.Foreground>
-                                <TextBlock.Triggers>
-                                    <EventTrigger RoutedEvent="FrameworkElement.Loaded">
-                                        <BeginStoryboard>
-                                            <Storyboard RepeatBehavior="Forever">
-                                                <ColorAnimation Storyboard.TargetProperty="(TextBlock.Foreground).(SolidColorBrush.Color)"
-                                                                To="#86EFAC" Duration="0:0:3" AutoReverse="True"/>
-                                            </Storyboard>
-                                        </BeginStoryboard>
-                                    </EventTrigger>
-                                </TextBlock.Triggers>
-                            </TextBlock>
-                            <TextBlock Text="MADE BY M ADEEL" FontSize="8" FontWeight="SemiBold"
-                                       Foreground="#FFFFFF" HorizontalAlignment="Center"/>
-                        </StackPanel>
-                    </Border>
-
                     <Button Content="Open" Style="{StaticResource ToolbarButtonStyle}" Click="Open_Click" ToolTip="Open PDF, Word, Excel, PowerPoint, or Image (Ctrl+O)"/>
                     <Button Content="New" Style="{StaticResource ToolbarButtonStyle}" Click="NewBlank_Click" ToolTip="Create Blank PDF (Ctrl+N)"/>
                     <Button Content="Save" Style="{StaticResource ToolbarButtonStyle}" Click="Save_Click" ToolTip="Save PDF (Ctrl+S)"/>
