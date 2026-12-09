@@ -1,0 +1,137 @@
+using System.IO;
+using PdfSharp;
+using PdfSharp.Pdf;
+using PdfSharp.Pdf.IO;
+using UniversalPdfStudio.Services;
+using Xunit;
+
+namespace UniversalPdfStudio.Tests;
+
+public sealed class PdfWorkspaceRegressionTests
+{
+    [Fact]
+    public void ReplacePagesFromPdf_ReplacesMatchingTargetRangeInOrder()
+    {
+        byte[] destination = CreatePdf(100, 110, 120);
+        byte[] replacements = CreatePdf(210, 220);
+
+        byte[] result = PdfEditorService.ReplacePagesFromPdf(
+            destination, replacements, new[] { 0, 2 }, new[] { 0, 1 });
+
+        using var stream = new MemoryStream(result);
+        using var pdf = PdfReader.Open(stream, PdfDocumentOpenMode.Import);
+        Assert.Equal(3, pdf.PageCount);
+        Assert.Equal(210, pdf.Pages[0].Width.Point, 1);
+        Assert.Equal(110, pdf.Pages[1].Width.Point, 1);
+        Assert.Equal(220, pdf.Pages[2].Width.Point, 1);
+    }
+
+    [Fact]
+    public void ReplacePagesFromPdf_RejectsDifferentRangeLengths()
+    {
+        byte[] destination = CreatePdf(100, 110);
+        byte[] replacements = CreatePdf(210);
+
+        Assert.Throws<ArgumentException>(() =>
+            PdfEditorService.ReplacePagesFromPdf(destination, replacements, new[] { 0, 1 }, new[] { 0 }));
+    }
+
+    [Fact]
+    public void SplitPdfAdvanced_ByPageCountCreatesExpectedParts()
+    {
+        byte[] source = CreatePdf(100, 110, 120);
+        string folder = CreateTempFolder();
+        try
+        {
+            var files = PdfEditorService.SplitPdfAdvanced(source, folder, "pages", 2, 0, false);
+            Assert.Equal(2, files.Count);
+            using var first = PdfReader.Open(files[0], PdfDocumentOpenMode.Import);
+            using var second = PdfReader.Open(files[1], PdfDocumentOpenMode.Import);
+            Assert.Equal(2, first.PageCount);
+            Assert.Equal(1, second.PageCount);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void SplitPdfAdvanced_ByTopLevelBookmarksSplitsAtBookmarkPagesAndCopiesBookmarks()
+    {
+        byte[] source = CreateBookmarkedPdf();
+        string folder = CreateTempFolder();
+        try
+        {
+            var files = PdfEditorService.SplitPdfAdvanced(source, folder, "bookmarks", 1, 0, true);
+            Assert.Equal(2, files.Count);
+
+            using var first = PdfReader.Open(files[0], PdfDocumentOpenMode.Import);
+            using var second = PdfReader.Open(files[1], PdfDocumentOpenMode.Import);
+            Assert.Equal(2, first.PageCount);
+            Assert.Equal(1, second.PageCount);
+            Assert.Equal("Introduction", first.Outlines[0].Title);
+            Assert.Equal("Appendix", second.Outlines[0].Title);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void SplitPdfAdvanced_ByVerySmallTargetSizeSplitsOnlyAtPageBoundaries()
+    {
+        byte[] source = CreatePdf(100, 110, 120);
+        string folder = CreateTempFolder();
+        try
+        {
+            var files = PdfEditorService.SplitPdfAdvanced(source, folder, "size", 1, 0.0001, false);
+            Assert.Equal(3, files.Count);
+            foreach (string file in files)
+            {
+                using var part = PdfReader.Open(file, PdfDocumentOpenMode.Import);
+                Assert.Equal(1, part.PageCount);
+            }
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    private static byte[] CreatePdf(params double[] pageWidths)
+    {
+        using var document = new PdfDocument();
+        foreach (double width in pageWidths)
+        {
+            var page = document.AddPage();
+            page.Width = XUnit.FromPoint(width);
+            page.Height = XUnit.FromPoint(400);
+        }
+
+        using var output = new MemoryStream();
+        document.Save(output, false);
+        return output.ToArray();
+    }
+
+    private static byte[] CreateBookmarkedPdf()
+    {
+        using var document = new PdfDocument();
+        var first = document.AddPage();
+        var second = document.AddPage();
+        var third = document.AddPage();
+        document.Outlines.Add("Introduction", first, true);
+        document.Outlines.Add("Appendix", third, true);
+        using var output = new MemoryStream();
+        document.Save(output, false);
+        return output.ToArray();
+    }
+
+    private static string CreateTempFolder()
+    {
+        string path = Path.Combine(Path.GetTempPath(), "UniversalPdfStudio_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(path);
+        return path;
+    }
+}
