@@ -27,11 +27,17 @@ public sealed record AiDocumentContext(
     bool IsEditMode,
     bool HasUnsavedChanges);
 
+public sealed record AiToolCall(
+    string Tool,
+    Dictionary<string, JsonElement> Arguments,
+    bool RequiresConfirmation);
+
 public sealed record AiExpertPlan(
     string Message,
     string? Tool,
     Dictionary<string, JsonElement> Arguments,
-    bool RequiresConfirmation);
+    bool RequiresConfirmation,
+    IReadOnlyList<AiToolCall> Actions);
 
 /// <summary>
 /// OpenAI-compatible model adapter. Works with local Ollama-compatible endpoints and
@@ -72,7 +78,7 @@ public sealed class AiExpertService : IDisposable
         Ask a concise clarification when the request is ambiguous or required information is missing.
         Destructive actions (delete, overwrite, irreversible changes) must set requiresConfirmation=true.
         Formatting applies only to an already selected text object; do not pretend to select text.
-        Return ONLY valid JSON with keys: message (string), tool (string|null), arguments (object), requiresConfirmation (boolean).
+        Return ONLY valid JSON with message (string) and actions (array of {tool, arguments, requiresConfirmation}). Use an empty actions array for explanation-only replies. For a single action you may also use the legacy tool/arguments/requiresConfirmation fields.
         Allowed tools: {tools}
         Capability guide v{AiCapabilityCatalog.Version} (use this to explain workflows and limitations accurately):
         {AiCapabilityCatalog.Knowledge}
@@ -111,17 +117,36 @@ public sealed class AiExpertService : IDisposable
         using var planDoc = JsonDocument.Parse(content);
         var root = planDoc.RootElement;
         string message = root.TryGetProperty("message", out var m) ? m.GetString() ?? "" : "";
-        string? tool = root.TryGetProperty("tool", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() : null;
-        bool confirm = root.TryGetProperty("requiresConfirmation", out var c) && c.ValueKind == JsonValueKind.True;
-        var args = new Dictionary<string, JsonElement>(StringComparer.OrdinalIgnoreCase);
-        if (root.TryGetProperty("arguments", out var a) && a.ValueKind == JsonValueKind.Object)
-            foreach (var property in a.EnumerateObject())
-                args[property.Name] = property.Value.Clone();
-
-        var plan = new AiExpertPlan(message, tool, args, confirm);
+        var actions = new List<AiToolCall>();
+        if (root.TryGetProperty("actions", out var actionArray) && actionArray.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var actionElement in actionArray.EnumerateArray())
+            {
+                if (!actionElement.TryGetProperty("tool", out var actionToolValue) || actionToolValue.ValueKind != JsonValueKind.String) continue;
+                string actionTool = actionToolValue.GetString() ?? "";
+                var actionArgs = new Dictionary<string, JsonElement>(StringComparer.OrdinalIgnoreCase);
+                if (actionElement.TryGetProperty("arguments", out var actionArgsValue) && actionArgsValue.ValueKind == JsonValueKind.Object)
+                    foreach (var property in actionArgsValue.EnumerateObject()) actionArgs[property.Name] = property.Value.Clone();
+                bool actionConfirm = actionElement.TryGetProperty("requiresConfirmation", out var actionConfirmValue) && actionConfirmValue.ValueKind == JsonValueKind.True;
+                actions.Add(new AiToolCall(actionTool, actionArgs, actionConfirm));
+            }
+        }
+        if (actions.Count == 0)
+        {
+            string? legacyTool = root.TryGetProperty("tool", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() : null;
+            var legacyArgs = new Dictionary<string, JsonElement>(StringComparer.OrdinalIgnoreCase);
+            if (root.TryGetProperty("arguments", out var a) && a.ValueKind == JsonValueKind.Object)
+                foreach (var property in a.EnumerateObject()) legacyArgs[property.Name] = property.Value.Clone();
+            bool legacyConfirm = root.TryGetProperty("requiresConfirmation", out var c) && c.ValueKind == JsonValueKind.True;
+            if (legacyTool is not null) actions.Add(new AiToolCall(legacyTool, legacyArgs, legacyConfirm));
+        }
+        var firstAction = actions.FirstOrDefault();
+        string? tool = firstAction?.Tool;
+        var args = firstAction?.Arguments ?? new Dictionary<string, JsonElement>(StringComparer.OrdinalIgnoreCase);
+        bool confirm = firstAction?.RequiresConfirmation ?? false;
+        var plan = new AiExpertPlan(message, tool, args, confirm, actions);
         if (!AiToolRegistry.Validate(plan, out var validationError))
             throw new InvalidOperationException("AI tool request was rejected: " + validationError);
-
         return plan;
     }
 
