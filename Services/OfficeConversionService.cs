@@ -108,7 +108,8 @@ public static class OfficeConversionService
 
                     var runProperties = new W.RunProperties(
                         new W.RunFonts { Ascii = fontFamily, HighAnsi = fontFamily, ComplexScript = fontFamily },
-                        new W.FontSize { Val = runFontHalfPoints.ToString(CultureInfo.InvariantCulture) });
+                        new W.FontSize { Val = runFontHalfPoints.ToString(CultureInfo.InvariantCulture) },
+                        new W.Color { Val = GetPdfLetterColorHex(firstLetter) });
                     if (runBold) runProperties.Append(new W.Bold());
                     if (runItalic) runProperties.Append(new W.Italic());
                     paragraph.Append(new W.Run(runProperties,
@@ -1063,6 +1064,7 @@ public static class OfficeConversionService
                     Math.Max(1, word.BoundingBox.Width),
                     Math.Max(1, word.BoundingBox.Height),
                     NormalizePdfFontFamily(sourceFont),
+                    GetPdfLetterColorHex(letter),
                     Math.Clamp(fontSize, 5, 72),
                     sourceFont.Contains("Bold", StringComparison.OrdinalIgnoreCase) ||
                         sourceFont.Contains("Demi", StringComparison.OrdinalIgnoreCase) ||
@@ -1115,7 +1117,7 @@ public static class OfficeConversionService
 
     private sealed record PowerPointTextItem(
         string Text, double X, double Y, double Width, double Height,
-        string FontFamily, double FontSize, bool Bold, bool Italic);
+        string FontFamily, string ColorHex, double FontSize, bool Bold, bool Italic);
 
     private static byte[] MaskPdfTextForPowerPoint(
         byte[] pagePng,
@@ -1184,7 +1186,7 @@ public static class OfficeConversionService
             new XAttribute("sz", sizeHundredths),
             item.Bold ? new XElement(a + "b") : null,
             item.Italic ? new XElement(a + "i") : null,
-            new XElement(a + "solidFill", new XElement(a + "srgbClr", new XAttribute("val", "000000"))),
+            new XElement(a + "solidFill", new XElement(a + "srgbClr", new XAttribute("val", item.ColorHex))),
             new XElement(a + "latin", new XAttribute("typeface", item.FontFamily)));
 
         return new XElement(p + "sp",
@@ -1284,6 +1286,24 @@ public static class OfficeConversionService
         using var img = SKImage.FromBitmap(bmp);
         using var data = img.Encode(SKEncodedImageFormat.Png, 100);
         return data.ToArray();
+    }
+
+    private static string GetPdfLetterColorHex(Letter? letter)
+    {
+        if (letter is null) return "000000";
+        try
+        {
+            var (red, green, blue) = letter.Color.ToRGBValues();
+            return string.Concat(
+                ((int)Math.Clamp(Math.Round(red * 255), 0, 255)).ToString("X2", CultureInfo.InvariantCulture),
+                ((int)Math.Clamp(Math.Round(green * 255), 0, 255)).ToString("X2", CultureInfo.InvariantCulture),
+                ((int)Math.Clamp(Math.Round(blue * 255), 0, 255)).ToString("X2", CultureInfo.InvariantCulture));
+        }
+        catch
+        {
+            // Pattern and unsupported color spaces use a safe black fallback.
+            return "000000";
+        }
     }
 
     private static string NormalizePdfFontFamily(string sourceFontName)
