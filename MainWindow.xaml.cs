@@ -1271,6 +1271,19 @@ public partial class MainWindow : Window
             case "save_pdf":
                 await SaveAfterInlineCommitAsync();
                 break;
+            case "duplicate_current_page": await ViewModel.DuplicateCurrentPageAsync(); break;
+            case "insert_pdf_pages": await ViewModel.InsertPdfAtIndexAsync(ViewModel.ActiveTab!.CurrentPageIndex + 1); break;
+            case "replace_current_page": await ViewModel.ReplaceCurrentPageFromPdfAsync(); break;
+            case "extract_pages": await ViewModel.ExtractPagesAsync(); break;
+            case "merge_pdfs": await ViewModel.MergePdfsAsync(); break;
+            case "split_pdf": await ViewModel.SplitPdfAsync(); break;
+            case "add_page_numbers": await ViewModel.AddPageNumbersAsync(); break;
+            case "print_pdf": ViewModel.OpenPrintDialog(); break;
+            case "create_signature": ViewModel.OpenNewSignatureCreator(); break;
+            case "compare_pdfs": ComparePdfs_Click(this, new RoutedEventArgs()); break;
+            case "open_forms_workspace": ShowWorkspace("Forms"); break;
+            case "open_organize_workspace": ShowWorkspace("Organize Pages"); break;
+            case "open_export_workspace": ShowWorkspace("Export PDF"); break;
             case "format_selected_text":
                 ApplyAiTextFormattingFromPlan(plan.Arguments);
                 break;
