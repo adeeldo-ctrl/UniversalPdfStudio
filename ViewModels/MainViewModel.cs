@@ -1098,28 +1098,48 @@ public sealed class MainViewModel : ObservableObject
     public async Task ReplaceCurrentPageFromPdfAsync()
     {
         if (ActiveTab is null) return;
+        var tab = ActiveTab;
+        var options = new ToolOptionsDialog(ToolDialogKind.ReplacePages, tab.PageCount)
+        {
+            Owner = Application.Current.MainWindow
+        };
+        if (options.ShowDialog() != true) return;
+
+        var targetIndices = PageRangeParser.Parse(options.ReplaceTargetRangeResult, tab.PageCount);
+        if (targetIndices.Count == 0)
+        {
+            MessageBox.Show("No valid target pages matched that range.", "Replace PDF Pages", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
         var dialog = new OpenFileDialog
         {
             Filter = "PDF Documents (*.pdf)|*.pdf",
-            Title = "Select a PDF — its first page will replace the current page"
+            Title = "Select a PDF containing the replacement pages"
         };
         if (dialog.ShowDialog() != true) return;
 
-        var tab = ActiveTab;
-        int targetIndex = tab.CurrentPageIndex;
-        await RunBusyAsync("Replacing page...", async () =>
+        await RunBusyAsync("Replacing selected pages...", async () =>
         {
             byte[] destination = BakeForExport(tab);
             byte[] source = await File.ReadAllBytesAsync(dialog.FileName);
+            int sourcePageCount = await Task.Run(() => PdfRenderService.GetPageMetas(source).Count);
+            var sourceIndices = PageRangeParser.Parse(options.ReplaceSourceRangeResult, sourcePageCount);
+            if (sourceIndices.Count == 0)
+                throw new InvalidDataException("No valid replacement pages matched the source range.");
+            if (targetIndices.Count != sourceIndices.Count)
+                throw new InvalidOperationException($"The target range contains {targetIndices.Count} page(s), but the replacement range contains {sourceIndices.Count}. Choose equal-length ranges.");
+
             PushUndoSnapshot();
             tab.WorkingPdfBytes = await Task.Run(() =>
-                PdfEditorService.ReplacePageFromPdf(destination, source, targetIndex, 0));
-            // Only annotations belonging to the replaced page are invalidated.
-            if (targetIndex >= 0 && targetIndex < tab.Pages.Count)
-                tab.Pages[targetIndex].Annotations.Clear();
+                PdfEditorService.ReplacePagesFromPdf(destination, source, targetIndices, sourceIndices));
+            foreach (int targetIndex in targetIndices)
+                if (targetIndex >= 0 && targetIndex < tab.Pages.Count)
+                    tab.Pages[targetIndex].Annotations.Clear();
+
+            tab.CurrentPageIndex = targetIndices[0];
             await ReloadTabPagesAsync(tab, preserveAnnotations: true);
-            tab.CurrentPageIndex = targetIndex;
-            StatusMessage = $"Replaced page {targetIndex + 1} with the first page from {Path.GetFileName(dialog.FileName)}.";
+            StatusMessage = $"Replaced {targetIndices.Count} page(s) from {Path.GetFileName(dialog.FileName)}.";
         });
     }
 
