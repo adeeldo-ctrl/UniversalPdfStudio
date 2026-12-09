@@ -99,7 +99,7 @@
                         <MenuItem Header="Help">
                             <MenuItem Header="About PDF EDITOR" Click="About_Click"/>
                         </MenuItem>
-                    </Menu>             </Menu>
+                    </Menu>
                 </StackPanel>
 
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
