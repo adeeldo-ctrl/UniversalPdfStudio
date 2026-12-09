@@ -13,6 +13,14 @@
             <TextBox x:Name="RangeTextBox" Text="1"/>
         </StackPanel>
 
+        <StackPanel x:Name="ReplacePagesPanel" Visibility="Collapsed" Margin="0,0,0,12">
+            <TextBlock Text="Pages in the open PDF to replace (e.g. 2, 4-6):" Margin="0,0,0,4"/>
+            <TextBox x:Name="ReplaceTargetRangeBox" Text="1" Margin="0,0,0,10"/>
+            <TextBlock Text="Replacement pages from the selected PDF (e.g. 1, 3-5):" Margin="0,0,0,4"/>
+            <TextBox x:Name="ReplaceSourceRangeBox" Text="1"/>
+            <TextBlock Text="Both ranges must contain the same number of pages. Pages are paired in ascending order." TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,8,0,0"/>
+        </StackPanel>
+
         <StackPanel x:Name="SplitPanel" Visibility="Collapsed" Margin="0,0,0,12">
             <TextBlock Text="Pages per split file:" Margin="0,0,0,4"/>
             <TextBox x:Name="SplitStepBox" Text="1"/>
