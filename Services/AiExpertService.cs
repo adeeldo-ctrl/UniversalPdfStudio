@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text;
 
 namespace UniversalPdfStudio.Services;
 
@@ -67,8 +66,9 @@ public sealed class AiExpertService : IDisposable
         {documentTextContext}
         """;
 
-        string content = await LocalAiModelService.GenerateAsync(
-            system, userMessage, cancellationToken, history);
+        string content = await Task.Run(
+            () => LocalAiModelService.GenerateAsync(system, userMessage, cancellationToken, history),
+            cancellationToken);
 
         // Some small local models wrap otherwise valid JSON in Markdown fences.
         content = content.Trim();
@@ -125,53 +125,6 @@ public sealed class AiExpertService : IDisposable
             throw new InvalidOperationException("AI tool request was rejected: " + validationError);
         return plan;
     }
-
-    private static string? ReadMessageContent(JsonElement content)
-    {
-        if (content.ValueKind == JsonValueKind.String)
-            return content.GetString();
-
-        if (content.ValueKind != JsonValueKind.Array)
-            return null;
-
-        var parts = new List<string>();
-        foreach (var item in content.EnumerateArray())
-        {
-            if (item.ValueKind == JsonValueKind.String)
-            {
-                string? value = item.GetString();
-                if (!string.IsNullOrWhiteSpace(value)) parts.Add(value);
-                continue;
-            }
-
-            if (item.ValueKind == JsonValueKind.Object &&
-                item.TryGetProperty("text", out var textValue) &&
-                textValue.ValueKind == JsonValueKind.String)
-            {
-                string? value = textValue.GetString();
-                if (!string.IsNullOrWhiteSpace(value)) parts.Add(value);
-            }
-        }
-
-        return parts.Count == 0 ? null : string.Join("\n", parts);
-    }
-
-    private static List<object> BuildMessages(string system, IReadOnlyList<AiChatTurn>? history, string currentMessage)
-    {
-        var messages = new List<object> { new { role = "system", content = system } };
-        if (history is not null)
-        {
-            foreach (var turn in history.TakeLast(12))
-            {
-                if ((turn.Role is "user" or "assistant") && !string.IsNullOrWhiteSpace(turn.Content))
-                    messages.Add(new { role = turn.Role, content = turn.Content });
-            }
-        }
-        messages.Add(new { role = "user", content = currentMessage });
-        return messages;
-    }
-    private static string Trim(string value, int length) =>
-        value.Length <= length ? value : value[..length] + "…";
 
     public void Dispose() { }
 }
