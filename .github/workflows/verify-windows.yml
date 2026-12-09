@@ -6,6 +6,12 @@ on:
   push:
     branches:
       - feature/premium-hybrid-workspaces
+    paths:
+      - '**.cs'
+      - '**.xaml'
+      - '**.csproj'
+      - '**.props'
+      - '**.targets'
 
 permissions:
   contents: read
