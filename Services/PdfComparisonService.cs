@@ -340,8 +340,7 @@ public static class PdfComparisonService
         float left = (destination.Width - width) / 2;
         float top = (destination.Height - height) / 2;
         using var paint = new SKPaint { IsAntialias = true };
-        var sampling = new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.None);
-        canvas.DrawBitmap(source, new SKRect(left, top, left + width, top + height), sampling, paint);
+        canvas.DrawBitmap(source, new SKRect(left, top, left + width, top + height), paint);
         canvas.Flush();
     }
 
