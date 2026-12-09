@@ -13,6 +13,19 @@ namespace UniversalPdfStudio.Tests;
 public sealed class PdfWorkspaceRegressionTests
 {
     [Fact]
+    public void DeletePages_RemovesSelectedPagesAndPreservesRemainingOrder()
+    {
+        byte[] source = CreatePdf(100, 110, 120, 130);
+        byte[] result = PdfEditorService.DeletePages(source, new[] { 1, 3 });
+
+        using var stream = new MemoryStream(result);
+        using var pdf = PdfReader.Open(stream, PdfDocumentOpenMode.Import);
+        Assert.Equal(2, pdf.PageCount);
+        Assert.Equal(100, pdf.Pages[0].Width.Point, 1);
+        Assert.Equal(120, pdf.Pages[1].Width.Point, 1);
+    }
+
+    [Fact]
     public void ReplacePagesFromPdf_ReplacesMatchingTargetRangeInOrder()
     {
         byte[] destination = CreatePdf(100, 110, 120);
