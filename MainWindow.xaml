@@ -910,7 +910,7 @@
                             <Button Content="＋ Add PDF after selected" Style="{StaticResource ToolbarButtonStyle}" Click="InsertPdfAfterSelected_Click"
                                     ToolTip="Insert every page from another PDF immediately after the selected page(s)."/>
                             <Button Content="Duplicate selected" Style="{StaticResource ToolbarButtonStyle}" Click="DuplicatePage_Click"/>
-                            <Button Content="Replace current from PDF" Style="{StaticResource ToolbarButtonStyle}" Click="ReplacePageFromPdf_Click"/>
+                            <Button Content="Replace page range from PDF" Style="{StaticResource ToolbarButtonStyle}" Click="ReplacePageFromPdf_Click" ToolTip="Replace one or more selected pages using a matching page range from another PDF."/>
                             <Button Content="Delete selected" Style="{StaticResource ToolbarButtonStyle}" Click="DeleteSelectedPages_Click"/>
                             <Button Content="Extract selected" Style="{StaticResource ToolbarButtonStyle}" Click="ExtractSelectedPages_Click"/>
                             <Button Content="Split PDF" Style="{StaticResource ToolbarButtonStyle}" Click="SplitPdf_Click"/>
