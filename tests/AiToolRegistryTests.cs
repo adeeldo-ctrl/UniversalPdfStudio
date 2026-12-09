@@ -38,6 +38,22 @@ public sealed class AiToolRegistryTests
     }
 
     [Fact]
+    public void ToolMetadataIncludesAliasesPrerequisitesAndRecoveryGuidance()
+    {
+        var wordExport = AiToolRegistry.Find("export_word");
+        Assert.NotNull(wordExport);
+        Assert.Contains("PDF to Word", wordExport!.Aliases!);
+        Assert.True(wordExport.RequiresDocument);
+        Assert.Contains("valid page range", wordExport.Prerequisites!, StringComparison.OrdinalIgnoreCase);
+        Assert.False(AiToolRegistry.Find("create_blank_pdf")!.RequiresDocument);
+
+        var ocr = AiToolRegistry.Find("run_ocr");
+        Assert.Contains("Windows OCR language pack", ocr!.Prerequisites!, StringComparison.OrdinalIgnoreCase);
+        Assert.False(string.IsNullOrWhiteSpace(ocr.ExpectedResult));
+        Assert.False(string.IsNullOrWhiteSpace(ocr.RecoveryGuidance));
+    }
+
+    [Fact]
     public void ValidMultiStepPlanPassesValidation()
     {
         var plan = Plan(
