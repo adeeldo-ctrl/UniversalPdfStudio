@@ -15,6 +15,8 @@ namespace UniversalPdfStudio.Ai.Tests;
 
 public sealed class OfficeConversionTests
 {
+    public OfficeConversionTests() => PdfFontHelper.EnsureInitialized();
+
     [Fact]
     public void PdfToExcelExportsHeadingRowsWithHeadingStyleAndEditableCells()
     {
