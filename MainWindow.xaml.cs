@@ -1166,6 +1166,7 @@ public partial class MainWindow : Window
         _aiRequestCts = requestCts;
         AiSendButton.IsEnabled = false;
         AiCancelButton.IsEnabled = true;
+        TextBlock? pendingMessage = null;
         try
         {
             var tab = ViewModel.ActiveTab;
@@ -1180,7 +1181,7 @@ public partial class MainWindow : Window
                 _isPdfEditMode,
                 tab?.IsDirty ?? false);
             using var assistant = new AiExpertService();
-            var pendingMessage = AddAiChatMessage("Assistant", "Aapki request samajh raha hoon…");
+            pendingMessage = AddAiChatMessage("Assistant", "Aapki request samajh raha hoon…");
             var plan = await assistant.CreatePlanAsync(prompt, context, requestCts.Token);
             AiChatHistory.Children.Remove(pendingMessage);
             AiCancelButton.IsEnabled = false;
@@ -1226,6 +1227,7 @@ public partial class MainWindow : Window
         }
         finally
         {
+            if (pendingMessage is not null && AiChatHistory.Children.Contains(pendingMessage)) AiChatHistory.Children.Remove(pendingMessage);
             if (ReferenceEquals(_aiRequestCts, requestCts)) _aiRequestCts = null;
             requestCts.Dispose();
             AiSendButton.IsEnabled = true;
