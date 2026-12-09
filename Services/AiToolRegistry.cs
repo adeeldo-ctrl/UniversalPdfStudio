@@ -93,31 +93,40 @@ public static class AiToolRegistry
 
     public static bool Validate(AiExpertPlan plan, out string error)
     {
-        error = string.Empty;
-        if (plan.Tool is null) return true;
-        if (!Definitions.TryGetValue(plan.Tool, out var definition))
+        if (plan.Actions.Count > 0)
         {
-            error = "Requested tool is not registered.";
+            foreach (var action in plan.Actions)
+                if (!ValidateAction(action, out error)) return false;
+            error = string.Empty;
+            return true;
+        }
+        if (plan.Tool is null) { error = string.Empty; return true; }
+        return ValidateAction(new AiToolCall(plan.Tool, plan.Arguments, plan.RequiresConfirmation), out error);
+    }
+
+    private static bool ValidateAction(AiToolCall action, out string error)
+    {
+        error = string.Empty;
+        if (!Definitions.TryGetValue(action.Tool, out var definition))
+        {
+            error = "Requested tool is not registered: " + action.Tool;
             return false;
         }
-
         foreach (var required in definition.Parameters.Where(pair => pair.Value.Required))
         {
-            if (!plan.Arguments.ContainsKey(required.Key))
+            if (!action.Arguments.ContainsKey(required.Key))
             {
                 error = "Required argument '" + required.Key + "' is missing.";
                 return false;
             }
         }
-
-        foreach (var pair in plan.Arguments)
+        foreach (var pair in action.Arguments)
         {
             if (!definition.Parameters.TryGetValue(pair.Key, out var parameter))
             {
-                error = $"Argument '{pair.Key}' is not allowed for {plan.Tool}.";
+                error = "Argument '" + pair.Key + "' is not allowed for " + action.Tool + ".";
                 return false;
             }
-
             var value = pair.Value;
             bool typeMatches = parameter.Type switch
             {
@@ -128,22 +137,19 @@ public static class AiToolRegistry
             };
             if (!typeMatches)
             {
-                error = $"Argument '{pair.Key}' has the wrong data type.";
+                error = "Argument '" + pair.Key + "' has the wrong data type.";
                 return false;
             }
-
             if (parameter.Type == AiArgumentType.Number && value.TryGetDouble(out double number) &&
                 ((parameter.Minimum.HasValue && number < parameter.Minimum.Value) ||
                  (parameter.Maximum.HasValue && number > parameter.Maximum.Value)))
             {
-                error = $"Argument '{pair.Key}' is outside its permitted range.";
+                error = "Argument '" + pair.Key + "' is outside its permitted range.";
                 return false;
             }
         }
-
         return true;
     }
-
     public static string DescribeForPrompt() => JsonSerializer.Serialize(
         All.Select(tool => new
         {
