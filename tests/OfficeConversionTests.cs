@@ -63,8 +63,8 @@ public sealed class OfficeConversionTests
     {
         using var sourcePdf = new PdfDocument();
         var page = sourcePdf.AddPage();
-        page.Width = 595;
-        page.Height = 842;
+        page.Width = XUnit.FromPoint(595);
+        page.Height = XUnit.FromPoint(842);
 
         using (var graphics = XGraphics.FromPdfPage(page))
         {
@@ -111,8 +111,8 @@ public sealed class OfficeConversionTests
     {
         using var sourcePdf = new PdfDocument();
         var page = sourcePdf.AddPage();
-        page.Width = 595;
-        page.Height = 842;
+        page.Width = XUnit.FromPoint(595);
+        page.Height = XUnit.FromPoint(842);
 
         using (var graphics = XGraphics.FromPdfPage(page))
         {
