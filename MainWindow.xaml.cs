@@ -1304,9 +1304,17 @@ public partial class MainWindow : Window
                 AddAiChatMessage("Assistant", "Selected text request ke dauran badal gaya. Safety ke liye formatting apply nahi hui.");
                 return;
             }
+            var expectedActiveTab = ViewModel.ActiveTab;
+            int expectedPageNumber = expectedActiveTab?.CurrentPageNumber ?? 0;
             foreach (var action in plan.Actions)
             {
                 requestCts.Token.ThrowIfCancellationRequested();
+                if (!ReferenceEquals(expectedActiveTab, ViewModel.ActiveTab) ||
+                    expectedPageNumber != (ViewModel.ActiveTab?.CurrentPageNumber ?? 0))
+                {
+                    AddAiChatMessage("Assistant", "AI sequence ke darmiyan active PDF ya page manually change hua. Safety ke liye baqi actions rok di gayi hain.");
+                    return;
+                }
                 if (!AiToolRegistry.Contains(action.Tool))
                 {
                     AddAiChatMessage("Assistant", "Security check ne ek unregistered action rok diya; baqi actions bhi stop kar diye.");
@@ -1325,8 +1333,19 @@ public partial class MainWindow : Window
                     AddAiChatMessage("Assistant", "Action cancel kar di. Baqi planned actions execute nahi kiye.");
                     return;
                 }
+                var tabBeforeAction = ViewModel.ActiveTab;
                 await ExecuteAiToolAsync(action);
                 requestCts.Token.ThrowIfCancellationRequested();
+
+                var tabAfterAction = ViewModel.ActiveTab;
+                if (!AiToolMayChangeActiveDocument(action.Tool) &&
+                    !ReferenceEquals(tabBeforeAction, tabAfterAction))
+                {
+                    AddAiChatMessage("Assistant", "Action ke dauran active PDF tab badal gaya. Safety ke liye baqi planned actions rok di gayi hain.");
+                    return;
+                }
+                expectedActiveTab = tabAfterAction;
+                expectedPageNumber = tabAfterAction?.CurrentPageNumber ?? 0;
             }
         }
         catch (OperationCanceledException)
@@ -1370,6 +1389,11 @@ public partial class MainWindow : Window
         if (WorkspaceLandingPanel.Visibility == Visibility.Visible) return WorkspaceTitleText.Text;
         return _isPdfEditMode ? "Edit PDF" : "View PDF";
     }
+
+    private static bool AiToolMayChangeActiveDocument(string tool) => tool is
+        "create_blank_pdf" or "open_files" or "close_active_pdf" or "merge_pdfs" or
+        "convert_word_to_pdf" or "convert_excel_to_pdf" or
+        "convert_powerpoint_to_pdf" or "convert_images_to_pdf";
 
     private static bool AiToolRequiresDocument(string tool) =>
         AiToolRegistry.Find(tool)?.RequiresDocument ?? true;
