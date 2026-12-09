@@ -653,7 +653,7 @@ public static class OfficeConversionService
 
             var page = pdf.GetPage(p);
             var words = page.GetWords().ToList();
-            var lines = GroupWordsIntoLines(words);
+            var lines = GroupWordsIntoVisualRows(words);
 
             // Infer column start X positions across the page
             var cellChunksPerRow = new List<List<(double X, string Text)>>();
@@ -1756,6 +1756,41 @@ public static class OfficeConversionService
         if (name.Contains("Georgia", StringComparison.OrdinalIgnoreCase)) return "Georgia";
         if (name.Contains("Verdana", StringComparison.OrdinalIgnoreCase)) return "Verdana";
         return string.IsNullOrWhiteSpace(name) ? "Arial" : name;
+    }
+
+    private static List<List<Word>> GroupWordsIntoVisualRows(List<Word> words)
+    {
+        var segments = GroupWordsIntoLines(words);
+        var rows = new List<List<Word>>();
+
+        for (int index = 0; index < segments.Count; index++)
+        {
+            var row = segments[index].ToList();
+            double baseline = row.Average(word => word.BoundingBox.Bottom);
+            double rowHeight = row.Average(word => word.BoundingBox.Height);
+
+            // GroupWordsIntoLines deliberately separates large horizontal gaps.
+            // Recombine only segments on the same visual baseline so Excel can
+            // map them into distinct worksheet columns rather than separate rows.
+            while (index + 1 < segments.Count)
+            {
+                var candidate = segments[index + 1];
+                if (candidate.Count == 0) break;
+
+                double candidateBaseline = candidate.Average(word => word.BoundingBox.Bottom);
+                double candidateHeight = candidate.Average(word => word.BoundingBox.Height);
+                double tolerance = Math.Max(3.0, Math.Max(rowHeight, candidateHeight) * 0.45);
+                if (Math.Abs(candidateBaseline - baseline) > tolerance) break;
+
+                row.AddRange(candidate);
+                rowHeight = Math.Max(rowHeight, candidateHeight);
+                index++;
+            }
+
+            rows.Add(row.OrderBy(word => word.BoundingBox.Left).ToList());
+        }
+
+        return rows;
     }
 
     private static List<List<Word>> GroupWordsIntoLines(List<Word> words)
