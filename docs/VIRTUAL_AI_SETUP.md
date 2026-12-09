@@ -19,7 +19,7 @@ The model must already be installed locally. Model speed and quality depend on t
 3. Enter the provider API key and select **Save AI Settings**.
 4. Select **Test AI Connection**.
 
-Cloud requests use HTTPS when an API key is present. Before a request to a non-local endpoint, PDF EDITOR asks permission and discloses that the prompt, recent chat history and app metadata are sent. The current integration sends up to 12 recent chat turns plus the file name, page count, current page, workspace, selected-object indicator and active tool. It does not send PDF page contents.
+Before a request to a non-local endpoint, PDF EDITOR asks permission and discloses what will be sent. Requests include up to 12 recent chat turns plus the file name, page count, current page, workspace, selected-object indicator and active tool. The **Include PDF text context** setting is off by default. When enabled, the app extracts up to 12 pages / 24,000 characters (page 1 plus pages near the current page) and sends that text excerpt to the configured provider. Page images are never sent. Scanned pages need OCR before their text can be included.
 
 API keys entered in the settings panel are stored in the current Windows user's Credential Manager, not in `settings.json` or source code. **Clear Stored API Key** removes the saved credential. Environment variables `PDF_EDITOR_AI_ENDPOINT`, `PDF_EDITOR_AI_MODEL`, and `PDF_EDITOR_AI_API_KEY` override saved settings.
 
@@ -28,6 +28,6 @@ API keys entered in the settings panel are stored in the current Windows user's 
 - The model produces structured action plans; PDF EDITOR validates every action against the typed registry before execution.
 - A plan may contain up to 8 ordered actions. Registered destructive actions require confirmation.
 - The current registry exposes 64 PDF/workspace actions, including page operations, conversions, forms, OCR, protection, search, compare, printing, and navigation.
-- The model receives document metadata only. It cannot answer questions that require reading or visually inspecting the PDF's actual page contents in this integration.
+- By default, the model receives document metadata only. If the user explicitly enables Include PDF text context, it can answer questions from a bounded, page-labeled text excerpt. It does not receive page images or visually inspect page layout; scanned pages need OCR first.
 - Conversion fidelity, OCR recognition and font reconstruction still depend on the source PDF and installed engines/fonts; the AI does not remove those limitations.
 - Runtime/provider tests and final release verification remain required. This setup document does not indicate that the AI integration has been runtime-verified.
