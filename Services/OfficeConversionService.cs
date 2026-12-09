@@ -268,18 +268,43 @@ public static class OfficeConversionService
         consumedLines = 0;
         var detectedRows = new List<List<List<Word>>>();
         var columnAnchors = new List<double>();
-        double previousTop = 0;
+        double previousBaseline = 0;
         double previousHeight = 0;
+        int scanIndex = startIndex;
 
-        for (int lineIndex = startIndex; lineIndex < lines.Count; lineIndex++)
+        // GroupWordsIntoLines already separates large horizontal gaps into
+        // paragraph segments. Recombine adjacent segments sharing a baseline
+        // into visual rows, then compare those rows for stable column anchors.
+        while (scanIndex < lines.Count)
         {
-            var cells = SplitLineIntoWordCells(lines[lineIndex]);
-            if (cells.Count < 2) break;
+            var firstSegment = lines[scanIndex];
+            if (firstSegment.Count == 0) break;
 
-            var anchors = cells.Select(cell => cell[0].BoundingBox.Left).ToList();
-            var ordered = lines[lineIndex].OrderBy(word => word.BoundingBox.Left).ToList();
-            double lineTop = ordered.Max(word => word.BoundingBox.Top);
-            double lineHeight = ordered.Average(word => word.BoundingBox.Height);
+            double rowBaseline = firstSegment.Average(word => word.BoundingBox.Bottom);
+            double rowHeight = firstSegment.Average(word => word.BoundingBox.Height);
+            var rowSegments = new List<List<Word>> { firstSegment };
+            int nextIndex = scanIndex + 1;
+
+            while (nextIndex < lines.Count)
+            {
+                var candidate = lines[nextIndex];
+                if (candidate.Count == 0) break;
+
+                double candidateBaseline = candidate.Average(word => word.BoundingBox.Bottom);
+                double candidateHeight = candidate.Average(word => word.BoundingBox.Height);
+                double baselineTolerance = Math.Max(3.0, Math.Max(rowHeight, candidateHeight) * 0.45);
+                if (Math.Abs(candidateBaseline - rowBaseline) > baselineTolerance) break;
+
+                rowSegments.Add(candidate);
+                rowHeight = Math.Max(rowHeight, candidateHeight);
+                nextIndex++;
+            }
+
+            if (rowSegments.Count < 2) break;
+
+            var anchors = rowSegments
+                .Select(segment => segment.Min(word => word.BoundingBox.Left))
+                .ToList();
 
             if (detectedRows.Count == 0)
             {
@@ -288,7 +313,8 @@ public static class OfficeConversionService
             else
             {
                 if (anchors.Count != columnAnchors.Count) break;
-                double verticalGap = previousTop - lineTop - previousHeight;
+
+                double verticalGap = previousBaseline - rowBaseline - previousHeight;
                 if (verticalGap > Math.Max(18, previousHeight * 2.5)) break;
 
                 double alignmentTolerance = Math.Max(16, pageWidth * 0.025);
@@ -297,13 +323,15 @@ public static class OfficeConversionService
                     break;
             }
 
-            detectedRows.Add(cells);
-            previousTop = lineTop;
-            previousHeight = lineHeight;
+            detectedRows.Add(rowSegments);
+            consumedLines += rowSegments.Count;
+            previousBaseline = rowBaseline;
+            previousHeight = rowHeight;
+            scanIndex = nextIndex;
         }
 
-        // Two or more consecutive rows with aligned, separated columns are required.
-        // This avoids converting ordinary single-line paragraphs into tables.
+        // Require at least two consecutive visual rows with two or more aligned
+        // text blocks so ordinary single-column paragraphs remain paragraphs.
         if (detectedRows.Count < 2) return false;
 
         int columnCount = columnAnchors.Count;
@@ -389,32 +417,7 @@ public static class OfficeConversionService
             table.Append(row);
         }
 
-        consumedLines = detectedRows.Count;
         return true;
-    }
-
-    private static List<List<Word>> SplitLineIntoWordCells(IReadOnlyList<Word> line)
-    {
-        var ordered = line.OrderBy(word => word.BoundingBox.Left).ToList();
-        var cells = new List<List<Word>>();
-        if (ordered.Count == 0) return cells;
-
-        var currentCell = new List<Word> { ordered[0] };
-        for (int index = 1; index < ordered.Count; index++)
-        {
-            var previous = ordered[index - 1];
-            var current = ordered[index];
-            double gap = current.BoundingBox.Left - previous.BoundingBox.Right;
-            double splitThreshold = Math.Max(16, previous.BoundingBox.Height * 1.6);
-            if (gap > splitThreshold)
-            {
-                cells.Add(currentCell);
-                currentCell = new List<Word>();
-            }
-            currentCell.Add(current);
-        }
-        cells.Add(currentCell);
-        return cells;
     }
 
     public static async Task<byte[]> WordToPdfAsync(string docxPath)
