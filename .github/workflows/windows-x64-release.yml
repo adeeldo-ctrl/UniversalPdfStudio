@@ -5,11 +5,7 @@ on:
     branches:
       - feature/premium-hybrid-workspaces
     paths:
-      - '**.cs'
-      - '**.xaml'
-      - '**.csproj'
-      - '**.config'
-      - 'Assets/**'
+      - '.github/workflows/windows-x64-release.yml'
       - '.github/workflows/windows-x64-release.yml'
   workflow_dispatch:
 
