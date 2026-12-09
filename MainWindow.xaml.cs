@@ -157,6 +157,7 @@ public partial class MainWindow : Window
         }
 
         ShowWorkspace(workspace);
+        if (workspace == "Forms") await ViewModel.LoadFormFieldsAsync();
     }
 
     private void ShowWorkspace(string workspace)
@@ -209,7 +210,6 @@ public partial class MainWindow : Window
             NormalActionRibbon.Visibility = Visibility.Collapsed;
             EditPdfRibbon.Visibility = Visibility.Collapsed;
             ViewModel.StatusMessage = "PDF Forms — detect and fill supported interactive fields.";
-            _ = ViewModel.LoadFormFieldsAsync();
             return;
         }
 
@@ -1352,7 +1352,7 @@ public partial class MainWindow : Window
             case "print_pdf": ViewModel.OpenPrintDialog(); break;
             case "create_signature": ViewModel.OpenNewSignatureCreator(); break;
             case "compare_pdfs": ComparePdfs_Click(this, new RoutedEventArgs()); break;
-            case "open_forms_workspace": ShowWorkspace("Forms"); break;
+            case "open_forms_workspace": ShowWorkspace("Forms"); await ViewModel.LoadFormFieldsAsync(); break;
             case "open_organize_workspace": ShowWorkspace("Organize Pages"); break;
             case "open_export_workspace": ShowWorkspace("Export PDF"); break;
             case "open_view_workspace": ShowWorkspace("View PDF"); break;
@@ -1376,7 +1376,7 @@ public partial class MainWindow : Window
             case "export_png": await ViewModel.ConvertPdfToImagesAsync(ExportImageFormat.Png); break;
             case "protect_pdf": await ProtectPdfAsync(); break;
             case "replace_selected_image": ViewModel.ReplaceSelectedAnnotationImage(); break;
-            case "reload_form_fields": await ViewModel.LoadFormFieldsAsync(); ShowWorkspace("Forms"); break;
+            case "reload_form_fields": ShowWorkspace("Forms"); await ViewModel.LoadFormFieldsAsync(); break;
             case "apply_form_changes": await ViewModel.ApplyFormFieldsAsync(); break;
             case "search_pdf":
                 if (plan.Arguments.TryGetValue("query", out var searchValue) && searchValue.ValueKind == System.Text.Json.JsonValueKind.String)
