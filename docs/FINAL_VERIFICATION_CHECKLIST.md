@@ -121,3 +121,11 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 - [ ] Verify Export PDF is a compact Acrobat-style group in the left sidebar, not a full-page workspace/tab.
 - [ ] Verify PDF → Word, Excel, PowerPoint, JPEG, and PNG are directly selectable from the Export PDF sidebar group.
 - [ ] Verify Create PDF source conversions remain separately grouped and the sidebar scrolls without clipping.
+
+## Virtual AI assistant — 2026-12-09
+- [ ] Verify the right-side Virtual AI chat tab is visible beside the PDF canvas in both themes.
+- [ ] Verify English and Roman Urdu commands can invoke built-in Watermark, OCR, Compress, Rotate, Save, and Office export tools.
+- [ ] Verify selected text formatting commands update only the selected text and create an Undo snapshot.
+- [ ] Verify unsupported/ambiguous commands are explained rather than silently changing the PDF.
+- [ ] Verify chat history scrolls, Enter sends, Shift+Enter adds a line, and narrow window sizes do not clip the input.
+- [ ] Verify the assistant does not claim external/cloud AI intelligence unless a real provider is configured.
