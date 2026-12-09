@@ -826,7 +826,10 @@ public partial class MainWindow : Window
                         {
                             var progress = new Progress<OcrProgressUpdate>(scanWindow.Report);
                             int recognizedWords = await ViewModel.RunAutomaticEditableOcrAsync(scannedPages, progress);
+                            bool usedFallbackFont = scanWindow.UsedFallbackFont;
                             scanWindow.Complete(recognizedWords);
+                            if (usedFallbackFont)
+                                ViewModel.StatusMessage += " Some font styles had no close installed match; the selected fallback font was used.";
                         }
                         catch (Exception ex)
                         {
