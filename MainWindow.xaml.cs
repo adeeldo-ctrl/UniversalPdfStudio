@@ -611,6 +611,18 @@ public partial class MainWindow : Window
             }
             if (_isPdfEditMode)
             {
+                // Escape first cancels an active inline text edit. A second Escape
+                // exits Edit PDF, so the parent window never commits an edit that
+                // the user intended to discard.
+                var inlineEditor = FindVisualChildren<Controls.PdfPageCanvas>(PagesItemsControl)
+                    .FirstOrDefault(canvas => canvas.IsInlineTextEditorKeyboardFocused);
+                if (inlineEditor is not null)
+                {
+                    e.Handled = true;
+                    inlineEditor.CancelInlineTextEdit();
+                    return;
+                }
+
                 e.Handled = true;
                 await RequestExitPdfEditingAsync();
             }
