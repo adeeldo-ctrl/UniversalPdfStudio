@@ -1,3 +1,4 @@
+using System.IO;
 using UniversalPdfStudio.Services;
 using Xunit;
 
