@@ -197,3 +197,13 @@ Verification still required:
 - [ ] Verify Escape cancellation and Edit PDF exit behavior interactively.
 - [ ] Verify AI provider parsing, cancellation, and execution feedback in the running WPF application.
 - [ ] Re-run the full project acceptance checklist before any final Release publish.
+
+## Windows verification result — 2026-12-09
+
+- [x] Windows x64 application project compiled successfully through the AI test project's project reference.
+- [x] Automated test suite passed: **25 passed, 0 failed**.
+- [x] AI provider adapter, tool registry, argument bounds, cancellation, and tool metadata tests passed.
+- [x] Synthetic PDF export tests passed for Word heading styles and editable tables, Excel heading styles/editable cells, and PowerPoint editable text shapes with page artwork.
+- [x] No C# compile/test warnings were reported in the successful run. GitHub's setup actions emitted a Node.js deprecation notice, unrelated to application code.
+- [x] Verification run: https://github.com/adeeldo-ctrl/UniversalPdfStudio/actions/runs/48257364630
+- [ ] WPF interactive/manual acceptance remains outstanding; this run did not publish a release artifact or verify the full desktop workflows.
