@@ -1399,21 +1399,32 @@ public partial class MainWindow : Window
 
     private void CombineQueue_DragOver(object sender, DragEventArgs e)
     {
-        e.Effects = e.Data.GetDataPresent(typeof(CombineFileItem))
-            ? DragDropEffects.Move
-            : DragDropEffects.None;
+        if (e.Data.GetDataPresent(typeof(CombineFileItem)))
+            e.Effects = DragDropEffects.Move;
+        else if (e.Data.GetDataPresent(DataFormats.FileDrop) &&
+                 e.Data.GetData(DataFormats.FileDrop) is string[] paths &&
+                 paths.Any(path => string.Equals(System.IO.Path.GetExtension(path), ".pdf", StringComparison.OrdinalIgnoreCase)))
+            e.Effects = DragDropEffects.Copy;
+        else
+            e.Effects = DragDropEffects.None;
         e.Handled = true;
     }
 
     private void CombineQueue_Drop(object sender, DragEventArgs e)
     {
-        if (!e.Data.GetDataPresent(typeof(CombineFileItem)))
+        if (e.Data.GetDataPresent(DataFormats.FileDrop) && e.Data.GetData(DataFormats.FileDrop) is string[] paths)
+        {
+            ViewModel.AddPdfsToCombine(paths);
+            e.Handled = true;
             return;
+        }
 
+        if (!e.Data.GetDataPresent(typeof(CombineFileItem))) return;
         var source = e.Data.GetData(typeof(CombineFileItem)) as CombineFileItem;
         var targetItem = FindAncestor<ListBoxItem>((DependencyObject)e.OriginalSource);
         if (source is not null && targetItem?.DataContext is CombineFileItem target)
             ViewModel.ReorderCombineFile(source, target);
+        e.Handled = true;
     }
 
     private void AddPdfsToCombine_Click(object sender, RoutedEventArgs e) =>
