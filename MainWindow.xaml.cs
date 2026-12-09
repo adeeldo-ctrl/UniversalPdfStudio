@@ -36,6 +36,7 @@ public partial class MainWindow : Window
     private bool _isPreparingPdfEdit;
     private bool _isLeftSidebarVisible = true;
     private bool _isInspectorVisible = true;
+    private readonly HashSet<string> _autoFitDocumentIds = new(StringComparer.Ordinal);
     private const double LeftSidebarRestoreWidth = 245;
     private const double InspectorRestoreWidth = 260;
 
@@ -1351,6 +1352,44 @@ public partial class MainWindow : Window
     private void ZoomOut_Click(object sender, RoutedEventArgs e)
     {
         if (ViewModel.ActiveTab is not null) ViewModel.ActiveTab.Zoom -= 0.15;
+    }
+
+    private void PdfPageCanvas_Loaded(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel.ActiveTab is not { Pages.Count: > 0 } tab || _autoFitDocumentIds.Contains(tab.Id))
+            return;
+
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (ViewModel.ActiveTab != tab || tab.Pages.Count == 0) return;
+            var firstPage = tab.Pages[0];
+            double availableWidth = PageScrollViewer.ViewportWidth - 64;
+            double availableHeight = PageScrollViewer.ViewportHeight - 64;
+            if (availableWidth <= 0 || availableHeight <= 0 ||
+                firstPage.WidthPt <= 0 || firstPage.HeightPt <= 0)
+                return;
+
+            double fitScale = Math.Min(
+                availableWidth / firstPage.WidthPt,
+                availableHeight / firstPage.HeightPt);
+            if (!double.IsFinite(fitScale) || fitScale <= 0) return;
+            tab.Zoom = Math.Clamp(fitScale, 0.25, 3.0);
+            _autoFitDocumentIds.Add(tab.Id);
+        }));
+    }
+
+    private void FitPage_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel.ActiveTab is not { Pages.Count: > 0 } tab) return;
+        var page = tab.Pages[Math.Clamp(tab.CurrentPageIndex, 0, tab.Pages.Count - 1)];
+        double availableWidth = PageScrollViewer.ViewportWidth - 64;
+        double availableHeight = PageScrollViewer.ViewportHeight - 64;
+        if (availableWidth <= 0 || availableHeight <= 0 || page.WidthPt <= 0 || page.HeightPt <= 0)
+            return;
+
+        tab.Zoom = Math.Clamp(Math.Min(
+            availableWidth / page.WidthPt,
+            availableHeight / page.HeightPt), 0.25, 3.0);
     }
 
     private void FitWidth_Click(object sender, RoutedEventArgs e)
