@@ -114,7 +114,9 @@ public static class PdfFontHelper
             }
         }
 
-        return bestFamily;
+        // If every installed candidate is a poor metric match, prefer the
+        // user's chosen fallback instead of silently substituting an unrelated face.
+        return bestScore > 0.45 ? preferredFamily : bestFamily;
     }
 
     private sealed class WindowsFallbackFontResolver : IFontResolver
