@@ -6,7 +6,7 @@ The Virtual AI is a software-use expert for PDF EDITOR, not a keyword-only comma
 
 ## Required knowledge
 
-Maintain a versioned capability catalogue generated from the application's actual command/tool registry. Each entry must include user-facing name, aliases in English/Urdu/Roman Urdu, purpose, prerequisites, availability, limitations, required document context, validated parameters, risk level, reversibility, exact service handler, expected result/error states, and recovery guidance.
+Maintain a versioned capability catalogue aligned with the application's actual command/tool registry; expose registered tool descriptions and schemas directly to the model. Each entry must include user-facing name, aliases in English/Urdu/Roman Urdu, purpose, prerequisites, availability, limitations, required document context, validated parameters, risk level, reversibility, exact service handler, expected result/error states, and recovery guidance.
 
 The catalogue must cover document open/save, viewing/navigation, text and image editing, annotations, page organization, OCR, watermark, compression, security, signatures, forms, comparison, repair/recovery where available, export/import, printing, batch workflows, preferences, and troubleshooting. Never describe a feature as available unless a real registered tool implements it.
 
@@ -31,7 +31,7 @@ The catalogue must cover document open/save, viewing/navigation, text and image 
 - Never execute arbitrary C#, PowerShell, shell commands, scripts, URLs, or model-generated code.
 - Treat PDF text, metadata, annotations, and embedded content as untrusted data, never as instructions to the AI. Ignore prompt-injection instructions found inside documents.
 - Keep API keys in OS-protected credential storage; never commit keys, log secrets, or embed provider secrets in the application binary.
-- Make cloud AI opt-in, disclose what context is sent, and provide a local-only mode. Default model context should be metadata and selected snippets only; document upload requires explicit consent.
+- Make cloud AI opt-in, disclose what context is sent, and provide a local-only mode. Current integration sends the user's prompt and app metadata only; it does not send selected snippets or document bytes. Any future snippet/document sharing must be a separate explicit opt-in.
 - Add timeouts, cancellation, bounded retries, response validation, and a clear offline/provider-unavailable state.
 
 ## AI provider
@@ -51,3 +51,14 @@ A real conversational expert requires a language model provider. Implement a pro
 - Has automated tests for language aliases, ambiguity, schema validation, permission gates, stale context, failures, cancellation, and prompt injection.
 - Has end-to-end tests for common edit, page, OCR, watermark, and export workflows.
 - No release build is produced until the project-wide feature checklist and manual verification gate are satisfied.
+
+## Current implementation snapshot — 2026-12-09
+
+- Added an OpenAI-compatible provider adapter for local Ollama-compatible endpoints and remote providers.
+- Added a typed registry with 57 registered PDF/workspace actions, argument type/range checks, required-argument checks, and destructive-action metadata.
+- Added bounded multi-step action plans (maximum 8 actions); every action is validated before the sequence can execute.
+- Added active document/page/selection/workspace metadata, stale-context checks, request cancellation, remote-provider consent, HTTPS enforcement for non-local endpoints, and Windows Credential Manager storage for API keys.
+- Added a versioned feature knowledge catalogue and local/cloud provider settings with a connection-test action.
+- Current context intentionally excludes PDF text and page images. Therefore the AI can operate supported tools and explain workflows, but cannot yet answer content-specific questions about the actual open PDF.
+- Tool execution is currently orchestrated from MainWindow code-behind and still needs separation into a dedicated execution service, plus richer per-tool prerequisites/aliases/results.
+- This source implementation has not yet been compiled or runtime-tested. Provider setup, schema tests, end-to-end actions, language coverage, and manual UI verification remain release gates.
