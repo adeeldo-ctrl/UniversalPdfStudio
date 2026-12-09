@@ -154,7 +154,7 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 - Model-backed OpenAI-compatible chat planner added for local Ollama-compatible and remote endpoints.
 - Provider endpoint/model preferences are stored in app settings; optional API key is stored through Windows Credential Manager.
 - Remote-provider requests display a consent prompt and disclose that the prompt and PDF metadata are sent; page contents are not sent by this integration.
-- Typed tool registry currently contains 57 registered PDF/workspace actions with argument validation; destructive registry actions require confirmation.
+- Typed tool registry currently contains 64 registered PDF/workspace actions with argument validation; destructive registry actions require confirmation.
 - Active-document/page context is captured and stale document/page/selection actions are rejected; model requests can be cancelled.
 - Capability catalogue documents implemented workflows and known conversion/OCR limitations.
 - [ ] Configure and connect at least one real local model and one cloud provider; verify both request/response formats.
@@ -187,7 +187,7 @@ The following code changes are present on `feature/premium-hybrid-workspaces`; t
 - Changed Escape handling so the first Escape cancels an active inline text edit; a subsequent Escape requests exit from Edit PDF.
 - PDF-to-Word now defines actual `Normal`, `Title`, and `Heading1` styles and improves heading detection using font size, bold metadata, and all-caps heading candidates.
 - PDF-to-Word now detects consecutive aligned multi-column rows and emits native editable Word tables. Synthetic Office export tests now cover Word heading styles/tables, Excel heading styles/editable cells, and PowerPoint editable text shapes alongside page artwork.
-- Expanded all 57 AI tool definitions with aliases, prerequisites, expected results, recovery guidance, and operation-specific risk/reversibility metadata; the runtime document gate now uses the registry. Page-number arguments are validated as integers before a multi-step plan can begin.
+- Expanded all 64 AI tool definitions with aliases, prerequisites, expected results, recovery guidance, and operation-specific risk/reversibility metadata; the runtime document gate now uses the registry. Page-number arguments are validated as integers before a multi-step plan can begin.
 - Sidebar utility buttons now wrap long labels and stretch their content area to reduce clipping in the Export PDF and other sidebar groups.
 - Initial PDF Fit Page now retries when the central viewport receives its first usable size, avoiding a missed auto-fit when the canvas loads before layout completes.
 
