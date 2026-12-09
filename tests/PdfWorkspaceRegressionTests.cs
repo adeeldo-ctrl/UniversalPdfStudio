@@ -4,6 +4,7 @@ using PdfSharp.Pdf;
 using PdfSharp.Pdf.IO;
 using UniversalPdfStudio.Services;
 using UniversalPdfStudio.Models;
+using SkiaSharp;
 using Xunit;
 
 namespace UniversalPdfStudio.Tests;
@@ -99,6 +100,51 @@ public sealed class PdfWorkspaceRegressionTests
         {
             Directory.Delete(folder, recursive: true);
         }
+    }
+
+    [Fact]
+    public async Task CompareWorkspace_IdenticalPdfsAreReportedUnchanged()
+    {
+        byte[] source = CreatePdf(100, 110);
+
+        var result = await PdfComparisonService.CompareAsync(source, source, renderDpi: 72);
+
+        Assert.Equal(2, result.OriginalPageCount);
+        Assert.Equal(2, result.RevisedPageCount);
+        Assert.Equal(0, result.ChangedPageCount);
+        Assert.Equal(0, result.AddedPageCount);
+        Assert.Equal(0, result.RemovedPageCount);
+        Assert.All(result.Pages, page => Assert.Equal(PdfPageDifferenceKind.Unchanged, page.Difference));
+    }
+
+    [Fact]
+    public void SignWorkspace_BakesSignatureImageAsPageContent()
+    {
+        byte[] source = CreatePdf(100);
+        byte[] signaturePng;
+        using (var bitmap = new SKBitmap(24, 12))
+        {
+            bitmap.Erase(new SKColor(20, 40, 90));
+            using var image = SKImage.FromBitmap(bitmap);
+            using var encoded = image.Encode(SKEncodedImageFormat.Png, 100);
+            signaturePng = encoded.ToArray();
+        }
+
+        var signature = new PageAnnotation
+        {
+            Type = AnnotationType.Signature,
+            PageIndex = 0,
+            X = 12,
+            Y = 18,
+            Width = 90,
+            Height = 34,
+            ImageBytes = signaturePng
+        };
+        byte[] signedAppearance = PdfEditorService.BakeAnnotations(source, new[] { signature });
+
+        using var stream = new MemoryStream(signedAppearance);
+        using var opened = PdfReader.Open(stream, PdfDocumentOpenMode.Import);
+        Assert.Single(opened.Pages);
     }
 
     [Fact]
