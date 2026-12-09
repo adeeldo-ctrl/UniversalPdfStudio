@@ -68,6 +68,8 @@ public sealed class AiExpertService : IDisposable
     {
         if (string.IsNullOrWhiteSpace(userMessage))
             throw new ArgumentException("Please enter a message.", nameof(userMessage));
+        if (string.IsNullOrWhiteSpace(_options.Model))
+            throw new InvalidOperationException("Configure an AI model name before sending a request.");
 
         var endpoint = _options.Endpoint.TrimEnd('/');
         if (!Uri.TryCreate(endpoint, UriKind.Absolute, out var baseUri) ||
