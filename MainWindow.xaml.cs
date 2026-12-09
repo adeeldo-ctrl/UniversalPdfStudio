@@ -1294,7 +1294,7 @@ public partial class MainWindow : Window
                 {
                     byte[] extractionSnapshot = pdfBytesSnapshot;
                     pdfTextContext = await Task.Run(
-                        () => AiPdfContextExtractor.Extract(extractionSnapshot, capturedPageNumber),
+                        () => AiPdfContextExtractor.Extract(extractionSnapshot, capturedPageNumber, prompt),
                         requestCts.Token);
                 }
                 finally
