@@ -12,7 +12,7 @@ public sealed class AppSettings
     public List<string> RecentFiles { get; set; } = [];
     public List<string> PinnedFiles { get; set; } = [];
     public Dictionary<string, DateTimeOffset> LastOpenedUtc { get; set; } = new(StringComparer.OrdinalIgnoreCase);
-    public List<RecentActivityEntry> RecentActivity { get; set; } = [];
+    public List<RecentActivityEntry> RecentActivity { get; set; } = [];\n    public string AiEndpoint { get; set; } = "http://localhost:11434/v1";\n    public string AiModel { get; set; } = "qwen2.5:7b";
 }
 
 public static class AppSettingsService
