@@ -130,12 +130,8 @@ public sealed class OcrScanningWindow : Window
     }
 
     private bool _allowClose;
-    public bool UsedFallbackFont { get; private set; }
-
     public void Report(OcrProgressUpdate update)
     {
-        if (update.Stage.Contains("No close installed font match", StringComparison.OrdinalIgnoreCase))
-            UsedFallbackFont = true;
         _stageText.Text = update.Stage;
         _pageText.Text = $"Scanning page {update.CurrentPageNumber} of {update.TotalDocumentPages}  •  " +
                          $"{update.CompletedScannedPages} of {update.TotalScannedPages} scan pages processed  •  " +
