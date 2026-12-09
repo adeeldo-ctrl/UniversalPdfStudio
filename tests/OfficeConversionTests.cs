@@ -46,7 +46,7 @@ public sealed class OfficeConversionTests
             Assert.Contains(styles.Elements<Style>(), style => style.StyleId?.Value == "Heading1");
 
             var body = mainPart.Document!.Body!;
-            Assert.Contains(body.Descendants<Table>());
+            Assert.NotEmpty(body.Descendants<Table>());
             Assert.Contains(body.Descendants<Paragraph>()
                 .SelectMany(paragraph => paragraph.Descendants<Text>())
                 .Select(text => text.Text),
