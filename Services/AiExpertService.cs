@@ -81,7 +81,7 @@ public sealed class AiExpertService : IDisposable
         Ask a concise clarification when the request is ambiguous or required information is missing.
         Destructive actions (delete, overwrite, irreversible changes) must set requiresConfirmation=true.
         Formatting applies only to an already selected text object; do not pretend to select text. When the user names a page number, pass pageNumber to page-specific tools. Preserve the user's requested action order; include save_pdf only when the user asks to save.
-        Return ONLY valid JSON with message (string) and actions (array of {tool, arguments, requiresConfirmation}). Use an empty actions array for explanation-only replies. For a single action you may also use the legacy tool/arguments/requiresConfirmation fields.
+        Return ONLY valid JSON with a message string and an actions array. Each action object contains tool, arguments, and requiresConfirmation. Use an empty actions array for explanation-only replies. For a single action you may also use the legacy tool, arguments, and requiresConfirmation fields.
         Allowed tools: {tools}
         Capability guide v{AiCapabilityCatalog.Version} (use this to explain workflows and limitations accurately):
         {AiCapabilityCatalog.Knowledge}
