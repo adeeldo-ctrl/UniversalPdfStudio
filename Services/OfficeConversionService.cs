@@ -1464,8 +1464,8 @@ public static class OfficeConversionService
 
             for (int imageIndex = 0; imageIndex < imageItems.Count; imageIndex++)
             {
-                var imageEntry = archive.CreateEntry($"ppt/media/page{i + 1}_object{imageIndex + 1}.png", System.IO.Compression.CompressionLevel.Optimal);
-                using var imageStream = imageEntry.Open();
+                var imageObjectEntry = archive.CreateEntry($"ppt/media/page{i + 1}_object{imageIndex + 1}.png", System.IO.Compression.CompressionLevel.Optimal);
+                using var imageStream = imageObjectEntry.Open();
                 imageStream.Write(imageItems[imageIndex].PngBytes);
             }
         }
@@ -1885,8 +1885,8 @@ public static class OfficeConversionService
 
     private static W.SectionProperties CreateWordSectionProperties(UglyToad.PdfPig.Content.Page page, bool nextPage)
     {
-        uint pageWidth = (uint)Math.Clamp(Math.Round(page.Width * 20), 7200, 31680);
-        uint pageHeight = (uint)Math.Clamp(Math.Round(page.Height * 20), 7200, 31680);
+        int pageWidth = (int)Math.Clamp(Math.Round(page.Width * 20), 7200, 31680);
+        int pageHeight = (int)Math.Clamp(Math.Round(page.Height * 20), 7200, 31680);
         var section = new W.SectionProperties();
         if (nextPage)
             section.Append(new W.SectionType { Val = W.SectionMarkValues.NextPage });
