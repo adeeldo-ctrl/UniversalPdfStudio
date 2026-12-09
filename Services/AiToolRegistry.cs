@@ -35,6 +35,7 @@ public static class AiToolRegistry
             ["select_edit_text_tool"] = Tool("Select Edit Content tool."),
             ["select_add_text_tool"] = Tool("Select Add Text tool."),
             ["save_pdf"] = Tool("Save current PDF."),
+            ["navigate_to_page"] = new AiToolDefinition("navigate_to_page", "Navigate to the specified page number.", new Dictionary<string, AiToolParameter> { ["pageNumber"] = new(AiArgumentType.Number, Required: true, Minimum: 1, Maximum: 99999) }),
             ["duplicate_current_page"] = Tool("Duplicate the current page."),
             ["insert_pdf_pages"] = Tool("Open a PDF picker and insert all pages after the current page."),
             ["replace_current_page"] = Tool("Open a PDF picker and replace the current page with its first page.", destructive: true),
