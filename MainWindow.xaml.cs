@@ -1165,7 +1165,7 @@ public partial class MainWindow : Window
                 tab?.FilePath is string path ? Path.GetFileName(path) : null,
                 tab?.PageCount ?? 0,
                 tab?.CurrentPageNumber ?? 0,
-                tab?.SelectedAnnotation is { } selected ? selected.Text : null,
+                tab?.SelectedAnnotation is { IsTextType: true } ? "Text object selected" : null,
                 ViewModel.ActiveTool.ToString(),
                 _isPdfEditMode,
                 tab?.IsDirty ?? false);
