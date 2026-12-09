@@ -1342,6 +1342,7 @@ public partial class MainWindow : Window
             case "save_pdf":
                 await SaveAfterInlineCommitAsync();
                 break;
+            case "navigate_to_page": ViewModel.ActiveTab!.CurrentPageIndex = ResolveAiPageIndex(plan); break;
             case "duplicate_current_page": await ViewModel.DuplicateCurrentPageAsync(); break;
             case "insert_pdf_pages": await ViewModel.InsertPdfAtIndexAsync(ViewModel.ActiveTab!.CurrentPageIndex + 1); break;
             case "replace_current_page": await ViewModel.ReplaceCurrentPageFromPdfAsync(); break;
