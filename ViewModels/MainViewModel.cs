@@ -1285,14 +1285,17 @@ public sealed class MainViewModel : ObservableObject
             Title = "Add PDF files to the combine queue",
             Filter = "PDF Documents (*.pdf)|*.pdf"
         };
-        if (dialog.ShowDialog() != true) return;
+        if (dialog.ShowDialog() == true)
+            AddPdfsToCombine(dialog.FileNames);
+    }
 
-        foreach (string path in dialog.FileNames)
+    public void AddPdfsToCombine(IEnumerable<string> filePaths)
+    {
+        foreach (string path in filePaths.Where(path => !string.IsNullOrWhiteSpace(path) &&
+                     File.Exists(path) && string.Equals(Path.GetExtension(path), ".pdf", StringComparison.OrdinalIgnoreCase)))
         {
-            if (!File.Exists(path) || CombineQueue.Any(item =>
-                    string.Equals(item.FilePath, path, StringComparison.OrdinalIgnoreCase)))
+            if (CombineQueue.Any(item => string.Equals(item.FilePath, path, StringComparison.OrdinalIgnoreCase)))
                 continue;
-
             CombineQueue.Add(new CombineFileItem(path));
         }
 
