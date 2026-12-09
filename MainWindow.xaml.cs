@@ -1284,6 +1284,28 @@ public partial class MainWindow : Window
     private async void InsertPageFromPdf_Click(object sender, RoutedEventArgs e) =>
         await ViewModel.InsertFirstPageFromPdfAsync();
 
+    private async void InsertPdfBeforeSelected_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel.ActiveTab is null || OrganizerPageList.SelectedItem is not PdfPageViewModel page)
+        {
+            MessageBox.Show(this, "Select a page first.", "Organize Pages", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        await ViewModel.InsertPdfAtIndexAsync(page.PageIndex);
+    }
+
+    private async void InsertPdfAfterSelected_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel.ActiveTab is null || OrganizerPageList.SelectedItem is not PdfPageViewModel page)
+        {
+            MessageBox.Show(this, "Select a page first.", "Organize Pages", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        await ViewModel.InsertPdfAtIndexAsync(page.PageIndex + 1);
+    }
+
     private async void InsertPdfBeforePage_Click(object sender, RoutedEventArgs e)
     {
         if (sender is FrameworkElement { Tag: int pageIndex })
