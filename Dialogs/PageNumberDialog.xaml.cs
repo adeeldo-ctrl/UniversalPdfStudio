@@ -13,7 +13,7 @@ public partial class PageNumberDialog : Window
     public string FooterText => FooterTextBox.Text;
     public int StartingNumber { get; private set; } = 1;
     public int DigitWidth { get; private set; } = 6;
-    public double FontSize { get; private set; } = 10;
+    public double PageNumberFontSize { get; private set; } = 10;
     public bool IncludeTotalPages => IncludeTotalCheckBox.IsChecked == true;
     public PdfEditorService.PdfPageNumberPosition Position { get; private set; } =
         PdfEditorService.PdfPageNumberPosition.BottomCenter;
@@ -51,7 +51,7 @@ public partial class PageNumberDialog : Window
 
         StartingNumber = start;
         DigitWidth = digits;
-        FontSize = size;
+        PageNumberFontSize = size;
         Position = PositionComboBox.SelectedIndex switch
         {
             0 => PdfEditorService.PdfPageNumberPosition.TopLeft,
