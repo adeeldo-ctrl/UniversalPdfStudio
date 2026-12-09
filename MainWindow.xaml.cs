@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -528,7 +529,7 @@ public partial class MainWindow : Window
         {
             if (item.Content is StackPanel panel && panel.Children.Count > 1 && panel.Children[1] is TextBlock label)
                 label.Visibility = _isAppNavigationCollapsed ? Visibility.Collapsed : Visibility.Visible;
-            item.Padding = _isAppNavigationCollapsed ? new Thickness(12, 10, 8, 10) : new Thickness(12, 10);
+            item.Padding = _isAppNavigationCollapsed ? new Thickness(12, 10, 8, 10) : new Thickness(12, 10, 12, 10);
             item.ToolTip = item.Tag?.ToString();
         }
         foreach (var heading in FindVisualChildren<TextBlock>(AppNavigationSidebar)
