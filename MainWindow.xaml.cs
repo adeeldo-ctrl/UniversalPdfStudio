@@ -82,9 +82,11 @@ public partial class MainWindow : Window
     private async void Save_Click(object sender, RoutedEventArgs e) => await SaveAfterInlineCommitAsync();
     private async void SaveAs_Click(object sender, RoutedEventArgs e) => await SaveAfterInlineCommitAsync(forceSaveAs: true);
     private void Print_Click(object sender, RoutedEventArgs e) => ViewModel.OpenPrintDialog();
-    private void About_Click(object sender, RoutedEventArgs e) => MessageBox.Show(
-        "PDF EDITOR\nMADE BY M ADEEL\nVersion 1.0.0\n\nA standalone Windows PDF editor.",
-        "About PDF EDITOR", MessageBoxButton.OK, MessageBoxImage.Information);
+    private void About_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new UniversalPdfStudio.Dialogs.AboutDialog { Owner = this };
+        dialog.ShowDialog();
+    }
     private void Undo_Click(object sender, RoutedEventArgs e) => ViewModel.Undo();
     private void Redo_Click(object sender, RoutedEventArgs e) => ViewModel.Redo();
     private void ToggleTheme_Click(object sender, RoutedEventArgs e) => ViewModel.IsDarkTheme = !ViewModel.IsDarkTheme;
