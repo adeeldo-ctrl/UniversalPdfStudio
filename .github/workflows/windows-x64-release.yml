@@ -15,7 +15,7 @@ jobs:
   build:
     name: Build PDF EDITOR (Windows x64)
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - name: Check out feature branch source
         uses: actions/checkout@v4
