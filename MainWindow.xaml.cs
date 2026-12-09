@@ -62,6 +62,9 @@ public partial class MainWindow : Window
         });
 
         InitializeComponent();
+        var aiSettings = AppSettingsService.Load();
+        AiEndpointBox.Text = aiSettings.AiEndpoint;
+        AiModelBox.Text = aiSettings.AiModel;
         DataContext = ViewModel;
         UpdatePanelToggleButtons();
         NavViewPdf.IsChecked = true;
@@ -1095,6 +1098,37 @@ public partial class MainWindow : Window
     private async void PowerPointToPdf_Click(object sender, RoutedEventArgs e) => await ViewModel.ConvertPowerPointToPdfAsync();
     private async void ImagesToPdf_Click(object sender, RoutedEventArgs e) => await ViewModel.ConvertImagesToPdfAsync();
 
+    private void AiSettingsSave_Click(object sender, RoutedEventArgs e)
+    {
+        string endpoint = AiEndpointBox.Text.Trim().TrimEnd('/');
+        string model = AiModelBox.Text.Trim();
+        if (!Uri.TryCreate(endpoint, UriKind.Absolute, out var uri) ||
+            (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+        {
+            MessageBox.Show("AI endpoint must be a valid HTTP or HTTPS URL.", "AI Settings", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(model))
+        {
+            MessageBox.Show("Please enter a model name.", "AI Settings", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        try
+        {
+            var settings = AppSettingsService.Load();
+            settings.AiEndpoint = endpoint;
+            settings.AiModel = model;
+            AppSettingsService.Save(settings);
+            if (!string.IsNullOrWhiteSpace(AiApiKeyBox.Password)) AiCredentialStore.Save(AiApiKeyBox.Password);
+            AiApiKeyBox.Clear();
+            AddAiChatMessage("Assistant", "AI settings save ho gayi hain. Local Ollama ke liye Ollama install/run karke model pull karein. Cloud provider ke liye compatible endpoint aur API key enter karein.");
+            MessageBox.Show("AI settings saved. The API key is stored in Windows Credential Manager.", "AI Settings", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("AI settings save nahi ho sakin: " + ex.Message, "AI Settings", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
     private void AiPromptBox_KeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.Enter && !Keyboard.Modifiers.HasFlag(ModifierKeys.Shift))
