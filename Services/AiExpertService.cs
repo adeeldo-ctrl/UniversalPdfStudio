@@ -57,6 +57,8 @@ public sealed class AiExpertService : IDisposable
         if (!Uri.TryCreate(endpoint, UriKind.Absolute, out var baseUri) ||
             (baseUri.Scheme != Uri.UriSchemeHttp && baseUri.Scheme != Uri.UriSchemeHttps))
             throw new InvalidOperationException("AI endpoint must be a valid HTTP or HTTPS URL.");
+        if (baseUri.Scheme == Uri.UriSchemeHttp && !baseUri.IsLoopback && !string.IsNullOrWhiteSpace(_options.ApiKey))
+            throw new InvalidOperationException("For security, a cloud endpoint using an API key must use HTTPS.");
 
         var tools = AiToolRegistry.DescribeForPrompt();
 
