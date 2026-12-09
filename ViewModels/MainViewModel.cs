@@ -1022,6 +1022,32 @@ public sealed class MainViewModel : ObservableObject
         });
     }
 
+    public async Task InsertPdfAtIndexAsync(int insertAtIndex)
+    {
+        if (ActiveTab is null) return;
+        var dialog = new OpenFileDialog
+        {
+            Filter = "PDF Documents (*.pdf)|*.pdf",
+            Title = "Select a PDF to insert at this position"
+        };
+        if (dialog.ShowDialog() != true) return;
+
+        var tab = ActiveTab;
+        int insertAt = Math.Clamp(insertAtIndex, 0, tab.PageCount);
+        await RunBusyAsync("Inserting PDF pages...", async () =>
+        {
+            byte[] destination = BakeForExport(tab);
+            byte[] source = await File.ReadAllBytesAsync(dialog.FileName);
+            PushUndoSnapshot();
+            tab.WorkingPdfBytes = await Task.Run(() =>
+                PdfEditorService.InsertPdfPages(destination, source, insertAt));
+            foreach (var page in tab.Pages) page.Annotations.Clear();
+            await ReloadTabPagesAsync(tab, preserveAnnotations: false);
+            tab.CurrentPageIndex = Math.Min(insertAt, tab.PageCount - 1);
+            StatusMessage = $"Inserted all pages from {Path.GetFileName(dialog.FileName)} at position {insertAt + 1}.";
+        });
+    }
+
     public async Task ReplaceCurrentPageFromPdfAsync()
     {
         if (ActiveTab is null) return;
