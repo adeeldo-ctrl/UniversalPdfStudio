@@ -71,6 +71,8 @@ public sealed class AiExpertService : IDisposable
         Formatting applies only to an already selected text object; do not pretend to select text.
         Return ONLY valid JSON with keys: message (string), tool (string|null), arguments (object), requiresConfirmation (boolean).
         Allowed tools: {tools}
+        Capability guide (use this to explain workflows and limitations accurately):
+        {AiCapabilityCatalog.Knowledge}
         Current app context (metadata only; no PDF contents are sent):
         {JsonSerializer.Serialize(context)}
         """;
