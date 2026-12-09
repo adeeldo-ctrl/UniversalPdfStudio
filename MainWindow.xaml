@@ -378,12 +378,20 @@
                                     <Border Background="{DynamicResource BgSurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"
                                             BorderThickness="1" CornerRadius="6" Padding="8" Margin="4">
                                         <StackPanel HorizontalAlignment="Center">
+                                            <Button Content="＋ Add PDF before" Tag="{Binding PageIndex}"
+                                                    Style="{StaticResource SecondaryButtonStyle}" Padding="7,3"
+                                                    Margin="0,0,0,6" Click="InsertPdfBeforePage_Click"
+                                                    ToolTip="Insert every page from another PDF before this page"/>
                                             <Border Background="White" CornerRadius="3" Padding="2">
                                                 <Image Source="{Binding ThumbnailImage}" Width="145" MaxHeight="195" Stretch="Uniform"/>
                                             </Border>
                                             <TextBlock Text="{Binding PageNumber, StringFormat='Page {0}'}"
-                                                       HorizontalAlignment="Center" Margin="0,5,0,0" FontSize="11.5"
+                                                       HorizontalAlignment="Center" Margin="0,5,0,6" FontSize="11.5"
                                                        Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                            <Button Content="＋ Add PDF after" Tag="{Binding PageIndex}"
+                                                    Style="{StaticResource SecondaryButtonStyle}" Padding="7,3"
+                                                    Click="InsertPdfAfterPage_Click"
+                                                    ToolTip="Insert every page from another PDF after this page"/>
                                         </StackPanel>
                                     </Border>
                                 </DataTemplate>
