@@ -174,7 +174,7 @@ public static class AiPdfContextExtractor
     private static IReadOnlyList<int> GetRequestedPageNumbers(string? query, int totalPages)
     {
         if (string.IsNullOrWhiteSpace(query)) return Array.Empty<int>();
-        return Regex.Matches(query, @"(?:page(?:\\s+number)?|safha)\\s*#?\\s*(\\d+)", RegexOptions.IgnoreCase)
+        return Regex.Matches(query, @"(?:page(?:\s+number)?|safha)\s*#?\s*(\d+)", RegexOptions.IgnoreCase)
             .Select(match => int.TryParse(match.Groups[1].Value, out int pageNumber) ? pageNumber : 0)
             .Where(pageNumber => pageNumber >= 1 && pageNumber <= totalPages)
             .Distinct()
