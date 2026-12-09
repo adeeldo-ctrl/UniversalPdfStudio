@@ -90,19 +90,28 @@ public static class PdfEditorService
 
     public static byte[] ReorderPages(byte[] pdfBytes, IReadOnlyList<int> pageOrder)
     {
-        using var input = new MemoryStream(pdfBytes, writable: false);
-        using var source = PdfReader.Open(input, PdfDocumentOpenMode.Import);
-        if (pageOrder.Count != source.PageCount ||
-            pageOrder.Distinct().Count() != source.PageCount ||
-            pageOrder.Any(index => index < 0 || index >= source.PageCount))
+        using var input = new MemoryStream(pdfBytes);
+        using var doc = PdfReader.Open(input, PdfDocumentOpenMode.Modify);
+        if (pageOrder.Count != doc.PageCount ||
+            pageOrder.Distinct().Count() != doc.PageCount ||
+            pageOrder.Any(index => index < 0 || index >= doc.PageCount))
             throw new ArgumentException("Page order must contain every source page exactly once.", nameof(pageOrder));
 
-        using var output = new PdfDocument();
-        foreach (int index in pageOrder)
-            output.AddPage(source.Pages[index]);
+        // Move pages inside the original document so document-level metadata,
+        // bookmarks, and other catalog entries are not discarded by re-import.
+        var currentOrder = Enumerable.Range(0, doc.PageCount).ToList();
+        for (int targetIndex = 0; targetIndex < pageOrder.Count; targetIndex++)
+        {
+            int currentIndex = currentOrder.IndexOf(pageOrder[targetIndex]);
+            if (currentIndex == targetIndex) continue;
+            doc.Pages.MovePage(currentIndex, targetIndex);
+            int movedPage = currentOrder[currentIndex];
+            currentOrder.RemoveAt(currentIndex);
+            currentOrder.Insert(targetIndex, movedPage);
+        }
 
         using var outputStream = new MemoryStream();
-        output.Save(outputStream, false);
+        doc.Save(outputStream, false);
         return outputStream.ToArray();
     }
 
