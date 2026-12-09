@@ -137,7 +137,7 @@
                 </TabItem>
                 <TabItem Header="Convert">
                     <WrapPanel VerticalAlignment="Center" Margin="0,5,0,0">
-                        <Button Content="PDF → Word" Style="{StaticResource ToolbarButtonStyle}" Click="PdfToWord_Click" ToolTip="Export editable Word text and headings with reconstructed fonts and page spacing."/>
+                        <Button Content="PDF → Word" Style="{StaticResource ToolbarButtonStyle}" Click="PdfToWord_Click" ToolTip="Export editable Word text and headings with matched font families, styles and page spacing."/>
                         <Button Content="PDF → PowerPoint" Style="{StaticResource ToolbarButtonStyle}" Click="PdfToPowerPoint_Click"
                                 ToolTip="Export editable text boxes and separately extracted picture objects on each slide."/>
                         <Button Content="PDF → Excel" Style="{StaticResource ToolbarButtonStyle}" Click="PdfToExcel_Click"/>
