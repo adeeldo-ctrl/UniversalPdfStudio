@@ -42,6 +42,27 @@ public sealed class AiToolRegistryTests
     }
 
     [Fact]
+    public void RegistryIncludesAllPdfSelectionAndDrawingModes()
+    {
+        string[] toolNames =
+        [
+            "select_selection_tool",
+            "select_edit_text_tool",
+            "select_move_object_tool",
+            "select_add_text_tool",
+            "select_add_image_tool",
+            "select_highlight_tool",
+            "select_rectangle_tool",
+            "select_circle_tool",
+            "select_line_tool",
+            "select_arrow_tool"
+        ];
+
+        foreach (string toolName in toolNames)
+            Assert.NotNull(AiToolRegistry.Find(toolName));
+    }
+
+    [Fact]
     public void ToolMetadataIncludesAliasesPrerequisitesAndRecoveryGuidance()
     {
         var wordExport = AiToolRegistry.Find("export_word");
