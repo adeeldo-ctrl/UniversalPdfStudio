@@ -148,3 +148,18 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 - [ ] Treat document text/metadata as untrusted input; ignore embedded prompt-injection instructions.
 - [ ] Add tests for intent ambiguity, tool schema validation, permission gates, stale context, cancellation, provider failure, and false-success prevention.
 - [ ] Verify provider-disconnected local help and tool routes remain useful and accurately described.
+
+
+### Virtual AI Expert implementation progress — 2026-12-09 (not runtime-verified)
+- Model-backed OpenAI-compatible chat planner added for local Ollama-compatible and remote endpoints.
+- Provider endpoint/model preferences are stored in app settings; optional API key is stored through Windows Credential Manager.
+- Remote-provider requests display a consent prompt and disclose that the prompt and PDF metadata are sent; page contents are not sent by this integration.
+- Typed tool registry currently contains 39 registered PDF/workspace actions with argument validation; destructive registry actions require confirmation.
+- Active-document/page context is captured and stale document/page/selection actions are rejected; model requests can be cancelled.
+- Capability catalogue documents implemented workflows and known conversion/OCR limitations.
+- [ ] Configure and connect at least one real local model and one cloud provider; verify both request/response formats.
+- [ ] Compile and run the application; verify Credential Manager save/read behavior and AI settings persistence on Windows.
+- [ ] Test all registered tool routes, page-number validation, destructive confirmation, stale-context rejection, cancellation, provider errors, and no false-success messages.
+- [ ] Add automated tests for the registry/schema and AI plan validation; complete Urdu-script, English, and Roman Urdu scenario tests.
+- [ ] Expand the registry/capability catalogue to cover every implemented app feature not yet exposed to AI.
+- [ ] Do not mark Virtual AI Expert complete until the above tests pass and the model provider is configured and verified.
