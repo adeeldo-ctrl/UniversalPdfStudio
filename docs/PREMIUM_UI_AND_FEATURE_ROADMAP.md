@@ -158,7 +158,21 @@ No paid cloud conversion API, subscription SDK, or user-document upload service 
 - Add clear capability messages for unsupported, encrypted, malformed, XFA, and image-only documents. Do not expose decorative or nonfunctional buttons.
 - Keep tools local/offline where practical and document any required Windows capability or optional installed application.
 
-## Current implementation status
+### Acrobat Pro capability-gap roadmap (prioritized)
+
+The comparison target is workflow coverage and reliability, not copying Adobe branding or promising identical proprietary behavior.
+
+- [ ] **Page organization:** selected-page delete must work from the visible Delete page(s) action, with current-page fallback; retain multi-select, reorder, insert-before/after, duplicate, replace, extract, rotate, and undo.
+- [ ] **Page geometry:** add crop pages with visual crop handles and numeric margins; resize pages to standard/custom sizes with fit, fill, and preserve-content choices.
+- [ ] **Review & comments:** add sticky notes, text highlight/underline/strikeout, freehand ink, stamps, and comment list/navigation with save/reopen support.
+- [ ] **Redaction:** implement true content removal (text, vector and image regions), sanitize metadata/hidden content, preview and confirm, and preserve the untouched source. Never substitute a black overlay.
+- [ ] **Document cleanup:** flatten annotations/forms with a reversible source copy; extract embedded images; add page labels, bookmarks/outlines editing, and attachment management.
+- [ ] **Accessibility & quality:** inspect document metadata, reading order, tagged-PDF status, font embedding, and common accessibility issues; provide actionable checks rather than a decorative score.
+- [ ] **Batch workflows:** apply rotate, watermark, page numbering, OCR, compression, and protection to multiple files with per-file results and safe failure handling.
+- [ ] **Sidebar redesign:** add live search across workspaces/tools, clearer groups (Workspace, Organize, Edit & Review, Convert, Protect & Sign), compact icon mode, recent/pinned shortcuts, and contextual enable/disable states. Keep all actions discoverable without a long unstructured list.
+- [ ] **Capability honesty:** certificate-backed signing, secure redaction, accessibility tagging, and advanced OCR must be explicitly identified by their actual implementation level; never label a visual signature stamp as a certificate signature.
+
+### Current implementation status
 
 - [x] User approved Hybrid as the default theme.
 - [x] Feature branch created from the existing conversion work branch.
