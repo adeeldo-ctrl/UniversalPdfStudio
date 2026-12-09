@@ -69,6 +69,11 @@ public partial class MainWindow : Window
             if (e.PropertyName == nameof(MainViewModel.ActiveTab))
             {
                 ReturnToViewMode();
+                if (ViewModel.ActiveTab is not null)
+                {
+                    NavViewPdf.IsChecked = true;
+                    ShowDocumentWorkspace();
+                }
                 if (ViewModel.ActiveTab?.FilePath is string activePath)
                     ViewModel.RecordRecentFile(activePath);
                 if (FormsWorkspacePanel.Visibility == Visibility.Visible)
@@ -771,6 +776,12 @@ public partial class MainWindow : Window
     {
         if (sender is RadioButton { Tag: string tag } && Enum.TryParse<ToolMode>(tag, out var mode))
             ViewModel.ActiveTool = mode;
+
+        if (ViewModel.ActiveTab is not null && WorkspaceLandingPanel?.Visibility == Visibility.Visible)
+        {
+            NavViewPdf.IsChecked = true;
+            ShowDocumentWorkspace();
+        }
         UpdateTextContextToolbar();
     }
 
