@@ -189,6 +189,7 @@ The following code changes are present on `feature/premium-hybrid-workspaces`; t
 - PDF-to-Word now detects consecutive aligned multi-column rows and emits native editable Word tables. Added a synthetic PDF-to-DOCX test for heading styles and table structure.
 - Expanded all 57 AI tool definitions with aliases, prerequisites, expected results, recovery guidance, and operation-specific risk/reversibility metadata; the runtime document gate now uses the registry.
 - Sidebar utility buttons now wrap long labels and stretch their content area to reduce clipping in the Export PDF and other sidebar groups.
+- Initial PDF Fit Page now retries when the central viewport receives its first usable size, avoiding a missed auto-fit when the canvas loads before layout completes.
 
 Verification still required:
 - [ ] Run the Windows x64 verification workflow and resolve all compile/test failures.
