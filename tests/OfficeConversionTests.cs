@@ -8,6 +8,7 @@ using PdfSharp.Drawing;
 using WordTable = DocumentFormat.OpenXml.Wordprocessing.Table;
 using WordText = DocumentFormat.OpenXml.Wordprocessing.Text;
 using PdfSharp.Pdf;
+using SkiaSharp;
 using UniversalPdfStudio.Services;
 using Xunit;
 
@@ -51,6 +52,54 @@ public sealed class OfficeConversionTests
             var headingCell = Assert.Single(rows[0].Elements<Cell>());
             Assert.Equal(2U, headingCell.StyleIndex?.Value);
             Assert.Equal(CellValues.InlineString, headingCell.DataType?.Value);
+        }
+        finally
+        {
+            if (File.Exists(outputPath)) File.Delete(outputPath);
+        }
+    }
+
+    [Fact]
+    public void PdfToWordKeepsEmbeddedImagesAsSeparateWordPictureParts()
+    {
+        using var sourcePdf = new PdfDocument();
+        var page = sourcePdf.AddPage();
+        page.Width = XUnit.FromPoint(595);
+        page.Height = XUnit.FromPoint(842);
+
+        byte[] imageBytes;
+        using (var bitmap = new SKBitmap(12, 12))
+        {
+            bitmap.Erase(new SKColor(25, 120, 180));
+            using var image = SKImage.FromBitmap(bitmap);
+            using var encoded = image.Encode(SKEncodedImageFormat.Png, 100);
+            imageBytes = encoded.ToArray();
+        }
+
+        using (var graphics = XGraphics.FromPdfPage(page))
+        using (var image = XImage.FromStream(() => new MemoryStream(imageBytes)))
+        {
+            graphics.DrawString("Picture report", new XFont("Arial", 16, XFontStyleEx.Bold),
+                XBrushes.Black, new XPoint(50, 60));
+            graphics.DrawImage(image, 50, 120, 90, 90);
+        }
+
+        using var pdfStream = new MemoryStream();
+        sourcePdf.Save(pdfStream, false);
+        string outputPath = Path.Combine(Path.GetTempPath(), $"PdfEditor_WordImage_{Guid.NewGuid():N}.docx");
+
+        try
+        {
+            OfficeConversionService.PdfToWord(pdfStream.ToArray(), outputPath);
+
+            using var wordDocument = WordprocessingDocument.Open(outputPath, false);
+            var mainPart = wordDocument.MainDocumentPart;
+            Assert.NotNull(mainPart);
+            Assert.NotEmpty(mainPart!.ImageParts);
+            Assert.Contains(mainPart.Document!.Body!.Descendants<WordText>(),
+                text => text.Text == "Picture");
+            Assert.Contains(mainPart.Document.Body.Descendants<Paragraph>(),
+                paragraph => paragraph.Descendants<Drawing>().Any());
         }
         finally
         {
