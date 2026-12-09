@@ -1705,7 +1705,7 @@ public sealed class MainViewModel : ObservableObject
                 dialog.StartingNumber,
                 dialog.DigitWidth,
                 dialog.IncludeTotalPages,
-                dialog.FontSize,
+                dialog.PageNumberFontSize,
                 dialog.Position));
             await File.WriteAllBytesAsync(saveDialog.FileName, numberedPdf);
         });
