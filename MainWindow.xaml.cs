@@ -1395,16 +1395,17 @@ public partial class MainWindow : Window
 
     private async Task ExecuteAiToolAsync(AiToolCall action)
     {
-        await _aiToolExecutor.ExecuteAsync(action);
-        AddAiChatMessage("Assistant", "Tool workflow run/open ho gaya. Result PDF par check karein; zaroorat par Undo use karein.");
+        bool executed = await _aiToolExecutor.ExecuteAsync(action);
+        if (executed)
+            AddAiChatMessage("Assistant", "Tool workflow run/open ho gaya. Result PDF par check karein; zaroorat par Undo use karein.");
     }
-    private void ApplyAiTextFormattingFromPlan(Dictionary<string, System.Text.Json.JsonElement> args)
+    private bool ApplyAiTextFormattingFromPlan(Dictionary<string, System.Text.Json.JsonElement> args)
     {
         var selected = ViewModel.ActiveTab?.SelectedAnnotation;
         if (selected is null || !selected.IsTextType)
         {
             AddAiChatMessage("Assistant", "Pehle Edit Content tool mein PDF ka text select karein. Phir formatting request dobara dein.");
-            return;
+            return false;
         }
 
         string? family = args.TryGetValue("fontFamily", out var familyValue) && familyValue.ValueKind == System.Text.Json.JsonValueKind.String
@@ -1416,7 +1417,7 @@ public partial class MainWindow : Window
             if (installed is null)
             {
                 AddAiChatMessage("Assistant", $"'{family}' font is not installed on this PC. No formatting was applied.");
-                return;
+                return false;
             }
             family = installed;
         }
@@ -1428,7 +1429,7 @@ public partial class MainWindow : Window
             if (size is < 6 or > 144)
             {
                 AddAiChatMessage("Assistant", "Font size 6 se 144 points ke darmiyan honi chahiye.");
-                return;
+                return false;
             }
         }
 
@@ -1437,7 +1438,7 @@ public partial class MainWindow : Window
         if (!string.IsNullOrWhiteSpace(color) && !Regex.IsMatch(color, "^#[0-9a-fA-F]{6}$"))
         {
             AddAiChatMessage("Assistant", "Color valid #RRGGBB hex format mein nahi tha; formatting apply nahi hui.");
-            return;
+            return false;
         }
 
         bool bold = args.TryGetValue("bold", out var boldValue) && boldValue.ValueKind == System.Text.Json.JsonValueKind.True;
@@ -1446,14 +1447,14 @@ public partial class MainWindow : Window
             !args.ContainsKey("bold") && !args.ContainsKey("italic"))
         {
             AddAiChatMessage("Assistant", "Formatting ke liye fontFamily, size, bold, italic ya color mein se koi property specify nahi hui.");
-            return;
+            return false;
         }
 
         if (MessageBox.Show("Selected PDF text par AI ki suggested formatting apply karein?",
                 "Confirm text formatting", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
         {
             AddAiChatMessage("Assistant", "Formatting cancel kar di.");
-            return;
+            return false;
         }
 
         ViewModel.PushUndoSnapshot();
@@ -1463,6 +1464,8 @@ public partial class MainWindow : Window
         if (args.ContainsKey("italic")) selected.IsItalic = italic;
         if (color is not null) selected.ColorHex = color.ToUpperInvariant();
         ViewModel.ActiveTab!.IsDirty = true;
+        AddAiChatMessage("Assistant", "Selected text ki formatting apply ho gayi.");
+        return true;
     }
 
     // Canvas events
