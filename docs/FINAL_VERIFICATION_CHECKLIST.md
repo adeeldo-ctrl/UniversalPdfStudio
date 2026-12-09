@@ -14,10 +14,10 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 
 ## Export fidelity
 
-- [ ] PDF → Word: verify editable paragraphs and heading styles, original font-family matching, font sizes, bold/italic, line spacing, paragraph gaps, indentation, columns, tables, images, page breaks, and page dimensions against source PDFs.
+- [ ] PDF → Word: verify editable paragraphs and heading styles, original font-family matching, font sizes, colors, bold/italic, left/center/right alignment, line spacing, paragraph gaps, indentation, columns, tables, images, page breaks, and mixed portrait/landscape page dimensions against source PDFs.
 - [ ] PDF → Word: verify page images are not used as a substitute for editable document content; text, headings, tables, and image objects must be independently selectable/editable.
 - [ ] PDF → PowerPoint: verify each PDF page becomes a slide with editable text boxes, editable headings, and separate image objects; do not accept a single flattened page image as the slide content.
-- [ ] PDF → PowerPoint: compare slide geometry, text positions, fonts, colors, and image placement against source pages; verify objects remain independently editable in PowerPoint.
+- [ ] PDF → PowerPoint: verify each paragraph/column is represented by an editable line-level text box (not one box per word), and compare slide geometry, text positions, fonts, colors, and image placement against source pages; verify objects remain independently editable in PowerPoint.
 - [ ] PDF → Excel editable mode: verify extracted text, numeric cells, inferred widths, borders, and heading rows.
 - [ ] PDF → Excel visual mode: verify every selected page appears on its own worksheet at the intended aspect ratio and image quality.
 - [ ] PDF → JPEG/PNG: verify DPI, page range, and output dimensions.
@@ -60,8 +60,9 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 - [ ] Test clean, skewed, low-resolution, faded, multi-column, table, mixed-language, and rotated scans.
 - [ ] Confirm the original scan remains recoverable and the workflow never overwrites the source file.
 - [ ] Verify the installed-font selector populates, defaults safely, and embeds the chosen font family in OCR text.
-- [ ] Verify OCR font matching runs per line/style band rather than forcing one document-wide font; compare headings, captions, and body text on mixed-font scans.
+- [ ] Verify OCR font matching runs per line/style band, including bold and italic estimates, rather than forcing one document-wide font; compare headings, captions, and body text on mixed-font scans.
 - [ ] Verify mixed font families, font sizes, bold/italic, heading spacing, paragraph alignment, and multi-column layout remain visually consistent after OCR.
+- [ ] Verify a poor installed-font metric match does not silently substitute a visually unrelated font; confirm the selected fallback is used and any custom-font reconstruction limitation is communicated.
 - [ ] Verify the metric-based installed-font matcher chooses a visually close family across mixed font samples; compare its result with a human-selected family.
 - [ ] Verify visible editable OCR masks word regions, restores sampled background color, and creates visible PDF text objects at the detected locations.
 - [ ] Review OCR confidence and correct low-confidence words before applying.
