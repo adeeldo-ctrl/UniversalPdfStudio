@@ -1169,6 +1169,15 @@ public partial class MainWindow : Window
         TextBlock? pendingMessage = null;
         try
         {
+            string configuredEndpoint = Environment.GetEnvironmentVariable("PDF_EDITOR_AI_ENDPOINT") ?? AppSettingsService.Load().AiEndpoint;
+            if (Uri.TryCreate(configuredEndpoint, UriKind.Absolute, out var aiUri) && !aiUri.IsLoopback)
+            {
+                var cloudConsent = MessageBox.Show(
+                    "This AI endpoint is outside this PC. Your prompt and PDF metadata (file name, page count, current page and selected-object status) will be sent to that provider. PDF page contents are not sent. Continue?",
+                    "Allow Cloud AI Request", MessageBoxButton.YesNo, MessageBoxImage.Information);
+                if (cloudConsent != MessageBoxResult.Yes) return;
+            }
+
             var tab = ViewModel.ActiveTab;
             var capturedPageNumber = tab?.CurrentPageNumber ?? 0;
             var capturedSelection = tab?.SelectedAnnotation;
