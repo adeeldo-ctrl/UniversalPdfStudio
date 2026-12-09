@@ -103,7 +103,7 @@ public sealed class AiExpertService : IDisposable
             }
         };
 
-        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(baseUri, "chat/completions"));
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(endpoint + "/chat/completions"));
         request.Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
         if (!string.IsNullOrWhiteSpace(_options.ApiKey))
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _options.ApiKey);
