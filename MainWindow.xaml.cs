@@ -1103,6 +1103,21 @@ public partial class MainWindow : Window
     private async void PowerPointToPdf_Click(object sender, RoutedEventArgs e) => await ViewModel.ConvertPowerPointToPdfAsync();
     private async void ImagesToPdf_Click(object sender, RoutedEventArgs e) => await ViewModel.ConvertImagesToPdfAsync();
 
+    private void AiApiKeyClear_Click(object sender, RoutedEventArgs e)
+    {
+        if (MessageBox.Show("Remove the saved AI API key from this Windows user account?", "Clear AI API Key", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        try
+        {
+            AiCredentialStore.Save(null);
+            AiApiKeyBox.Clear();
+            AddAiChatMessage("Assistant", "Stored AI API key clear kar di gayi hai.");
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("API key clear nahi ho saki: " + ex.Message, "AI Settings", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
     private void AiSettingsSave_Click(object sender, RoutedEventArgs e)
     {
         string endpoint = AiEndpointBox.Text.Trim().TrimEnd('/');
