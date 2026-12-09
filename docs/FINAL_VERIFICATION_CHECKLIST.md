@@ -187,7 +187,7 @@ The following code changes are present on `feature/premium-hybrid-workspaces`; t
 - Changed Escape handling so the first Escape cancels an active inline text edit; a subsequent Escape requests exit from Edit PDF.
 - PDF-to-Word now defines actual `Normal`, `Title`, and `Heading1` styles and improves heading detection using font size, bold metadata, and all-caps heading candidates.
 - PDF-to-Word now detects consecutive aligned multi-column rows and emits native editable Word tables. Synthetic Office export tests now cover Word heading styles/tables, Excel heading styles/editable cells, and PowerPoint editable text shapes alongside page artwork.
-- Expanded all 64 AI tool definitions with aliases, prerequisites, expected results, recovery guidance, and operation-specific risk/reversibility metadata; the runtime document gate now uses the registry. Page-number arguments are validated as integers before a multi-step plan can begin.
+- Expanded all 64 AI tool definitions with aliases, prerequisites, expected results, recovery guidance, and operation-specific risk/reversibility metadata; the runtime document gate now uses the registry. Page-number arguments are validated as integers before a multi-step plan can begin. AI can now select all PDF selection, text, image, highlight, and shape tools.
 - Sidebar utility buttons now wrap long labels and stretch their content area to reduce clipping in the Export PDF and other sidebar groups.
 - Initial PDF Fit Page now retries when the central viewport receives its first usable size, avoiding a missed auto-fit when the canvas loads before layout completes.
 
