@@ -965,6 +965,7 @@ public static class OfficeConversionService
         int dpi = 200,
         IProgress<(int Current, int Total)>? progress = null)
     {
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(pdfBytes);
         var pageMetas = PdfRenderService.GetPageMetas(pdfBytes);
         var targets = (pageIndices is { Count: > 0 }
             ? pageIndices.Where(i => i >= 0 && i < pageMetas.Count).Distinct().ToList()
