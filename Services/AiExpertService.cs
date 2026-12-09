@@ -67,16 +67,8 @@ public sealed class AiExpertService : IDisposable
         {documentTextContext}
         """;
 
-        var prompt = new StringBuilder();
-        prompt.AppendLine(system);
-        foreach (var turn in (history ?? Array.Empty<AiChatTurn>()).TakeLast(12))
-        {
-            if (turn.Role is "user" or "assistant" && !string.IsNullOrWhiteSpace(turn.Content))
-                prompt.AppendLine($"{(turn.Role == "user" ? "User" : "Assistant")}: {turn.Content}");
-        }
-
         string content = await LocalAiModelService.GenerateAsync(
-            prompt.ToString(), userMessage, cancellationToken);
+            system, userMessage, cancellationToken, history);
 
         // Some small local models wrap otherwise valid JSON in Markdown fences.
         content = content.Trim();
@@ -87,6 +79,11 @@ public sealed class AiExpertService : IDisposable
             if (firstLine >= 0 && lastFence > firstLine)
                 content = content[(firstLine + 1)..lastFence].Trim();
         }
+
+        int jsonStart = content.IndexOf('{');
+        int jsonEnd = content.LastIndexOf('}');
+        if (jsonStart >= 0 && jsonEnd > jsonStart)
+            content = content[jsonStart..(jsonEnd + 1)];
 
         using var planDoc = JsonDocument.Parse(content);
         var root = planDoc.RootElement;
