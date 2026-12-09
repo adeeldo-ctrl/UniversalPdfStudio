@@ -547,9 +547,12 @@ public partial class MainWindow : Window
         }
     }
 
-    private void SidebarSearch_TextChanged(object sender, TextChangedEventArgs e)
+    private void SidebarSearch_TextChanged(object sender, TextChangedEventArgs e) =>
+        ApplySidebarSearchFilter();
+
+    private void ApplySidebarSearchFilter()
     {
-        if (_isAppNavigationCollapsed || SidebarSearchBox is null) return;
+        if (_isAppNavigationCollapsed || SidebarSearchBox is null || AppNavigationSidebar is null) return;
 
         string query = SidebarSearchBox.Text.Trim();
         foreach (var item in FindVisualChildren<RadioButton>(AppNavigationSidebar))
@@ -593,9 +596,6 @@ public partial class MainWindow : Window
                                         "REVIEW & OPTIMIZE" or "CONVERT" or "EXPORT PDF" or "CREATE PDF"))
             heading.Visibility = _isAppNavigationCollapsed ? Visibility.Collapsed : Visibility.Visible;
 
-        if (!_isAppNavigationCollapsed)
-            SidebarSearch_TextChanged(SidebarSearchBox, new TextChangedEventArgs(TextBox.TextChangedEvent, UndoAction.None));
-
         foreach (var button in FindVisualChildren<Button>(AppNavigationSidebar))
         {
             if (button.Content is not string label || label == "☰  Collapse menu") continue;
@@ -612,6 +612,9 @@ public partial class MainWindow : Window
                 : HorizontalAlignment.Left;
             button.ToolTip = _isAppNavigationCollapsed ? originalLabel : null;
         }
+
+        if (!_isAppNavigationCollapsed)
+            ApplySidebarSearchFilter();
 
         if (sender is Button toggleButton)
         {
