@@ -707,6 +707,15 @@
                                         <TextBox x:Name="AiModelBox" MinHeight="30" Margin="0,3,0,6"/>
                                         <TextBlock Text="Cloud API key (optional for local models)" FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}"/>
                                         <PasswordBox x:Name="AiApiKeyBox" MinHeight="30" Margin="0,3,0,6"/>
+                                        <CheckBox x:Name="AiIncludePdfTextContextCheckBox" Margin="0,3,0,7"
+                                                  Foreground="{DynamicResource TextPrimaryBrush}"
+                                                  FontSize="10" VerticalContentAlignment="Center">
+                                            <TextBlock Text="Include PDF text context (up to 12 pages / 24k characters)"
+                                                       TextWrapping="Wrap"/>
+                                        </CheckBox>
+                                        <TextBlock Text="Default off. When enabled, text from page 1 and pages near the current page may be sent to your configured AI provider. Scanned pages need OCR first; page images are not sent."
+                                                   FontSize="9.5" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,7"/>
                                         <Button Content="Save AI Settings" Style="{StaticResource SecondaryButtonStyle}"
                                                 Click="AiSettingsSave_Click"/>
                                         <Button Content="Test AI Connection" Style="{StaticResource SecondaryButtonStyle}"
@@ -715,7 +724,7 @@
                                                 Click="AiApiKeyClear_Click" Margin="0,5,0,0"/>
                                     </StackPanel>
                                 </Expander>
-                                <TextBlock Text="AI sends your prompt, recent chat history and app metadata (file name, page, workspace and selection status); PDF page content is not uploaded. Review actions before applying. Cloud provider terms and limits apply."
+                                <TextBlock Text="AI sends your prompt, recent chat history and app metadata. PDF text is sent only when the opt-in setting is enabled; page images are not uploaded. Review actions before applying. Cloud provider terms and limits apply."
                                            FontSize="10" TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}" Margin="0,7,0,0"/>
                             </StackPanel>
                             <ScrollViewer x:Name="AiChatScroll" VerticalScrollBarVisibility="Auto">
