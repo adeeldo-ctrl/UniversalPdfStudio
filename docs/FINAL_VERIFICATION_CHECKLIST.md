@@ -105,3 +105,15 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 - Artifact: `PDF-EDITOR-Windows-x64` (GitHub Actions artifact; 30-day retention).
 - ZIP SHA-256: `d0878743c5cddf3d7656db63691df6e2a8022ffb55082a425fafd084e72ac3cc`
 - The build succeeded; the application was not launched for interactive/manual runtime verification in this workflow.
+
+## Sidebar navigation and theme refresh — 2026-12-09
+- [ ] Verify the category ribbon tabs are absent from the normal PDF workspace.
+- [ ] Verify File, Edit, and Help dropdown menus expose Open, New, Save, Save As, Compare, Print, Undo, Redo, and About.
+- [ ] Verify every editing, annotation, page organization, review, OCR, and conversion action is reachable from the left sidebar.
+- [ ] Verify sidebar tool selection keeps the active PDF canvas visible and updates the active tool.
+- [ ] Verify opening or switching to a PDF returns the main workspace to View PDF.
+- [ ] Verify Organize Pages actions operate while the PDF canvas remains visible.
+- [ ] Verify Hybrid light theme uses a light sidebar with readable dark text, and Dark theme uses a dark sidebar with readable light text.
+- [ ] Verify sidebar collapse/expand retains usable tool icons and does not clip controls.
+- [ ] Verify contextual Edit PDF controls (save, cancel, exit, selected-text formatting) remain available without restoring the category tabs.
+- [ ] Verify the dropdown menus and sidebar actions at minimum window size and with long filenames.
