@@ -1131,30 +1131,25 @@ public partial class MainWindow : Window
     private async void AiTestConnection_Click(object sender, RoutedEventArgs e)
     {
         if (_aiRequestCts is not null) return;
-        string endpoint = Environment.GetEnvironmentVariable("PDF_EDITOR_AI_ENDPOINT") ?? AiEndpointBox.Text.Trim();
-        if (Uri.TryCreate(endpoint, UriKind.Absolute, out var uri) && !uri.IsLoopback)
-        {
-            if (MessageBox.Show("The test sends a short test prompt and app metadata to the remote AI provider. Continue?", "Allow Cloud AI Test", MessageBoxButton.YesNo, MessageBoxImage.Information) != MessageBoxResult.Yes) return;
-        }
         var cts = new CancellationTokenSource();
         _aiRequestCts = cts;
         AiSendButton.IsEnabled = false;
         AiCancelButton.IsEnabled = true;
         try
         {
-            string model = Environment.GetEnvironmentVariable("PDF_EDITOR_AI_MODEL") ?? AiModelBox.Text.Trim();
-            string? key = !string.IsNullOrWhiteSpace(AiApiKeyBox.Password)
-                ? AiApiKeyBox.Password
-                : Environment.GetEnvironmentVariable("PDF_EDITOR_AI_API_KEY") ?? AiCredentialStore.Read();
-            using var assistant = new AiExpertService(new AiExpertOptions(endpoint, model, key));
+            if (!LocalAiModelService.IsModelAvailable)
+                throw new FileNotFoundException("Bundled offline AI model is missing. Please download the complete PDF EDITOR package again.", LocalAiModelService.ModelPath);
+            using var assistant = new AiExpertService();
             var context = new AiDocumentContext(null, 0, 0, null, "Settings", "None", false, false);
-            var result = await assistant.CreatePlanAsync("Connection test. Reply briefly that the AI provider is connected. Return an empty actions array; do not request any tool.", context, cts.Token);
-            if (result.Actions.Count != 0) throw new InvalidOperationException("Provider test unexpectedly requested a PDF action; no action was executed.");
-            AddAiChatMessage("Assistant", "AI connection successful: " + result.Message);
+            var result = await assistant.CreatePlanAsync(
+                "Return JSON only: {\\"message\\":\\"Offline AI is ready.\\",\\"actions\\":[]}.",
+                context, cts.Token);
+            if (result.Actions.Count != 0) throw new InvalidOperationException("Offline AI self-test requested an unexpected action.");
+            AddAiChatMessage("Assistant", "Offline AI test successful: " + result.Message);
         }
         catch (Exception ex)
         {
-            AddAiChatMessage("Assistant", "AI connection failed: " + ex.Message);
+            AddAiChatMessage("Assistant", "Offline AI test failed: " + ex.Message);
         }
         finally
         {
@@ -1182,34 +1177,16 @@ public partial class MainWindow : Window
 
     private void AiSettingsSave_Click(object sender, RoutedEventArgs e)
     {
-        string endpoint = AiEndpointBox.Text.Trim().TrimEnd('/');
-        string model = AiModelBox.Text.Trim();
-        if (!Uri.TryCreate(endpoint, UriKind.Absolute, out var uri) ||
-            (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
-        {
-            MessageBox.Show("AI endpoint must be a valid HTTP or HTTPS URL.", "AI Settings", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
-        }
-        if (string.IsNullOrWhiteSpace(model))
-        {
-            MessageBox.Show("Please enter a model name.", "AI Settings", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
-        }
         try
         {
             var settings = AppSettingsService.Load();
-            settings.AiEndpoint = endpoint;
-            settings.AiModel = model;
             settings.IncludePdfTextContext = AiIncludePdfTextContextCheckBox.IsChecked == true;
             if (!AppSettingsService.TrySave(settings)) throw new IOException("Could not write settings to the user profile.");
-            if (!string.IsNullOrWhiteSpace(AiApiKeyBox.Password)) AiCredentialStore.Save(AiApiKeyBox.Password);
-            AiApiKeyBox.Clear();
-            AddAiChatMessage("Assistant", "AI settings save ho gayi hain. Local Ollama ke liye Ollama install/run karke model pull karein. Cloud provider ke liye compatible endpoint aur API key enter karein.");
-            MessageBox.Show("AI settings saved. Any API key entered is stored in Windows Credential Manager; leaving the field blank keeps the existing key.", "AI Settings", MessageBoxButton.OK, MessageBoxImage.Information);
+            AddAiChatMessage("Assistant", "Offline AI preference save ho gayi. Model isi PC par run hota hai; koi cloud endpoint ya Ollama service use nahi hoti.");
         }
         catch (Exception ex)
         {
-            MessageBox.Show("AI settings save nahi ho sakin: " + ex.Message, "AI Settings", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show("Offline AI preference save nahi ho saki: " + ex.Message, "AI Settings", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
     private void AiPromptBox_KeyDown(object sender, KeyEventArgs e)
@@ -1265,14 +1242,8 @@ public partial class MainWindow : Window
         TextBlock? pendingMessage = null;
         try
         {
-            string configuredEndpoint = Environment.GetEnvironmentVariable("PDF_EDITOR_AI_ENDPOINT") ?? AppSettingsService.Load().AiEndpoint;
-            if (Uri.TryCreate(configuredEndpoint, UriKind.Absolute, out var aiUri) && !aiUri.IsLoopback)
-            {
-                var cloudConsent = MessageBox.Show(
-                    "This AI endpoint is outside this PC. Your prompt, recent chat history and app metadata will be sent. PDF text is sent only if Include PDF text context is enabled (up to 12 pages / 24k characters); page images are never sent. Continue?",
-                    "Allow Cloud AI Request", MessageBoxButton.YesNo, MessageBoxImage.Information);
-                if (cloudConsent != MessageBoxResult.Yes) { AddAiChatMessage("Assistant", "Cloud AI request cancel kar di; koi data send nahi hua."); return; }
-            }
+            if (!LocalAiModelService.IsModelAvailable)
+                throw new FileNotFoundException("Bundled offline AI model missing. Complete PDF EDITOR package reinstall karein.", LocalAiModelService.ModelPath);
 
             var tab = ViewModel.ActiveTab;
             var capturedPageNumber = tab?.CurrentPageNumber ?? 0;
@@ -1404,7 +1375,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             AddAiChatMessage("Assistant", $"AI service/action complete nahi ho saka: {ex.Message}");
-            AddAiChatMessage("Assistant", "AI Provider Settings expand karke local Ollama ya OpenAI-compatible cloud endpoint, model aur optional API key configure karein. API key Windows Credential Manager mein store hoti hai.");
+            AddAiChatMessage("Assistant", "PDF EDITOR ka bundled offline AI model isi PC par run hota hai. Internet, Ollama, API key ya server ki zaroorat nahi.");
         }
         finally
         {
