@@ -39,9 +39,9 @@ public static class LocalAiModelService
             cancellationToken.ThrowIfCancellationRequested();
             var parameters = new ModelParams(ModelPath)
             {
-                ContextSize = 4096,
+                ContextSize = 8192,
                 GpuLayerCount = 0,
-                BatchSize = 512
+                BatchSize = 256
             };
 
             LLamaWeights weights;
