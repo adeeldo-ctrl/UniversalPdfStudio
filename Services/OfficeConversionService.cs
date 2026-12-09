@@ -308,7 +308,17 @@ public static class OfficeConversionService
 
         int columnCount = columnAnchors.Count;
         int tableWidthTwips = (int)Math.Clamp(Math.Round(pageWidth * 20), 1200, 16000);
-        int cellWidthTwips = Math.Max(400, tableWidthTwips / columnCount);
+        var estimatedColumnWidths = new double[columnCount];
+        for (int column = 0; column < columnCount; column++)
+        {
+            double rightAnchor = column + 1 < columnCount ? columnAnchors[column + 1] : pageWidth;
+            estimatedColumnWidths[column] = Math.Max(24, rightAnchor - columnAnchors[column]);
+        }
+        double estimatedWidthTotal = estimatedColumnWidths.Sum();
+        var cellWidthsTwips = estimatedColumnWidths
+            .Select(width => Math.Max(400, (int)Math.Round(width / estimatedWidthTotal * tableWidthTwips)))
+            .ToArray();
+        cellWidthsTwips[^1] = Math.Max(400, tableWidthTwips - cellWidthsTwips.Take(columnCount - 1).Sum());
 
         var tableProperties = new W.TableProperties(
             new W.TableWidth
@@ -327,19 +337,20 @@ public static class OfficeConversionService
         table.Append(tableProperties);
         var grid = new W.TableGrid();
         for (int column = 0; column < columnCount; column++)
-            grid.Append(new W.GridColumn { Width = cellWidthTwips.ToString(CultureInfo.InvariantCulture) });
+            grid.Append(new W.GridColumn { Width = cellWidthsTwips[column].ToString(CultureInfo.InvariantCulture) });
         table.Append(grid);
 
         for (int rowIndex = 0; rowIndex < detectedRows.Count; rowIndex++)
         {
             var row = new W.TableRow();
-            foreach (var cellWords in detectedRows[rowIndex])
+            for (int columnIndex = 0; columnIndex < detectedRows[rowIndex].Count; columnIndex++)
             {
+                var cellWords = detectedRows[rowIndex][columnIndex];
                 var cell = new W.TableCell();
                 cell.Append(new W.TableCellProperties(
                     new W.TableCellWidth
                     {
-                        Width = cellWidthTwips.ToString(CultureInfo.InvariantCulture),
+                        Width = cellWidthsTwips[columnIndex].ToString(CultureInfo.InvariantCulture),
                         Type = W.TableWidthUnitValues.Dxa
                     }));
 
