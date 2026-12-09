@@ -71,8 +71,19 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 
 ## Final release gate
 
-- [ ] Complete source review and consolidated static checks.
-- [ ] User confirms all requested work is complete.
-- [ ] Ask the user for explicit approval to create the single final Windows x64 Release build and installer.
-- [ ] Only after approval: run one consolidated Windows x64 Release build/publish and the focused verification suite.
-- [ ] Report actual results and provide the final artifact only if the build and verification succeed.
+- [x] User explicitly approved the final Windows x64 build on 2026-12-09.
+- [x] GitHub Actions Windows x64 self-contained Release publish completed successfully (run #10).
+- [x] Publish output was packaged as `PDF-EDITOR-Windows-x64.zip`; archive integrity and x64 PE executable format were checked.
+- [ ] Complete manual UI/runtime verification of editing, OCR, forms, comparison, conversion, and save/reopen workflows.
+- [ ] Implement and validate document-specific OpenType/TrueType OCR font synthesis; this remains design-only and is not included in this release.
+- [ ] After manual verification, record any fixes and produce a new final build if required.
+
+## Build record — 2026-12-09
+
+- Branch: `feature/premium-hybrid-workspaces`
+- Workflow run: `48235456911`
+- Result: Release publish and package upload succeeded.
+- Target: Windows x64, .NET 10, self-contained.
+- Artifact: `PDF-EDITOR-Windows-x64` (GitHub Actions artifact; 30-day retention).
+- ZIP SHA-256: `d0878743c5cddf3d7656db63691df6e2a8022ffb55082a425fafd084e72ac3cc`
+- The build succeeded; the application was not launched for interactive/manual runtime verification in this workflow.
