@@ -1,5 +1,5 @@
 name: Windows x64 Release Build
-run-name: PDF EDITOR Windows x64 release
+run-name: Final PDF EDITOR x64 build #${{ github.run_number }} (compile fix)
 
 on:
   workflow_dispatch:
@@ -13,14 +13,15 @@ permissions:
   contents: read
 
 concurrency:
-  group: windows-x64-release
-  cancel-in-progress: false
+  group: windows-x64-release-final-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     name: Build PDF EDITOR (Windows x64)
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - name: Check out feature branch source
         uses: actions/checkout@v4
@@ -32,24 +33,35 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
+      - name: Download bundled offline AI model
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path 'Models' | Out-Null
+          curl.exe -L --fail --retry 5 --retry-all-errors --retry-delay 3 'https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf?download=true' -o 'Models/qwen2.5-1.5b-instruct-q4_k_m.gguf'
+          curl.exe -L --fail --retry 5 --retry-all-errors --retry-delay 3 'https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/LICENSE?download=true' -o 'Models/LICENSE'
+          if ((Get-Item 'Models/qwen2.5-1.5b-instruct-q4_k_m.gguf').Length -lt 900MB) { throw 'Offline AI model download is incomplete or invalid.' }
+
       - name: Restore dependencies
-        run: dotnet restore UniversalPdfStudio.csproj -p:Platform=x64
+        run: dotnet restore tests/UniversalPdfStudio.Ai.Tests.csproj -p:Platform=x64
+
+      - name: Run offline AI and regression tests
+        run: dotnet test tests/UniversalPdfStudio.Ai.Tests.csproj --configuration Release --no-restore -p:Platform=x64 --logger "console;verbosity=normal"
 
       - name: Publish self-contained Windows x64 application
         run: dotnet publish UniversalPdfStudio.csproj --configuration Release --runtime win-x64 --self-contained true -p:Platform=x64 -p:PublishReadyToRun=false --output artifacts/publish
 
-      - name: Package application
+      - name: Verify application and bundled AI model
         shell: pwsh
         run: |
-          if (!(Test-Path 'artifacts/publish/UniversalPdfStudio.exe')) {
-            throw 'Publish output is missing UniversalPdfStudio.exe'
-          }
-          Compress-Archive -Path 'artifacts/publish/*' -DestinationPath 'artifacts/PDF-EDITOR-Windows-x64.zip' -CompressionLevel Optimal
+          if (!(Test-Path 'artifacts/publish/UniversalPdfStudio.exe')) { throw 'Publish output is missing UniversalPdfStudio.exe' }
+          if (!(Test-Path 'artifacts/publish/Models/qwen2.5-1.5b-instruct-q4_k_m.gguf')) { throw 'Published package is missing the offline AI model.' }
+          if ((Get-Item 'artifacts/publish/Models/qwen2.5-1.5b-instruct-q4_k_m.gguf').Length -lt 900MB) { throw 'Published offline AI model is incomplete.' }
 
-      - name: Upload Windows x64 package
+      - name: Upload self-contained Windows x64 package
         uses: actions/upload-artifact@v4
         with:
           name: PDF-EDITOR-Windows-x64
-          path: artifacts/PDF-EDITOR-Windows-x64.zip
+          path: artifacts/publish/**
           if-no-files-found: error
+          compression-level: 0
           retention-days: 30
