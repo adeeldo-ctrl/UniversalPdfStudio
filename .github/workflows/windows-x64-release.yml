@@ -1,4 +1,5 @@
 name: Windows x64 Release Build
+run-name: Final PDF EDITOR x64 build #${{ github.run_number }}
 
 on:
   push:
