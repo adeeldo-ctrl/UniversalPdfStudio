@@ -693,8 +693,10 @@
                                          TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
                                          ToolTip="Example: font size 18 kar do, watermark laga do, page rotate kar do"
                                          KeyDown="AiPromptBox_KeyDown"/>
-                                <Button Content="Ask AI Expert" Style="{StaticResource AccentButtonStyle}"
+                                <Button x:Name="AiSendButton" Content="Ask AI Expert" Style="{StaticResource AccentButtonStyle}"
                                         Click="AiSend_Click" Margin="0,7,0,0"/>
+                                <Button x:Name="AiCancelButton" Content="Cancel AI Request" Style="{StaticResource SecondaryButtonStyle}"
+                                        Click="AiCancel_Click" Margin="0,4,0,0" IsEnabled="False"/>
                                 <Expander Header="AI Provider Settings" Margin="0,8,0,0">
                                     <StackPanel Margin="2,6,2,2">
                                         <TextBlock Text="OpenAI-compatible endpoint" FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}"/>
