@@ -1,5 +1,6 @@
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
+using DocumentFormat.OpenXml.Spreadsheet;
 using PdfSharp.Drawing;
 using PdfSharp.Pdf;
 using UniversalPdfStudio.Services;
@@ -9,6 +10,47 @@ namespace UniversalPdfStudio.Ai.Tests;
 
 public sealed class OfficeConversionTests
 {
+    [Fact]
+    public void PdfToExcelExportsHeadingRowsWithHeadingStyleAndEditableCells()
+    {
+        using var sourcePdf = new PdfDocument();
+        var page = sourcePdf.AddPage();
+        page.Width = 595;
+        page.Height = 842;
+
+        using (var graphics = XGraphics.FromPdfPage(page))
+        {
+            var headingFont = new XFont("Arial", 20, XFontStyleEx.Bold);
+            var bodyFont = new XFont("Arial", 12, XFontStyleEx.Regular);
+            graphics.DrawString("INVOICE", headingFont, XBrushes.Black, new XPoint(50, 60));
+            graphics.DrawString("Item", bodyFont, XBrushes.Black, new XPoint(50, 120));
+            graphics.DrawString("Amount", bodyFont, XBrushes.Black, new XPoint(220, 120));
+            graphics.DrawString("Paper", bodyFont, XBrushes.Black, new XPoint(50, 150));
+            graphics.DrawString("100", bodyFont, XBrushes.Black, new XPoint(220, 150));
+        }
+
+        using var pdfStream = new MemoryStream();
+        sourcePdf.Save(pdfStream, false);
+        string outputPath = Path.Combine(Path.GetTempPath(), $"PdfEditor_ExcelHeading_{Guid.NewGuid():N}.xlsx");
+
+        try
+        {
+            OfficeConversionService.PdfToExcel(pdfStream.ToArray(), outputPath, new[] { 0 });
+
+            using var workbook = SpreadsheetDocument.Open(outputPath, false);
+            var worksheet = workbook.WorkbookPart!.WorksheetParts.First().Worksheet;
+            var rows = worksheet.GetFirstChild<SheetData>()!.Elements<Row>().ToList();
+            Assert.NotEmpty(rows);
+            var headingCell = Assert.Single(rows[0].Elements<Cell>());
+            Assert.Equal(2U, headingCell.StyleIndex?.Value);
+            Assert.Equal(CellValues.InlineString, headingCell.DataType?.Value);
+        }
+        finally
+        {
+            if (File.Exists(outputPath)) File.Delete(outputPath);
+        }
+    }
+
     [Fact]
     public void PdfToWordCreatesDefinedHeadingStylesAndEditableTableStructure()
     {
