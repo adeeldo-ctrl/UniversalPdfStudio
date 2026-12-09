@@ -116,7 +116,6 @@ public static class AiToolRegistry
     private static readonly IReadOnlyDictionary<string, string[]> NaturalLanguageAliases =
         new Dictionary<string, string[]>(StringComparer.Ordinal)
         {
-            ["open_watermark"] = ["watermark", "water mark", "duplicate watermark", "duplicate ka watermark", "watermark lagana", "watermark add karo", "watermark laga do", "واٹرمارک", "واٹر مارک لگاؤ"],
             ["save_pdf"] = ["save PDF", "save document", "PDF save kar do", "file save karo", "فائل محفوظ کرو"],
             ["save_as_pdf"] = ["save as", "new filename", "naye naam se save", "نئے نام سے محفوظ کرو"],
             ["open_files"] = ["open PDF", "open document", "PDF kholo", "file open karo", "فائل کھولو"],
@@ -148,31 +147,6 @@ public static class AiToolRegistry
 
     public static AiToolDefinition? Find(string name) =>
         Definitions.TryGetValue(name, out var item) ? Enrich(name, item) : null;
-
-    /// <summary>
-    /// Narrow offline fallback for clear, allow-listed commands when a configured local
-    /// model is not running. This is intentionally not a general-purpose language model.
-    /// </summary>
-    public static AiExpertPlan? TryCreateOfflinePlan(string userMessage)
-    {
-        if (string.IsNullOrWhiteSpace(userMessage)) return null;
-        string normalized = string.Join(' ', userMessage.Trim().ToLowerInvariant()
-            .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
-        foreach (var entry in NaturalLanguageAliases)
-        {
-            if (!entry.Value.Any(alias => normalized.Contains(alias.ToLowerInvariant(), StringComparison.Ordinal)))
-                continue;
-            if (!Definitions.TryGetValue(entry.Key, out var definition)) return null;
-            var action = new AiToolCall(entry.Key,
-                new Dictionary<string, JsonElement>(StringComparer.OrdinalIgnoreCase),
-                definition.Destructive);
-            var plan = new AiExpertPlan(
-                "AI local service se connect nahi hua. Is clear command ko offline mode mein pehchan kar related tool khol raha hoon; final settings aap confirm karein.",
-                entry.Key, action.Arguments, action.RequiresConfirmation, [action]);
-            return Validate(plan, out _) ? plan : null;
-        }
-        return null;
-    }
 
     private static AiToolDefinition Enrich(string name, AiToolDefinition definition)
     {
