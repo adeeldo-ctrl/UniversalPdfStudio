@@ -70,9 +70,11 @@ public sealed class AiToolExecutionService
             case "duplicate_current_page": await _viewModel.DuplicateCurrentPageAsync(); break;
             case "insert_pdf_pages": await _viewModel.InsertPdfAtIndexAsync(_viewModel.ActiveTab!.CurrentPageIndex + 1); break;
             case "insert_pdf_pages_before":
+            {
                 int beforeIndex = action.Arguments.ContainsKey("pageNumber") ? _resolvePageIndex(action) : _viewModel.ActiveTab!.CurrentPageIndex;
                 await _viewModel.InsertPdfAtIndexAsync(beforeIndex);
                 break;
+            }
             case "replace_current_page": await _viewModel.ReplaceCurrentPageFromPdfAsync(); break;
             case "extract_pages": await _viewModel.ExtractPagesAsync(); break;
             case "merge_pdfs": await _viewModel.MergePdfsAsync(); break;
