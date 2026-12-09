@@ -1877,17 +1877,24 @@ public sealed class MainViewModel : ObservableObject
 
         await RunBusyAsync("Compressing PDF...", async () =>
         {
-            PushUndoSnapshot();
-            byte[] baked = BakeForExport(ActiveTab);
+            var tab = ActiveTab;
+            byte[] baked = BakeForExport(tab);
             beforeBytes = baked.LongLength;
             byte[] compressed = await Task.Run(() => PdfEditorService.CompressPdf(baked, dlg.CompressionResult));
             afterBytes = compressed.LongLength;
 
             if (afterBytes < beforeBytes)
             {
-                ActiveTab.WorkingPdfBytes = compressed;
-                foreach (var p in ActiveTab.Pages) p.Annotations.Clear();
-                await ReloadTabPagesAsync(ActiveTab, preserveAnnotations: false);
+                PushUndoSnapshot();
+                tab.WorkingPdfBytes = compressed;
+                foreach (var page in tab.Pages) page.Annotations.Clear();
+                await ReloadTabPagesAsync(tab, preserveAnnotations: false);
+                StatusMessage = $"Compression reduced the PDF by {(1.0 - (double)afterBytes / beforeBytes) * 100.0:N1}%.";
+            }
+            else
+            {
+                afterBytes = beforeBytes;
+                StatusMessage = "The selected compression level did not reduce this PDF. The original document was kept unchanged.";
             }
         });
 
