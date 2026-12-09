@@ -101,6 +101,15 @@ public static class AiToolRegistry
             return false;
         }
 
+        foreach (var required in definition.Parameters.Where(pair => pair.Value.Required))
+        {
+            if (!plan.Arguments.ContainsKey(required.Key))
+            {
+                error = "Required argument '" + required.Key + "' is missing.";
+                return false;
+            }
+        }
+
         foreach (var pair in plan.Arguments)
         {
             if (!definition.Parameters.TryGetValue(pair.Key, out var parameter))
