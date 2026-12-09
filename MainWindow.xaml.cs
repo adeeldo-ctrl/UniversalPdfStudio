@@ -1383,7 +1383,7 @@ public partial class MainWindow : Window
                 availableWidth / firstPage.WidthPt,
                 availableHeight / firstPage.HeightPt);
             if (!double.IsFinite(fitScale) || fitScale <= 0) return;
-            tab.Zoom = Math.Clamp(fitScale, 0.25, 3.0);
+            tab.Zoom = Math.Clamp(fitScale, 0.05, 3.0);
             _autoFitDocumentIds.Add(tab.Id);
         }));
     }
@@ -1399,7 +1399,7 @@ public partial class MainWindow : Window
 
         tab.Zoom = Math.Clamp(Math.Min(
             availableWidth / page.WidthPt,
-            availableHeight / page.HeightPt), 0.25, 3.0);
+            availableHeight / page.HeightPt), 0.05, 3.0);
     }
 
     private void FitWidth_Click(object sender, RoutedEventArgs e)
@@ -1407,7 +1407,7 @@ public partial class MainWindow : Window
         if (ViewModel.ActiveTab is null || ViewModel.ActiveTab.Pages.Count == 0) return;
         double avail = Math.Max(300, PageScrollViewer.ViewportWidth - 64);
         double pageW = ViewModel.ActiveTab.Pages[ViewModel.ActiveTab.CurrentPageIndex].WidthPt;
-        ViewModel.ActiveTab.Zoom = Math.Clamp(avail / Math.Max(100, pageW), 0.25, 3.0);
+        ViewModel.ActiveTab.Zoom = Math.Clamp(avail / Math.Max(100, pageW), 0.05, 3.0);
     }
 
     private void PageScrollViewer_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
