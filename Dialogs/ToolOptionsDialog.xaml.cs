@@ -24,6 +24,7 @@ public partial class ToolOptionsDialog : Window
     public int SplitStepResult => int.TryParse(SplitStepBox.Text, out int v) && v > 0 ? v : 1;
     public bool SplitBySizeResult => SplitBySizeRadio.IsChecked == true;
     public bool SplitByBookmarksResult => SplitByBookmarksRadio.IsChecked == true;
+    public bool IsSplitMaxSizeValid => double.TryParse(SplitMaxSizeMbBox.Text, out double value) && value > 0 && value <= 2048;
     public double SplitMaxSizeMbResult => double.TryParse(SplitMaxSizeMbBox.Text, out double value) && value > 0 ? value : 25;
     public string ReplaceTargetRangeResult => ReplaceTargetRangeBox.Text;
     public string ReplaceSourceRangeResult => ReplaceSourceRangeBox.Text;
