@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -1093,6 +1094,132 @@ public partial class MainWindow : Window
     private async void ExcelToPdf_Click(object sender, RoutedEventArgs e) => await ViewModel.ConvertExcelToPdfAsync();
     private async void PowerPointToPdf_Click(object sender, RoutedEventArgs e) => await ViewModel.ConvertPowerPointToPdfAsync();
     private async void ImagesToPdf_Click(object sender, RoutedEventArgs e) => await ViewModel.ConvertImagesToPdfAsync();
+
+    private void AiPromptBox_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && !Keyboard.Modifiers.HasFlag(ModifierKeys.Shift))
+        {
+            e.Handled = true;
+            AiSend_Click(sender, new RoutedEventArgs());
+        }
+    }
+
+    private void AddAiChatMessage(string role, string message)
+    {
+        AiChatHistory.Children.Add(new TextBlock
+        {
+            Text = $"{role}: {message}",
+            TextWrapping = TextWrapping.Wrap,
+            Foreground = role == "You" ? (Brush)FindResource("AccentBrush") : (Brush)FindResource("TextPrimaryBrush"),
+            Margin = new Thickness(0, 0, 0, 10)
+        });
+        AiChatHistory.UpdateLayout();
+    }
+
+    private async void AiSend_Click(object sender, RoutedEventArgs e)
+    {
+        string prompt = AiPromptBox.Text.Trim();
+        if (prompt.Length == 0) return;
+        AiPromptBox.Clear();
+        AddAiChatMessage("You", prompt);
+
+        if (ViewModel.ActiveTab is null)
+        {
+            AddAiChatMessage("Assistant", "Pehle PDF open karein. Phir main us par available tools chala sakta hoon.");
+            return;
+        }
+
+        string q = prompt.ToLowerInvariant();
+        try
+        {
+            if (q.Contains("watermark") || q.Contains("واٹر مارک") || q.Contains("water mark"))
+            {
+                AddAiChatMessage("Assistant", "Watermark tool khol raha hoon. Text, colour, opacity aur pages select karke Apply karein.");
+                await ViewModel.OpenWatermarkManagerAsync();
+            }
+            else if (q.Contains("ocr") || q.Contains("scan") || q.Contains("scanned") || q.Contains("اسکین"))
+            {
+                AddAiChatMessage("Assistant", "OCR tool khol raha hoon. Scanned pages detect honge aur permission/options aap se confirm honge.");
+                await ViewModel.RunOcrAsync();
+            }
+            else if (q.Contains("compress") || q.Contains("size kam") || q.Contains("file choti"))
+            {
+                AddAiChatMessage("Assistant", "Compress PDF tool khol raha hoon. Compression level confirm karein.");
+                await ViewModel.CompressPdfAsync();
+            }
+            else if (q.Contains("word") && (q.Contains("convert") || q.Contains("export") || q.Contains("pdf se")))
+            {
+                AddAiChatMessage("Assistant", "PDF to Word export options khol raha hoon.");
+                await ViewModel.ConvertPdfToWordAsync();
+            }
+            else if ((q.Contains("powerpoint") || q.Contains("ppt")) && (q.Contains("convert") || q.Contains("export")))
+            {
+                AddAiChatMessage("Assistant", "PDF to PowerPoint export options khol raha hoon.");
+                await ViewModel.ConvertPdfToPowerPointAsync();
+            }
+            else if (q.Contains("excel") && (q.Contains("convert") || q.Contains("export")))
+            {
+                AddAiChatMessage("Assistant", "PDF to Excel export options khol raha hoon.");
+                await ViewModel.ConvertPdfToExcelAsync();
+            }
+            else if (q.Contains("rotate") || q.Contains("ghuma") || q.Contains("گھما"))
+            {
+                AddAiChatMessage("Assistant", "Current page ko right rotate kar raha hoon.");
+                RotateRight_Click(this, new RoutedEventArgs());
+            }
+            else if (q.Contains("save") || q.Contains("محفوظ"))
+            {
+                AddAiChatMessage("Assistant", "PDF save kar raha hoon.");
+                await SaveAfterInlineCommitAsync();
+            }
+            else if (q.Contains("font") || q.Contains("fount") || q.Contains("size") || q.Contains("bold") || q.Contains("italic") || q.Contains("colour") || q.Contains("color") || q.Contains("rang"))
+            {
+                ApplyAiTextFormatting(q);
+            }
+            else
+            {
+                AddAiChatMessage("Assistant", "Is command ko abhi local assistant samajh nahi saka. Filhal watermark, OCR, compress, rotate, save, Word/Excel/PowerPoint export aur selected text formatting supported hain. English ya Roman Urdu mein seedha command dein.");
+            }
+        }
+        catch (Exception ex)
+        {
+            AddAiChatMessage("Assistant", $"Command complete nahi ho saka: {ex.Message}");
+        }
+    }
+
+    private void ApplyAiTextFormatting(string command)
+    {
+        var selected = ViewModel.ActiveTab?.SelectedAnnotation;
+        if (selected is null || !selected.IsTextType)
+        {
+            AddAiChatMessage("Assistant", "Pehle PDF mein Edit Content tool se text select karein. Phir font, size, bold, italic ya colour ka command dein.");
+            return;
+        }
+
+        var sizeMatch = Regex.Match(command, @"(?:font\s*)?(?:size|sized|s\s*ize)?\s*(\d{1,3})(?:\s*(?:pt|points))?");
+        bool wantsSize = command.Contains("font") || command.Contains("fount") || command.Contains("size");
+        if (wantsSize && !sizeMatch.Success)
+        {
+            AddAiChatMessage("Assistant", "Font size kitna rakhna hai? Misal: font size 18 kar do.");
+            return;
+        }
+
+        ViewModel.PushUndoSnapshot();
+        if (wantsSize && double.TryParse(sizeMatch.Groups[1].Value, NumberStyles.Number, CultureInfo.InvariantCulture, out double size))
+            selected.FontSize = Math.Clamp(size, 6, 144);
+        if (command.Contains("bold")) selected.IsBold = true;
+        if (command.Contains("italic")) selected.IsItalic = true;
+
+        var colorMatch = Regex.Match(command, @"#([0-9a-f]{6})", RegexOptions.IgnoreCase);
+        if (colorMatch.Success) selected.ColorHex = "#" + colorMatch.Groups[1].Value.ToUpperInvariant();
+        else if (command.Contains("red") || command.Contains("laal")) selected.ColorHex = "#DC2626";
+        else if (command.Contains("blue") || command.Contains("neela")) selected.ColorHex = "#2563EB";
+        else if (command.Contains("black") || command.Contains("kala")) selected.ColorHex = "#111827";
+        else if (command.Contains("green") || command.Contains("hara")) selected.ColorHex = "#059669";
+
+        ViewModel.ActiveTab!.IsDirty = true;
+        AddAiChatMessage("Assistant", "Selected text ki formatting update kar di. PDF par result check karein; zaroorat ho to Undo use karein.");
+    }
 
     // Canvas events
     private void PageCanvas_AnnotationCreated(PdfPageViewModel page, PageAnnotation ann)
