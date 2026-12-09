@@ -306,11 +306,13 @@
 
                             <TextBlock Text="CONVERT &amp; CREATE" Foreground="{DynamicResource SidebarMutedBrush}"
                                        FontSize="10" FontWeight="Bold" Margin="12,20,0,8"/>
-                            <RadioButton x:Name="NavExportPdf" GroupName="AppNavigation" Tag="Export PDF"
-                                         Style="{StaticResource SidebarNavItemStyle}" Checked="WorkspaceNavigation_Checked"
-                                         ToolTip="Export PDF">
-                                <StackPanel Orientation="Horizontal"><TextBlock Text="⇧" Width="28"/><TextBlock Text="Export PDF"/></StackPanel>
-                            </RadioButton>
+                            <TextBlock Text="EXPORT PDF" Foreground="{DynamicResource SidebarMutedBrush}"
+                                       FontSize="10" FontWeight="Bold" Margin="12,20,0,6"/>
+                            <Button Content="PDF → Word" Style="{StaticResource SidebarUtilityButtonStyle}" Click="PdfToWord_Click" HorizontalContentAlignment="Left"/>
+                            <Button Content="PDF → Excel" Style="{StaticResource SidebarUtilityButtonStyle}" Click="PdfToExcel_Click" HorizontalContentAlignment="Left"/>
+                            <Button Content="PDF → PowerPoint" Style="{StaticResource SidebarUtilityButtonStyle}" Click="PdfToPowerPoint_Click" HorizontalContentAlignment="Left"/>
+                            <Button Content="PDF → JPEG" Style="{StaticResource SidebarUtilityButtonStyle}" Click="PdfToJpg_Click" HorizontalContentAlignment="Left"/>
+                            <Button Content="PDF → PNG" Style="{StaticResource SidebarUtilityButtonStyle}" Click="PdfToPng_Click" HorizontalContentAlignment="Left"/>
                             <RadioButton x:Name="NavCreatePdf" GroupName="AppNavigation" Tag="Create PDF"
                                          Style="{StaticResource SidebarNavItemStyle}" Checked="WorkspaceNavigation_Checked"
                                          ToolTip="Create PDF">
@@ -388,13 +390,8 @@
                             <Button Content="Compress PDF" Style="{StaticResource SidebarUtilityButtonStyle}" Click="Compress_Click" HorizontalContentAlignment="Left"/>
                             <Button Content="Bates / Page Numbers" Style="{StaticResource SidebarUtilityButtonStyle}" Click="PageNumbers_Click" HorizontalContentAlignment="Left"/>
 
-                            <TextBlock Text="CONVERT" Foreground="{DynamicResource SidebarMutedBrush}"
+                            <TextBlock Text="CREATE PDF" Foreground="{DynamicResource SidebarMutedBrush}"
                                        FontSize="10" FontWeight="Bold" Margin="12,18,0,6"/>
-                            <Button Content="PDF → Word" Style="{StaticResource SidebarUtilityButtonStyle}" Click="PdfToWord_Click" HorizontalContentAlignment="Left"/>
-                            <Button Content="PDF → PowerPoint" Style="{StaticResource SidebarUtilityButtonStyle}" Click="PdfToPowerPoint_Click" HorizontalContentAlignment="Left"/>
-                            <Button Content="PDF → Excel" Style="{StaticResource SidebarUtilityButtonStyle}" Click="PdfToExcel_Click" HorizontalContentAlignment="Left"/>
-                            <Button Content="PDF → PNG" Style="{StaticResource SidebarUtilityButtonStyle}" Click="PdfToPng_Click" HorizontalContentAlignment="Left"/>
-                            <Button Content="PDF → JPEG" Style="{StaticResource SidebarUtilityButtonStyle}" Click="PdfToJpg_Click" HorizontalContentAlignment="Left"/>
                             <Button Content="Word → PDF" Style="{StaticResource SidebarUtilityButtonStyle}" Click="WordToPdf_Click" HorizontalContentAlignment="Left"/>
                             <Button Content="Excel → PDF" Style="{StaticResource SidebarUtilityButtonStyle}" Click="ExcelToPdf_Click" HorizontalContentAlignment="Left"/>
                             <Button Content="PowerPoint → PDF" Style="{StaticResource SidebarUtilityButtonStyle}" Click="PowerPointToPdf_Click" HorizontalContentAlignment="Left"/>
