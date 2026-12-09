@@ -1143,12 +1143,14 @@ public static class OfficeConversionService
                 double fontSize = sizes.Count > 0 ? sizes.OrderBy(size => size).ElementAt(sizes.Count / 2)
                     : ordered.Average(word => word.BoundingBox.Height);
                 bool bold = letters.Count > 0 && letters.Count(letter =>
-                    letter.FontName.Contains("Bold", StringComparison.OrdinalIgnoreCase) ||
-                    letter.FontName.Contains("Demi", StringComparison.OrdinalIgnoreCase) ||
-                    letter.FontName.Contains("Semibold", StringComparison.OrdinalIgnoreCase)) > letters.Count / 2;
+                    !string.IsNullOrWhiteSpace(letter.FontName) &&
+                    (letter.FontName.Contains("Bold", StringComparison.OrdinalIgnoreCase) ||
+                     letter.FontName.Contains("Demi", StringComparison.OrdinalIgnoreCase) ||
+                     letter.FontName.Contains("Semibold", StringComparison.OrdinalIgnoreCase))) > letters.Count / 2;
                 bool italic = letters.Count > 0 && letters.Count(letter =>
-                    letter.FontName.Contains("Italic", StringComparison.OrdinalIgnoreCase) ||
-                    letter.FontName.Contains("Oblique", StringComparison.OrdinalIgnoreCase)) > letters.Count / 2;
+                    !string.IsNullOrWhiteSpace(letter.FontName) &&
+                    (letter.FontName.Contains("Italic", StringComparison.OrdinalIgnoreCase) ||
+                     letter.FontName.Contains("Oblique", StringComparison.OrdinalIgnoreCase))) > letters.Count / 2;
                 return new PowerPointTextItem(
                     string.Join(" ", ordered.Select(word => word.Text)),
                     ordered[0].BoundingBox.Left,
