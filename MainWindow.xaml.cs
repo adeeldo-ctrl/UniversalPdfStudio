@@ -1436,69 +1436,6 @@ public partial class MainWindow : Window
         ViewModel.ActiveTab!.IsDirty = true;
     }
 
-    private void ApplyAiTextFormatting(string command)
-    {
-        var selected = ViewModel.ActiveTab?.SelectedAnnotation;
-        if (selected is null || !selected.IsTextType)
-        {
-            AddAiChatMessage("Assistant", "Pehle PDF mein Edit Content tool se text select karein. Phir font, size, bold, italic ya colour ka command dein.");
-            return;
-        }
-
-        var sizeMatch = Regex.Match(command, @"(?:font\s*(?:size)?|size|فونٹ\s*سائز|سائز)\s*(\d{1,3})");
-        bool wantsSize = command.Contains("font") || command.Contains("fount") || command.Contains("size") || command.Contains("فونٹ") || command.Contains("سائز");
-        var familyMatch = Regex.Match(command, @"(?:font\s*(?:family|name)?|fount\s*(?:family|name)?)\s+([a-z][a-z0-9 ]{1,30})", RegexOptions.IgnoreCase);
-        string requestedFamily = familyMatch.Success ? familyMatch.Groups[1].Value.Trim() : string.Empty;
-        requestedFamily = Regex.Replace(requestedFamily, @"\s+(?:kar\s+do|set\s+it|change\s+it|please)$", string.Empty, RegexOptions.IgnoreCase).Trim();
-        if (requestedFamily.Equals("size", StringComparison.OrdinalIgnoreCase) ||
-            requestedFamily.Equals("bold", StringComparison.OrdinalIgnoreCase) ||
-            requestedFamily.Equals("italic", StringComparison.OrdinalIgnoreCase))
-            requestedFamily = string.Empty;
-        bool wantsFamily = requestedFamily.Length > 0;
-        if (wantsSize && !sizeMatch.Success)
-        {
-            AddAiChatMessage("Assistant", "Font size kitna rakhna hai? Misal: font size 18 kar do.");
-            return;
-        }
-
-        if (MessageBox.Show(
-                "Apply the requested formatting to the selected PDF text?",
-                "Virtual AI — Confirm Formatting",
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Question) != MessageBoxResult.Yes)
-        {
-            AddAiChatMessage("Assistant", "Formatting cancel kar di.");
-            return;
-        }
-
-        string? installedFamily = wantsFamily
-            ? Fonts.SystemFontFamilies.Select(font => font.Source)
-                .FirstOrDefault(name => name.Equals(requestedFamily, StringComparison.OrdinalIgnoreCase))
-            : null;
-        if (wantsFamily && installedFamily is null)
-        {
-            AddAiChatMessage("Assistant", $"'{requestedFamily}' font is not installed. Use a font installed on this Windows PC.");
-            return;
-        }
-
-        ViewModel.PushUndoSnapshot();
-        if (wantsFamily && installedFamily is not null) selected.FontFamily = installedFamily;
-        if (wantsSize && double.TryParse(sizeMatch.Groups[1].Value, NumberStyles.Number, CultureInfo.InvariantCulture, out double size))
-            selected.FontSize = Math.Clamp(size, 6, 144);
-        if (command.Contains("bold") || command.Contains("موٹا")) selected.IsBold = true;
-        if (command.Contains("italic") || command.Contains("ترچھا")) selected.IsItalic = true;
-
-        var colorMatch = Regex.Match(command, @"#([0-9a-f]{6})", RegexOptions.IgnoreCase);
-        if (colorMatch.Success) selected.ColorHex = "#" + colorMatch.Groups[1].Value.ToUpperInvariant();
-        else if (command.Contains("red") || command.Contains("laal") || command.Contains("لال")) selected.ColorHex = "#DC2626";
-        else if (command.Contains("blue") || command.Contains("neela") || command.Contains("نیلا")) selected.ColorHex = "#2563EB";
-        else if (command.Contains("black") || command.Contains("kala") || command.Contains("کالا")) selected.ColorHex = "#111827";
-        else if (command.Contains("green") || command.Contains("hara") || command.Contains("سبز")) selected.ColorHex = "#059669";
-
-        ViewModel.ActiveTab!.IsDirty = true;
-        AddAiChatMessage("Assistant", "Selected text ki formatting update kar di. PDF par result check karein; zaroorat ho to Undo use karein.");
-    }
-
     // Canvas events
     private void PageCanvas_AnnotationCreated(PdfPageViewModel page, PageAnnotation ann)
     {
