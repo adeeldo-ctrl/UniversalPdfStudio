@@ -551,7 +551,7 @@
             </ScrollViewer>
 
             <!-- RIGHT INSPECTOR PANEL -->
-            <Border x:Name="InspectorPanel" Grid.Column="2" Width="260" ClipToBounds="True"
+            <Border x:Name="InspectorPanel" Grid.Column="2" Width="340" ClipToBounds="True"
                     Background="{DynamicResource BgSecondaryBrush}" BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="1,0,0,0" Padding="12">
                 <TabControl Background="Transparent" BorderThickness="0">
