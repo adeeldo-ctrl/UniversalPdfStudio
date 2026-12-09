@@ -139,7 +139,8 @@ public sealed class AiToolRegistryTests
             ["pageNumber"] = JsonDocument.Parse("2.5").RootElement
         }, false);
 
-        Assert.False(AiToolRegistry.Validate(action, out var error));
+        var plan = Plan(action);
+        Assert.False(AiToolRegistry.Validate(plan, out var error));
         Assert.Contains("integer", error, StringComparison.OrdinalIgnoreCase);
     }
 
