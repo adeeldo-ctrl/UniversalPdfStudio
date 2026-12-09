@@ -111,6 +111,18 @@ public sealed class AiToolRegistryTests
     }
 
     [Fact]
+    public void PageNumberMustBeAnInteger()
+    {
+        var action = new AiToolCall("navigate_to_page", new Dictionary<string, JsonElement>
+        {
+            ["pageNumber"] = JsonDocument.Parse("2.5").RootElement
+        }, false);
+
+        Assert.False(AiToolRegistry.Validate(action, out var error));
+        Assert.Contains("integer", error, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void PageNumberMustBePositive()
     {
         var plan = Plan(Call("navigate_to_page", """{"pageNumber":0}"""));
