@@ -63,3 +63,12 @@ A real conversational expert requires a language model provider. Implement a pro
 - Tool execution now lives in a dedicated service and receives narrow callbacks only for UI-owned workflows. Richer per-tool prerequisites, language aliases, and structured success/error results remain to be added.
 - Added a Windows-targeted xUnit project for registry/schema validation; it has not yet been run.
 - This source implementation has not yet been compiled or runtime-tested. Provider setup, schema tests, end-to-end actions, language coverage, and manual UI verification remain release gates.
+
+## Follow-up implementation — 2026-12-09
+
+- The provider adapter now accepts an injected `HttpClient`, enabling deterministic provider-response, HTTP-error, endpoint-policy, and cancellation tests without live credentials or network access.
+- AI formatting execution now returns an explicit applied/not-applied result, avoiding a generic workflow-started message when formatting was declined or prerequisites were missing.
+- The first Escape press cancels a focused inline native-text edit; a later Escape exits Edit PDF through the normal unsaved-changes decision.
+- A compile failure in the earlier run #152 was traced to literal JSON braces inside the interpolated raw-string system prompt. The prompt wording has been corrected. Run #152 remains failed on its older source commit and must not be treated as verification of current code.
+- New tests cover the provider adapter and a generated PDF-to-Word scenario containing a heading and aligned table rows. These tests have been added but have not been run.
+- PDF-to-Word now defines Word paragraph styles and has heuristic native-table reconstruction for consecutive aligned rows. It still needs real-document evaluation; multi-column prose can be heuristically classified as a table and complex tables may need refinement.
