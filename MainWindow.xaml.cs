@@ -1103,6 +1103,39 @@ public partial class MainWindow : Window
     private async void PowerPointToPdf_Click(object sender, RoutedEventArgs e) => await ViewModel.ConvertPowerPointToPdfAsync();
     private async void ImagesToPdf_Click(object sender, RoutedEventArgs e) => await ViewModel.ConvertImagesToPdfAsync();
 
+    private async void AiTestConnection_Click(object sender, RoutedEventArgs e)
+    {
+        if (_aiRequestCts is not null) return;
+        string endpoint = Environment.GetEnvironmentVariable("PDF_EDITOR_AI_ENDPOINT") ?? AiEndpointBox.Text.Trim();
+        if (Uri.TryCreate(endpoint, UriKind.Absolute, out var uri) && !uri.IsLoopback)
+        {
+            if (MessageBox.Show("The test sends a short test prompt and app metadata to the remote AI provider. Continue?", "Allow Cloud AI Test", MessageBoxButton.YesNo, MessageBoxImage.Information) != MessageBoxResult.Yes) return;
+        }
+        var cts = new CancellationTokenSource();
+        _aiRequestCts = cts;
+        AiSendButton.IsEnabled = false;
+        AiCancelButton.IsEnabled = true;
+        try
+        {
+            using var assistant = new AiExpertService();
+            var context = new AiDocumentContext(null, 0, 0, null, "Settings", "None", false, false);
+            var result = await assistant.CreatePlanAsync("Connection test. Reply briefly that the AI provider is connected. Return an empty actions array; do not request any tool.", context, cts.Token);
+            if (result.Actions.Count != 0) throw new InvalidOperationException("Provider test unexpectedly requested a PDF action; no action was executed.");
+            AddAiChatMessage("Assistant", "AI connection successful: " + result.Message);
+        }
+        catch (Exception ex)
+        {
+            AddAiChatMessage("Assistant", "AI connection failed: " + ex.Message);
+        }
+        finally
+        {
+            if (ReferenceEquals(_aiRequestCts, cts)) _aiRequestCts = null;
+            cts.Dispose();
+            AiSendButton.IsEnabled = true;
+            AiCancelButton.IsEnabled = false;
+        }
+    }
+
     private void AiApiKeyClear_Click(object sender, RoutedEventArgs e)
     {
         if (MessageBox.Show("Remove the saved AI API key from this Windows user account?", "Clear AI API Key", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
