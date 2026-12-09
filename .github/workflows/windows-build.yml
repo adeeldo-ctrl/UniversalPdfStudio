@@ -21,8 +21,8 @@ jobs:
       - name: Build Release x64
         run: dotnet build UniversalPdfStudio.csproj --configuration Release --runtime win-x64 --no-restore --property:Platform=x64
 
-      - name: Publish self-contained Windows x64
-        run: dotnet publish UniversalPdfStudio.csproj --configuration Release --runtime win-x64 --self-contained true --no-restore --property:Platform=x64 --output publish
+      - name: Publish lightweight framework-dependent Windows x64
+        run: dotnet publish UniversalPdfStudio.csproj --configuration Release --runtime win-x64 --self-contained false --no-restore --property:Platform=x64 -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true --output publish
 
       - name: Upload publish output
         uses: actions/upload-artifact@v4
@@ -30,3 +30,5 @@ jobs:
           name: PDF-EDITOR-Windows-x64
           path: publish/
           if-no-files-found: error
+          compression-level: 6
+          retention-days: 30
