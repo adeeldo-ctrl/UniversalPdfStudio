@@ -66,6 +66,13 @@ public sealed class AiToolExecutionService
             case "select_highlight_tool": _viewModel.ActiveTool = ToolMode.Highlight; _showDocumentWorkspace(); break;
             case "select_edit_text_tool": _viewModel.ActiveTool = ToolMode.EditContent; _showDocumentWorkspace(); break;
             case "select_add_text_tool": _viewModel.ActiveTool = ToolMode.AddText; _showDocumentWorkspace(); break;
+            case "select_selection_tool": _viewModel.ActiveTool = ToolMode.Select; _showDocumentWorkspace(); break;
+            case "select_move_object_tool": _viewModel.ActiveTool = ToolMode.MoveContent; _showDocumentWorkspace(); break;
+            case "select_add_image_tool": _viewModel.ActiveTool = ToolMode.AddImage; _showDocumentWorkspace(); break;
+            case "select_rectangle_tool": _viewModel.ActiveTool = ToolMode.ShapeRect; _showDocumentWorkspace(); break;
+            case "select_circle_tool": _viewModel.ActiveTool = ToolMode.ShapeEllipse; _showDocumentWorkspace(); break;
+            case "select_line_tool": _viewModel.ActiveTool = ToolMode.ShapeLine; _showDocumentWorkspace(); break;
+            case "select_arrow_tool": _viewModel.ActiveTool = ToolMode.ShapeArrow; _showDocumentWorkspace(); break;
             case "save_pdf": await _savePdf(); break;
             case "duplicate_current_page": await _viewModel.DuplicateCurrentPageAsync(); break;
             case "insert_pdf_pages": await _viewModel.InsertPdfAtIndexAsync(_viewModel.ActiveTab!.CurrentPageIndex + 1); break;
