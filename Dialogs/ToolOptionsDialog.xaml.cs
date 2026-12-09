@@ -8,6 +8,7 @@ public enum ToolDialogKind
 {
     ExtractPages,
     SplitPdf,
+    ReplacePages,
     CompressPdf,
     OcrPdf,
     ShowOcrText,
@@ -21,6 +22,8 @@ public partial class ToolOptionsDialog : Window
 {
     public string PageRangeResult => RangeTextBox.Text;
     public int SplitStepResult => int.TryParse(SplitStepBox.Text, out int v) && v > 0 ? v : 1;
+    public string ReplaceTargetRangeResult => ReplaceTargetRangeBox.Text;
+    public string ReplaceSourceRangeResult => ReplaceSourceRangeBox.Text;
     public CompressionLevel CompressionResult =>
         CompressLow.IsChecked == true ? CompressionLevel.Low :
         CompressHigh.IsChecked == true ? CompressionLevel.High : CompressionLevel.Medium;
@@ -54,6 +57,16 @@ public partial class ToolOptionsDialog : Window
                 RangePanel.Visibility = Visibility.Visible;
                 RangeTextBox.Text = $"1-{Math.Min(1, pageCount)}";
                 OkBtn.Content = "Extract";
+                break;
+
+            case ToolDialogKind.ReplacePages:
+                Title = "Replace PDF Pages";
+                HeaderTitle.Text = "Replace a Page Range";
+                SubTitle.Text = $"Choose target pages from the open {pageCount}-page PDF and matching replacement pages from another PDF.";
+                ReplacePagesPanel.Visibility = Visibility.Visible;
+                ReplaceTargetRangeBox.Text = "1";
+                ReplaceSourceRangeBox.Text = "1";
+                OkBtn.Content = "Choose replacement PDF";
                 break;
 
             case ToolDialogKind.SplitPdf:
