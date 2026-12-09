@@ -1163,6 +1163,8 @@ public partial class MainWindow : Window
         try
         {
             var tab = ViewModel.ActiveTab;
+            var capturedPageNumber = tab?.CurrentPageNumber ?? 0;
+            var capturedSelection = tab?.SelectedAnnotation;
             var context = new AiDocumentContext(
                 tab?.FilePath is string path ? Path.GetFileName(path) : null,
                 tab?.PageCount ?? 0,
@@ -1181,6 +1183,16 @@ public partial class MainWindow : Window
                 AddAiChatMessage("Assistant", plan.Message);
 
             if (plan.Tool is null) return;
+            if (!ReferenceEquals(tab, ViewModel.ActiveTab) || capturedPageNumber != (ViewModel.ActiveTab?.CurrentPageNumber ?? 0))
+            {
+                AddAiChatMessage("Assistant", "PDF ya selected page request ke dauran badal gaya. Safety ke liye action nahi chalaya; request dobara dein.");
+                return;
+            }
+            if (plan.Tool == "format_selected_text" && !ReferenceEquals(capturedSelection, ViewModel.ActiveTab?.SelectedAnnotation))
+            {
+                AddAiChatMessage("Assistant", "Selected text request ke dauran badal gaya. Safety ke liye formatting apply nahi hui.");
+                return;
+            }
             if (!AiToolRegistry.Contains(plan.Tool))
             {
                 AddAiChatMessage("Assistant", "Security check ne is action ko rok diya; koi PDF change nahi ki gayi.");
