@@ -42,6 +42,56 @@ public static class OfficeConversionService
         mainPart.Document = new W.Document(new W.Body());
         var body = mainPart.Document.Body!;
 
+        // ParagraphStyleId references are not enough in a newly-created DOCX:
+        // define the styles explicitly so Word exposes real Title/Heading styles
+        // (including the navigation outline) instead of silently treating them as
+        // undefined style names.
+        var stylesPart = mainPart.AddNewPart<StyleDefinitionsPart>();
+        var styles = new W.Styles();
+
+        var normalStyle = new W.Style
+        {
+            Type = W.StyleValues.Paragraph,
+            StyleId = "Normal",
+            Default = true
+        };
+        normalStyle.Append(new W.Name { Val = "Normal" });
+        styles.Append(normalStyle);
+
+        var titleStyle = new W.Style
+        {
+            Type = W.StyleValues.Paragraph,
+            StyleId = "Title"
+        };
+        titleStyle.Append(new W.Name { Val = "Title" });
+        titleStyle.Append(new W.BasedOn { Val = "Normal" });
+        titleStyle.Append(new W.NextParagraphStyle { Val = "Normal" });
+        titleStyle.Append(new W.StyleRunProperties(
+            new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial" },
+            new W.FontSize { Val = "56" },
+            new W.Bold()));
+        styles.Append(titleStyle);
+
+        var headingStyle = new W.Style
+        {
+            Type = W.StyleValues.Paragraph,
+            StyleId = "Heading1"
+        };
+        headingStyle.Append(new W.Name { Val = "Heading 1" });
+        headingStyle.Append(new W.BasedOn { Val = "Normal" });
+        headingStyle.Append(new W.NextParagraphStyle { Val = "Normal" });
+        headingStyle.Append(new W.StyleParagraphProperties(
+            new W.OutlineLevel { Val = 0 },
+            new W.KeepNext()));
+        headingStyle.Append(new W.StyleRunProperties(
+            new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial" },
+            new W.FontSize { Val = "28" },
+            new W.Bold()));
+        styles.Append(headingStyle);
+
+        stylesPart.Styles = styles;
+        stylesPart.Styles.Save();
+
         for (int pagePosition = 0; pagePosition < targets.Count; pagePosition++)
         {
             int pageIndex = targets[pagePosition];
