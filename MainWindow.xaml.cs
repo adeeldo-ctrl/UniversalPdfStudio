@@ -401,7 +401,7 @@ public partial class MainWindow : Window
         var card = new Border
         {
             Width = 264,
-            MinHeight = 210,
+            MinHeight = 224,
             Margin = new Thickness(0, 0, 16, 16),
             Padding = new Thickness(16),
             Background = (Brush)FindResource("BgSecondaryBrush"),
@@ -438,12 +438,16 @@ public partial class MainWindow : Window
             Margin = new Thickness(0, 0, 0, 12)
         });
 
-        var actionRow = new StackPanel { Orientation = Orientation.Horizontal };
+        var actionRow = new WrapPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Bottom };
         var actionButton = new Button
         {
-            Content = actionText,
+            Content = new TextBlock { Text = actionText, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center },
             Style = (Style)FindResource(action is null ? "SecondaryButtonStyle" : "AccentButtonStyle"),
             HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalContentAlignment = VerticalAlignment.Center,
+            MinWidth = 100,
+            MaxWidth = 210,
+            MinHeight = 34,
             IsEnabled = action is not null,
             Padding = new Thickness(12, 6, 12, 6)
         };
@@ -454,9 +458,13 @@ public partial class MainWindow : Window
         {
             var secondaryButton = new Button
             {
-                Content = secondaryActionText ?? "More",
+                Content = new TextBlock { Text = secondaryActionText ?? "More", TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center },
                 Style = (Style)FindResource("SecondaryButtonStyle"),
                 HorizontalAlignment = HorizontalAlignment.Left,
+                VerticalContentAlignment = VerticalAlignment.Center,
+                MinWidth = 88,
+                MaxWidth = 160,
+                MinHeight = 34,
                 Margin = new Thickness(8, 0, 0, 0),
                 Padding = new Thickness(12, 6, 12, 6)
             };
