@@ -34,6 +34,7 @@ public partial class MainWindow : Window
     private CombineFileItem? _draggedCombineFile;
     private Task _pendingCanvasChange = Task.CompletedTask;
     private CancellationTokenSource? _aiRequestCts;
+    private AiToolExecutionService _aiToolExecutor = null!;
     private bool _isPdfEditMode;
     private bool _isPreparingPdfEdit;
     private bool _isLeftSidebarVisible = true;
@@ -66,6 +67,17 @@ public partial class MainWindow : Window
         var aiSettings = AppSettingsService.Load();
         AiEndpointBox.Text = aiSettings.AiEndpoint;
         AiModelBox.Text = aiSettings.AiModel;
+        _aiToolExecutor = new AiToolExecutionService(
+            ViewModel,
+            ResolveAiPageIndex,
+            NavigateAiWorkspaceAsync,
+            OpenFilesForAiAsync,
+            ProtectPdfAsync,
+            () => ComparePdfs_Click(this, new RoutedEventArgs()),
+            () => SaveAfterInlineCommitAsync(),
+            () => SaveAfterInlineCommitAsync(forceSaveAs: true),
+            ApplyAiTextFormattingFromPlan,
+            ShowDocumentWorkspace);
         DataContext = ViewModel;
         UpdatePanelToggleButtons();
         NavViewPdf.IsChecked = true;
@@ -1283,7 +1295,7 @@ public partial class MainWindow : Window
                     AddAiChatMessage("Assistant", "Action cancel kar di. Baqi planned actions execute nahi kiye.");
                     return;
                 }
-                await ExecuteAiToolAsync(new AiExpertPlan(plan.Message, action.Tool, action.Arguments, action.RequiresConfirmation, new[] { action }));
+                await ExecuteAiToolAsync(action);
             }
         }
         catch (TaskCanceledException)
@@ -1331,125 +1343,32 @@ public partial class MainWindow : Window
         "open_protect_workspace" or "open_forms_workspace" or "open_organize_workspace" or
         "open_export_workspace");
 
-    private int ResolveAiPageIndex(AiExpertPlan plan)
+    private int ResolveAiPageIndex(AiToolCall action)
     {
         var tab = ViewModel.ActiveTab ?? throw new InvalidOperationException("Open a PDF first.");
-        if (!plan.Arguments.TryGetValue("pageNumber", out var pageValue)) return tab.CurrentPageIndex;
+        if (!action.Arguments.TryGetValue("pageNumber", out var pageValue)) return tab.CurrentPageIndex;
         if (!pageValue.TryGetInt32(out int pageNumber) || pageNumber < 1 || pageNumber > tab.PageCount)
             throw new InvalidOperationException("Page number must be between 1 and " + tab.PageCount + ".");
         return pageNumber - 1;
     }
-    private async Task ExecuteAiToolAsync(AiExpertPlan plan)
+
+    private async Task NavigateAiWorkspaceAsync(string workspace)
     {
-        switch (plan.Tool)
+        if (workspace == "Edit PDF")
         {
-            case "open_watermark":
-                await ViewModel.OpenWatermarkManagerAsync();
-                break;
-            case "run_ocr":
-                await ViewModel.RunOcrAsync();
-                break;
-            case "compress_pdf":
-                await ViewModel.CompressPdfAsync();
-                break;
-            case "export_word":
-                await ViewModel.ConvertPdfToWordAsync();
-                break;
-            case "export_powerpoint":
-                await ViewModel.ConvertPdfToPowerPointAsync();
-                break;
-            case "export_excel":
-                await ViewModel.ConvertPdfToExcelAsync();
-                break;
-            case "rotate_left":
-                await ViewModel.RotatePagesAsync(new[] { ResolveAiPageIndex(plan) }, -90);
-                break;
-            case "rotate_right":
-                await ViewModel.RotatePagesAsync(new[] { ResolveAiPageIndex(plan) }, 90);
-                break;
-            case "insert_blank_page":
-                await ViewModel.InsertBlankPageAfterCurrentAsync();
-                break;
-            case "delete_current_page":
-                await ViewModel.DeletePagesAsync(new[] { ResolveAiPageIndex(plan) });
-                break;
-            case "move_page_up":
-                await ViewModel.MoveCurrentPageAsync(-1);
-                break;
-            case "move_page_down":
-                await ViewModel.MoveCurrentPageAsync(1);
-                break;
-            case "select_highlight_tool":
-                ViewModel.ActiveTool = ToolMode.Highlight;
-                ShowDocumentWorkspace();
-                break;
-            case "select_edit_text_tool":
-                ViewModel.ActiveTool = ToolMode.EditContent;
-                ShowDocumentWorkspace();
-                break;
-            case "select_add_text_tool":
-                ViewModel.ActiveTool = ToolMode.AddText;
-                ShowDocumentWorkspace();
-                break;
-            case "save_pdf":
-                await SaveAfterInlineCommitAsync();
-                break;
-            case "navigate_to_page": ViewModel.ActiveTab!.CurrentPageIndex = ResolveAiPageIndex(plan); break;
-            case "duplicate_current_page": await ViewModel.DuplicateCurrentPageAsync(); break;
-            case "insert_pdf_pages": await ViewModel.InsertPdfAtIndexAsync(ViewModel.ActiveTab!.CurrentPageIndex + 1); break;
-            case "insert_pdf_pages_before": await ViewModel.InsertPdfAtIndexAsync(plan.Arguments.ContainsKey("pageNumber") ? ResolveAiPageIndex(plan) : ViewModel.ActiveTab!.CurrentPageIndex); break;
-            case "replace_current_page": await ViewModel.ReplaceCurrentPageFromPdfAsync(); break;
-            case "extract_pages": await ViewModel.ExtractPagesAsync(); break;
-            case "merge_pdfs": await ViewModel.MergePdfsAsync(); break;
-            case "split_pdf": await ViewModel.SplitPdfAsync(); break;
-            case "add_page_numbers": await ViewModel.AddPageNumbersAsync(); break;
-            case "print_pdf": ViewModel.OpenPrintDialog(); break;
-            case "create_signature": ViewModel.OpenNewSignatureCreator(); break;
-            case "compare_pdfs": ComparePdfs_Click(this, new RoutedEventArgs()); break;
-            case "open_forms_workspace": ShowWorkspace("Forms"); await ViewModel.LoadFormFieldsAsync(); break;
-            case "open_organize_workspace": ShowWorkspace("Organize Pages"); break;
-            case "open_export_workspace": ShowWorkspace("Export PDF"); break;
-            case "open_view_workspace": ShowWorkspace("View PDF"); break;
-            case "open_edit_workspace": ShowDocumentWorkspace(); await EnterPdfEditingAsync(); break;
-            case "open_scan_ocr_workspace": ShowWorkspace("Scan & OCR"); break;
-            case "open_combine_workspace": ShowWorkspace("Combine Files"); break;
-            case "open_sign_workspace": ShowWorkspace("Sign PDF"); break;
-            case "open_protect_workspace": ShowWorkspace("Protect PDF"); break;
-            case "save_as_pdf": await SaveAfterInlineCommitAsync(forceSaveAs: true); break;
-            case "undo": ViewModel.Undo(); break;
-            case "redo": ViewModel.Redo(); break;
-            case "create_blank_pdf": ViewModel.CreateNewBlankTab(); break;
-            case "open_files": await OpenFilesForAiAsync(); break;
-            case "close_active_pdf": ViewModel.CloseTab(ViewModel.ActiveTab!); break;
-            case "insert_first_page_from_pdf": await ViewModel.InsertFirstPageFromPdfAsync(); break;
-            case "convert_word_to_pdf": await ViewModel.ConvertWordToPdfAsync(); break;
-            case "convert_excel_to_pdf": await ViewModel.ConvertExcelToPdfAsync(); break;
-            case "convert_powerpoint_to_pdf": await ViewModel.ConvertPowerPointToPdfAsync(); break;
-            case "convert_images_to_pdf": await ViewModel.ConvertImagesToPdfAsync(); break;
-            case "export_jpeg": await ViewModel.ConvertPdfToImagesAsync(ExportImageFormat.Jpg); break;
-            case "export_png": await ViewModel.ConvertPdfToImagesAsync(ExportImageFormat.Png); break;
-            case "protect_pdf": await ProtectPdfAsync(); break;
-            case "replace_selected_image": ViewModel.ReplaceSelectedAnnotationImage(); break;
-            case "reload_form_fields": ShowWorkspace("Forms"); await ViewModel.LoadFormFieldsAsync(); break;
-            case "apply_form_changes": await ViewModel.ApplyFormFieldsAsync(); break;
-            case "search_pdf":
-                if (plan.Arguments.TryGetValue("query", out var searchValue) && searchValue.ValueKind == System.Text.Json.JsonValueKind.String)
-                {
-                    ViewModel.ActiveTab!.SearchQuery = searchValue.GetString() ?? string.Empty;
-                    await ViewModel.ExecuteSearchAsync();
-                }
-                break;
-            case "clear_search": ViewModel.ClearSearch(); break;
-            case "format_selected_text":
-                ApplyAiTextFormattingFromPlan(plan.Arguments);
-                break;
-            default:
-                AddAiChatMessage("Assistant", "Yeh action is version ke registered tool set mein nahi hai; koi action perform nahi hua.");
-                return;
+            ShowDocumentWorkspace();
+            await EnterPdfEditingAsync();
+            return;
         }
-        AddAiChatMessage("Assistant", "Tool action dispatch ho gaya. PDF par result check karein; zaroorat par Undo use karein.");
+        ShowWorkspace(workspace);
+        if (workspace == "Forms") await ViewModel.LoadFormFieldsAsync();
     }
 
+    private async Task ExecuteAiToolAsync(AiToolCall action)
+    {
+        await _aiToolExecutor.ExecuteAsync(action);
+        AddAiChatMessage("Assistant", "Tool workflow run/open ho gaya. Result PDF par check karein; zaroorat par Undo use karein.");
+    }
     private void ApplyAiTextFormattingFromPlan(Dictionary<string, System.Text.Json.JsonElement> args)
     {
         var selected = ViewModel.ActiveTab?.SelectedAnnotation;
