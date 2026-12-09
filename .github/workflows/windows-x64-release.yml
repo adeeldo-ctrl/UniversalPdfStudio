@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   workflow_run:
     workflows:
-      - PDF EDITOR verification
+      - Windows x64 Verification (no release package)
     types:
       - completed
 
