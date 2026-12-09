@@ -485,7 +485,9 @@ public partial class MainWindow : Window
     }
 
 
-    private async void ProtectPdf_Click(object sender, RoutedEventArgs e)
+    private async void ProtectPdf_Click(object sender, RoutedEventArgs e) => await ProtectPdfAsync();
+
+    private async Task ProtectPdfAsync()
     {
         if (ViewModel.ActiveTab is null)
         {
@@ -1370,7 +1372,7 @@ public partial class MainWindow : Window
             case "convert_images_to_pdf": await ViewModel.ConvertImagesToPdfAsync(); break;
             case "export_jpeg": await ViewModel.ConvertPdfToImagesAsync(ExportImageFormat.Jpg); break;
             case "export_png": await ViewModel.ConvertPdfToImagesAsync(ExportImageFormat.Png); break;
-            case "protect_pdf": ProtectPdf_Click(this, new RoutedEventArgs()); break;
+            case "protect_pdf": await ProtectPdfAsync(); break;
             case "replace_selected_image": ViewModel.ReplaceSelectedAnnotationImage(); break;
             case "reload_form_fields": await ViewModel.LoadFormFieldsAsync(); ShowWorkspace("Forms"); break;
             case "apply_form_changes": await ViewModel.ApplyFormFieldsAsync(); break;
