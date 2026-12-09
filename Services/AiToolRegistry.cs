@@ -45,9 +45,9 @@ public static class AiToolRegistry
                 })
         };
 
-    public static IReadOnlyCollection<AiToolDefinition> All => Definitions.Values;
+    public static IReadOnlyCollection<AiToolDefinition> All => Definitions.Select(pair => pair.Value with { Name = pair.Key }).ToArray();
     public static bool Contains(string name) => Definitions.ContainsKey(name);
-    public static AiToolDefinition? Find(string name) => Definitions.TryGetValue(name, out var item) ? item : null;
+    public static AiToolDefinition? Find(string name) => Definitions.TryGetValue(name, out var item) ? item with { Name = name } : null;
 
     public static bool Validate(AiExpertPlan plan, out string error)
     {
@@ -94,7 +94,7 @@ public static class AiToolRegistry
     }
 
     public static string DescribeForPrompt() => JsonSerializer.Serialize(
-        Definitions.Values.Select(tool => new
+        All.Select(tool => new
         {
             name = tool.Name,
             description = tool.Description,
@@ -110,5 +110,5 @@ public static class AiToolRegistry
         }));
 
     private static AiToolDefinition Tool(string description, bool destructive = false) =>
-        new(description: description, Name: "", Parameters: new Dictionary<string, AiToolParameter>(), Destructive: destructive);
+        new("", description, new Dictionary<string, AiToolParameter>(), destructive);
 }
