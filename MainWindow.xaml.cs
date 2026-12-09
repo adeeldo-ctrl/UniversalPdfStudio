@@ -1173,7 +1173,7 @@ public partial class MainWindow : Window
             if (Uri.TryCreate(configuredEndpoint, UriKind.Absolute, out var aiUri) && !aiUri.IsLoopback)
             {
                 var cloudConsent = MessageBox.Show(
-                    "This AI endpoint is outside this PC. Your prompt and PDF metadata (file name, page count, current page and selected-object status) will be sent to that provider. PDF page contents are not sent. Continue?",
+                    "This AI endpoint is outside this PC. Your prompt and PDF metadata (file name, page count, current page, workspace and selected-object status) will be sent to that provider. PDF page contents are not sent. Continue?",
                     "Allow Cloud AI Request", MessageBoxButton.YesNo, MessageBoxImage.Information);
                 if (cloudConsent != MessageBoxResult.Yes) return;
             }
@@ -1186,6 +1186,7 @@ public partial class MainWindow : Window
                 tab?.PageCount ?? 0,
                 tab?.CurrentPageNumber ?? 0,
                 tab?.SelectedAnnotation is { IsTextType: true } ? "Text object selected" : null,
+                GetAiWorkspaceContext(),
                 ViewModel.ActiveTool.ToString(),
                 _isPdfEditMode,
                 tab?.IsDirty ?? false);
@@ -1243,6 +1244,15 @@ public partial class MainWindow : Window
             AiCancelButton.IsEnabled = false;
         }
     }
+    private string GetAiWorkspaceContext()
+    {
+        if (FormsWorkspacePanel.Visibility == Visibility.Visible) return "Forms";
+        if (OrganizePagesPanel.Visibility == Visibility.Visible) return "Organize Pages";
+        if (CombineFilesPanel.Visibility == Visibility.Visible) return "Combine Files";
+        if (WorkspaceLandingPanel.Visibility == Visibility.Visible) return WorkspaceTitleText.Text;
+        return _isPdfEditMode ? "Edit PDF" : "View PDF";
+    }
+
     private int ResolveAiPageIndex(AiExpertPlan plan)
     {
         var tab = ViewModel.ActiveTab ?? throw new InvalidOperationException("Open a PDF first.");
