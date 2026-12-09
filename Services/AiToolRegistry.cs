@@ -257,7 +257,8 @@ public static class AiToolRegistry
                 error = "Required argument '" + pair.Key + "' cannot be empty.";
                 return false;
             }
-            if (parameter.Type == AiArgumentType.Number && value.TryGetDouble(out double number) &&
+            if (parameter.Type is AiArgumentType.Number or AiArgumentType.Integer &&
+                value.TryGetDouble(out double number) &&
                 ((parameter.Minimum.HasValue && number < parameter.Minimum.Value) ||
                  (parameter.Maximum.HasValue && number > parameter.Maximum.Value)))
             {
