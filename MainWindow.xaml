@@ -29,14 +29,25 @@
                     <Image Source="Assets/MadeByMA_Logo.png" Width="34" Height="34" Stretch="Uniform" Margin="0,0,8,0"
                            ToolTip="MA — MADE BY M ADEEL"/>
                     <TextBlock Text="PDF EDITOR" FontWeight="Bold" FontSize="15" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                    <Button Content="Open" Style="{StaticResource ToolbarButtonStyle}" Click="Open_Click" ToolTip="Open PDF, Word, Excel, PowerPoint, or Image (Ctrl+O)"/>
-                    <Button Content="New" Style="{StaticResource ToolbarButtonStyle}" Click="NewBlank_Click" ToolTip="Create Blank PDF (Ctrl+N)"/>
-                    <Button Content="Save" Style="{StaticResource ToolbarButtonStyle}" Click="Save_Click" ToolTip="Save PDF (Ctrl+S)"/>
-                    <Button Content="Save As" Style="{StaticResource ToolbarButtonStyle}" Click="SaveAs_Click" ToolTip="Save As (Ctrl+Shift+S)"/>
-                    <Button Content="Compare PDFs" Style="{StaticResource ToolbarButtonStyle}" Click="ComparePdfs_Click" ToolTip="Compare two PDF documents side by side"/>
-                    <Rectangle Width="1" Fill="{DynamicResource BorderBrush}" Margin="6,3"/>
-                    <Button Content="↶ Undo" Style="{StaticResource ToolbarButtonStyle}" Click="Undo_Click" IsEnabled="{Binding CanUndo}" ToolTip="Undo (Ctrl+Z)"/>
-                    <Button Content="↷ Redo" Style="{StaticResource ToolbarButtonStyle}" Click="Redo_Click" IsEnabled="{Binding CanRedo}" ToolTip="Redo (Ctrl+Y)"/>
+                    <Menu VerticalAlignment="Center" Background="Transparent">
+                        <MenuItem Header="File">
+                            <MenuItem Header="Open..." InputGestureText="Ctrl+O" Click="Open_Click"/>
+                            <MenuItem Header="New Blank PDF" InputGestureText="Ctrl+N" Click="NewBlank_Click"/>
+                            <Separator/>
+                            <MenuItem Header="Save" InputGestureText="Ctrl+S" Click="Save_Click"/>
+                            <MenuItem Header="Save As..." InputGestureText="Ctrl+Shift+S" Click="SaveAs_Click"/>
+                            <Separator/>
+                            <MenuItem Header="Compare PDFs..." Click="ComparePdfs_Click"/>
+                            <MenuItem Header="Print..." InputGestureText="Ctrl+P" Click="Print_Click"/>
+                        </MenuItem>
+                        <MenuItem Header="Edit">
+                            <MenuItem Header="Undo" InputGestureText="Ctrl+Z" Click="Undo_Click" IsEnabled="{Binding CanUndo}"/>
+                            <MenuItem Header="Redo" InputGestureText="Ctrl+Y" Click="Redo_Click" IsEnabled="{Binding CanRedo}"/>
+                        </MenuItem>
+                        <MenuItem Header="Help">
+                            <MenuItem Header="About PDF EDITOR" Click="About_Click"/>
+                        </MenuItem>
+                    </Menu>
                 </StackPanel>
 
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
