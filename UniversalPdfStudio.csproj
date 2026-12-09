@@ -37,6 +37,14 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Resource Include="Assets\MadeByMA_Logo.png" />
+    <Content Include="Models\qwen2.5-1.5b-instruct-q4_k_m.gguf" Condition="Exists('Models\qwen2.5-1.5b-instruct-q4_k_m.gguf')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+    <Content Include="Models\LICENSE" Condition="Exists('Models\LICENSE')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
   </ItemGroup>
 
   <ItemGroup>
