@@ -174,16 +174,11 @@ public partial class MainWindow : Window
         if (workspace == "Organize Pages")
         {
             ReturnToViewMode();
-            DocumentWorkspaceGrid.Visibility = Visibility.Collapsed;
-            WorkspaceLandingPanel.Visibility = Visibility.Collapsed;
-            FormsWorkspacePanel.Visibility = Visibility.Collapsed;
-            OrganizePagesPanel.Visibility = Visibility.Visible;
-            NormalActionRibbon.Visibility = Visibility.Collapsed;
-            EditPdfRibbon.Visibility = Visibility.Collapsed;
-            OrganizerSelectionText.Text = ViewModel.ActiveTab is null
-                ? "Open a PDF to organize its pages."
-                : $"Ready — {ViewModel.ActiveTab.PageCount} pages. Drag a thumbnail to change its position.";
-            ViewModel.StatusMessage = "Organize Pages — drag a page thumbnail to reorder it.";
+            ShowDocumentWorkspace();
+            if (ViewModel.ActiveTab is null)
+                ViewModel.StatusMessage = "Open a PDF to organize its pages.";
+            else
+                ViewModel.StatusMessage = $"Organize Pages — {ViewModel.ActiveTab.PageCount} pages. Use the page thumbnails and sidebar actions to reorder, rotate, insert, or delete pages.";
             return;
         }
 
@@ -540,7 +535,9 @@ public partial class MainWindow : Window
         foreach (var item in new[]
         {
             NavHome, NavViewPdf, NavEditPdf, NavOrganizePages, NavExportPdf, NavCreatePdf,
-            NavCombineFiles, NavScanOcr, NavSignPdf, NavProtectPdf, NavForms, NavSettings
+            NavCombineFiles, NavScanOcr, NavSignPdf, NavProtectPdf, NavForms, NavSettings,
+            SideToolSelect, SideToolEditText, SideToolMove, SideToolText, SideToolImage,
+            SideToolHighlight, SideToolRectangle, SideToolCircle, SideToolLine, SideToolArrow
         })
         {
             if (item.Content is StackPanel panel && panel.Children.Count > 1 && panel.Children[1] is TextBlock label)
