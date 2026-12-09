@@ -179,7 +179,9 @@ public static class AiToolRegistry
         return definition with
         {
             Name = name,
-            Aliases = NaturalLanguageAliases.TryGetValue(name, out var aliases) ? aliases : Array.Empty<string>(),
+            Aliases = NaturalLanguageAliases.TryGetValue(name, out var aliases)
+                ? aliases
+                : new[] { name.Replace('_', ' ') },
             RequiresDocument = !DocumentIndependentTools.Contains(name),
             Prerequisites = prerequisite,
             ExpectedResult = expected,
