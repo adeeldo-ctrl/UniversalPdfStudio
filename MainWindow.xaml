@@ -698,7 +698,7 @@
                                 <TextBlock Text="The assistant uses built-in PDF tools. Review changes and use Undo if needed."
                                            FontSize="10" TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}" Margin="0,7,0,0"/>
                             </StackPanel>
-                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <ScrollViewer x:Name="AiChatScroll" VerticalScrollBarVisibility="Auto">
                                 <StackPanel x:Name="AiChatHistory" Margin="4,2,4,8">
                                     <TextBlock Text="Assistant: Salam! PDF khol kar apna command English, Urdu ya Roman Urdu mein likhein."
                                                TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,10"/>
