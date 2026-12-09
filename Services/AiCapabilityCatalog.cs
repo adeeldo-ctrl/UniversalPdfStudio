@@ -41,9 +41,10 @@ public static class AiCapabilityCatalog
       protect PDFs with password/permission settings.
 
     CONVERSION
-    - PDF to Word creates editable text and separate images with reconstructed layout.
-      Complex multi-column layouts, unusual fonts, vector artwork and true table structures
-      may not reproduce exactly; inspect the exported document.
+    - PDF to Word creates editable text, separate images, explicit Title/Heading styles,
+      and heuristic editable tables from consecutive aligned rows.
+      Complex multi-column layouts, unusual fonts, vector artwork, and ambiguous table-like
+      layouts may not reproduce exactly; inspect the exported document.
     - PDF to PowerPoint creates editable text boxes and separate images. Some page artwork
       may be represented by a rasterized background to preserve visual appearance.
     - PDF to Excel extracts editable worksheet content and table-like structure. Check
