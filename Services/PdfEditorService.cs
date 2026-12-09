@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.IO;
 using System.IO.Compression;
-using System.Globalization;
 using PdfSharp;
 using PdfSharp.Drawing;
 using PdfSharp.Pdf;
