@@ -94,3 +94,13 @@ This does not mean the AI is fully release-ready: no provider is configured on t
 - Scanned pages still require OCR to create a text layer. The feature does not perform OCR automatically, transmit images, or provide visual page-layout understanding.
 - New tests cover page-labeled extraction, bounded page selection, and inclusion of opted-in text in the provider prompt. These latest changes still need a new Windows verification run.
 - Query-aware page selection is covered by a regression test that retrieves an invoice total from a page outside the current-page window.
+
+
+## Latest verification update — 2026-12-09
+
+- Current source commit `d47b939faf35092d6c9faf3a6afa221be5089df2` compiled successfully on Windows x64 as part of the test project build.
+- The consolidated automated suite passed **40/40 tests** (0 failures) in run #48260992491: https://github.com/adeeldo-ctrl/UniversalPdfStudio/actions/runs/48260992491
+- Coverage includes page references in English/Roman Urdu/Urdu script, provider text-part response parsing, bounded conversation history, query-aware opt-in PDF text context, provider cancellation/error/endpoint checks, tool registry validation, PDF-to-Excel editable heading/cell regression, PDF-to-Word heading/table structure, and separate embedded Word image parts.
+- This is automated compile/test evidence only. The WPF application has not completed interactive acceptance, and a live local/cloud provider has not been configured and exercised on the user's PC.
+- PDF text remains opt-in and bounded; page images are not sent and the model does not visually inspect page layout.
+- The 64 registered tools and their workflow metadata are implemented in source, but runtime acceptance of all routes remains outstanding.
