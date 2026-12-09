@@ -1,3 +1,5 @@
+using System.IO;
+
 namespace UniversalPdfStudio.Models;
 
 public sealed class CombineFileItem
