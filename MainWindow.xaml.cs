@@ -1117,7 +1117,11 @@ public partial class MainWindow : Window
         AiCancelButton.IsEnabled = true;
         try
         {
-            using var assistant = new AiExpertService();
+            string model = AiModelBox.Text.Trim();
+            string? key = !string.IsNullOrWhiteSpace(AiApiKeyBox.Password)
+                ? AiApiKeyBox.Password
+                : Environment.GetEnvironmentVariable("PDF_EDITOR_AI_API_KEY") ?? AiCredentialStore.Read();
+            using var assistant = new AiExpertService(new AiExpertOptions(endpoint, model, key));
             var context = new AiDocumentContext(null, 0, 0, null, "Settings", "None", false, false);
             var result = await assistant.CreatePlanAsync("Connection test. Reply briefly that the AI provider is connected. Return an empty actions array; do not request any tool.", context, cts.Token);
             if (result.Actions.Count != 0) throw new InvalidOperationException("Provider test unexpectedly requested a PDF action; no action was executed.");
