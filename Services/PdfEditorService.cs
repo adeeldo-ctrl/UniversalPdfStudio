@@ -129,6 +129,29 @@ public static class PdfEditorService
         return outputStream.ToArray();
     }
 
+    public static byte[] InsertPdfPages(byte[] destinationPdf, byte[] sourcePdf, int insertAtIndex)
+    {
+        using var destinationStream = new MemoryStream(destinationPdf, writable: false);
+        using var sourceStream = new MemoryStream(sourcePdf, writable: false);
+        using var destination = PdfReader.Open(destinationStream, PdfDocumentOpenMode.Import);
+        using var source = PdfReader.Open(sourceStream, PdfDocumentOpenMode.Import);
+        int insertAt = Math.Clamp(insertAtIndex, 0, destination.PageCount);
+
+        using var output = new PdfDocument();
+        for (int i = 0; i <= destination.PageCount; i++)
+        {
+            if (i == insertAt)
+                for (int sourceIndex = 0; sourceIndex < source.PageCount; sourceIndex++)
+                    output.AddPage(source.Pages[sourceIndex]);
+            if (i < destination.PageCount)
+                output.AddPage(destination.Pages[i]);
+        }
+
+        using var outputStream = new MemoryStream();
+        output.Save(outputStream, false);
+        return outputStream.ToArray();
+    }
+
     public static byte[] ReplacePageFromPdf(byte[] destinationPdf, byte[] sourcePdf, int targetPageIndex, int sourcePageIndex)
     {
         using var destinationStream = new MemoryStream(destinationPdf, writable: false);
