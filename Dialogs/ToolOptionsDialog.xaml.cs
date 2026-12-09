@@ -48,7 +48,7 @@ public partial class ToolOptionsDialog : Window
         int.TryParse(ci.Tag?.ToString(), out int dpi)
             ? dpi : 200;
 
-    public ToolOptionsDialog(ToolDialogKind kind, int pageCount, IReadOnlyList<string>? ocrLanguages = null, string? ocrText = null, ExportImageFormat defaultImgFmt = ExportImageFormat.Png)
+    public ToolOptionsDialog(ToolDialogKind kind, int pageCount, IReadOnlyList<string>? ocrLanguages = null, string? ocrText = null, ExportImageFormat defaultImgFmt = ExportImageFormat.Png, int initialPageIndex = 0)
     {
         InitializeComponent();
 
@@ -68,7 +68,7 @@ public partial class ToolOptionsDialog : Window
                 HeaderTitle.Text = "Replace a Page Range";
                 SubTitle.Text = $"Choose target pages from the open {pageCount}-page PDF and matching replacement pages from another PDF.";
                 ReplacePagesPanel.Visibility = Visibility.Visible;
-                ReplaceTargetRangeBox.Text = "1";
+                ReplaceTargetRangeBox.Text = Math.Clamp(initialPageIndex + 1, 1, Math.Max(1, pageCount)).ToString();
                 ReplaceSourceRangeBox.Text = "1";
                 OkBtn.Content = "Choose replacement PDF";
                 break;
