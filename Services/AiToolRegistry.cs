@@ -147,6 +147,12 @@ public static class AiToolRegistry
                 "An active PDF; an optional page number must be within the document's page count.",
             "insert_pdf_pages" or "insert_pdf_pages_before" or "replace_current_page" =>
                 "An active PDF and a source PDF selected in the file picker.",
+            "replace_selected_image" => "An active PDF in which an image object is selected.",
+            "apply_form_changes" => "An active PDF in the Forms workspace with modified supported fields.",
+            "reload_form_fields" => "An active PDF; the Forms workspace is opened before detection.",
+            "undo" => "An active PDF with an available undo snapshot.",
+            "redo" => "An active PDF with an available redo state.",
+            "close_active_pdf" => "An active PDF tab; the application handles unsaved-change confirmation.",
             _ when DocumentIndependentTools.Contains(name) => "No active PDF is required to open this workspace or create/open a document.",
             _ => "An active PDF is required."
         };
@@ -256,7 +262,9 @@ public static class AiToolRegistry
             recoveryGuidance = tool.RecoveryGuidance,
             destructive = tool.Destructive,
             riskLevel = tool.Destructive ? "confirmation-required" : "standard",
-            reversible = !tool.Destructive,
+            reversibility = tool.Destructive
+                ? "Confirmation is required; undo support depends on the underlying operation."
+                : "Operation-specific; verify the application result and use Undo where available.",
             arguments = tool.Parameters.Select(parameter => new
             {
                 name = parameter.Key,
