@@ -191,6 +191,7 @@ public static class OcrService
             // Match fonts per visual line/size band instead of forcing one family on the
             // entire document. This helps keep headings, captions, and body text distinct.
             var matchedFamiliesByStyle = new Dictionary<(int HeightBand, bool Bold, bool Italic), string>();
+            bool usedFontFallback = false;
 
             foreach (var line in ocrResult.Lines)
             {
@@ -231,9 +232,16 @@ public static class OcrService
                             Math.Max(2, word.BoundingRect.Width * ptPerPixel),
                             Math.Max(6, word.BoundingRect.Height * ptPerPixel)))
                         .ToList();
-                    matchedFontFamily = visibleEditableText
-                        ? PdfFontHelper.FindClosestInstalledFamily(gfx, fontSamples, selectedFontFamily, lineBold, lineItalic)
-                        : selectedFontFamily;
+                    if (visibleEditableText)
+                    {
+                        matchedFontFamily = PdfFontHelper.FindClosestInstalledFamily(
+                            gfx, fontSamples, selectedFontFamily, lineBold, lineItalic, out bool usedFallback);
+                        usedFontFallback |= usedFallback;
+                    }
+                    else
+                    {
+                        matchedFontFamily = selectedFontFamily;
+                    }
                     matchedFamiliesByStyle[styleKey] = matchedFontFamily;
                 }
 
@@ -294,7 +302,9 @@ public static class OcrService
                 completedScannedPages,
                 orderedPages.Count,
                 totalWords,
-                "Recognizing text and rebuilding editable page content"));
+                usedFontFallback
+                    ? "No close installed font match was found for one or more styles; the selected fallback font was used."
+                    : "Recognizing text and rebuilding editable page content"));
         }
 
         using var outMs = new MemoryStream();
