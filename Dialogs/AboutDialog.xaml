@@ -14,7 +14,7 @@
         <Border Grid.Row="0" Background="#FF142B4A" Padding="28,25">
             <StackPanel>
                 <TextBlock Text="PDF EDITOR" FontSize="27" FontWeight="Bold"
-                           Foreground="White" CharacterSpacing="1.5"/>
+                           Foreground="White"/>
                 <TextBlock Text="A complete workspace for working with PDF documents"
                            Margin="0,7,0,0" FontSize="13" Foreground="#FFD6E3F3"
                            TextWrapping="Wrap"/>
