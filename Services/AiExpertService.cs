@@ -22,6 +22,7 @@ public sealed record AiDocumentContext(
     int PageCount,
     int CurrentPage,
     string? SelectedItem,
+    string ActiveWorkspace,
     string ActiveTool,
     bool IsEditMode,
     bool HasUnsavedChanges);
