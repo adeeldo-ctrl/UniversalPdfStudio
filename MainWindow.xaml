@@ -963,7 +963,7 @@
                     <Rectangle Width="1" Fill="{DynamicResource BorderBrush}" Margin="10,3"/>
 
                     <Button Content="−" Style="{StaticResource ToolbarButtonStyle}" Click="ZoomOut_Click"/>
-                    <Slider Minimum="0.05" Maximum="3.0" Value="{Binding ActiveTab.Zoom}" Width="110" VerticalAlignment="Center" Margin="4,0"/>
+                    <Slider Minimum="0.05" Maximum="4.0" Value="{Binding ActiveTab.Zoom}" Width="110" VerticalAlignment="Center" Margin="4,0"/>
                     <Button Content="+" Style="{StaticResource ToolbarButtonStyle}" Click="ZoomIn_Click"/>
                     <TextBlock Text="{Binding ActiveTab.ZoomPercentText}" Width="44" TextAlignment="Center" VerticalAlignment="Center"/>
                     <Button Content="Fit Page" Style="{StaticResource ToolbarButtonStyle}" Click="FitPage_Click"/>
