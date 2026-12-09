@@ -12,7 +12,7 @@ using SkiaSharp;
 using UniversalPdfStudio.Services;
 using Xunit;
 
-namespace UniversalPdfStudio.Ai.Tests;
+namespace UniversalPdfStudio.Tests;
 
 public sealed class OfficeConversionTests
 {
