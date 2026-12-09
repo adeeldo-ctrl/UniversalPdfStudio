@@ -218,7 +218,8 @@ public partial class MainWindow : Window
         FormsWorkspacePanel.Visibility = Visibility.Collapsed;
         CombineFilesPanel.Visibility = Visibility.Collapsed;
         DocumentWorkspaceGrid.Visibility = Visibility.Visible;
-        NormalActionRibbon.Visibility = _isPdfEditMode ? Visibility.Collapsed : Visibility.Visible;
+        // All standard PDF tools are exposed from the navigation sidebar; do not restore the old category ribbon.
+        NormalActionRibbon.Visibility = Visibility.Collapsed;
         EditPdfRibbon.Visibility = _isPdfEditMode ? Visibility.Visible : Visibility.Collapsed;
     }
 
