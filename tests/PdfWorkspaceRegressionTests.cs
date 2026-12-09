@@ -149,6 +149,15 @@ public sealed class PdfWorkspaceRegressionTests
     }
 
     [Fact]
+    public void FormsWorkspace_RejectsFillWhenPdfHasNoAcroForm()
+    {
+        byte[] source = CreatePdf(100);
+
+        Assert.Throws<InvalidOperationException>(() =>
+            PdfFormService.FillFields(source, Array.Empty<PdfFormFieldViewModel>()));
+    }
+
+    [Fact]
     public void ProtectPdf_EncryptsDocumentAndAllowsOpeningWithUserPassword()
     {
         byte[] source = CreatePdf(100);
