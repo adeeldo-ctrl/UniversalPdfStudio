@@ -7,7 +7,7 @@ using LLama.Transformers;
 namespace UniversalPdfStudio.Services;
 
 /// <summary>
-/// Runs the bundled Qwen GGUF model in-process. It does not start a server,
+/// Runs the bundled Qwen GGUF model in-process. CPU inference remains local and private. It does not start a server,
 /// call an HTTP endpoint, or send prompts outside this computer.
 /// </summary>
 public static class LocalAiModelService
