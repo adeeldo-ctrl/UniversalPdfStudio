@@ -88,7 +88,8 @@ public sealed class OfficeConversionTests
         }
 
         using (var graphics = XGraphics.FromPdfPage(page))
-        using (var image = XImage.FromStream(() => new MemoryStream(imageBytes)))
+        using (var imageStream = new MemoryStream(imageBytes))
+        using (var image = XImage.FromStream(imageStream))
         {
             graphics.DrawString("Picture report", new XFont("Arial", 16, XFontStyleEx.Bold),
                 XBrushes.Black, new XPoint(50, 60));
@@ -110,7 +111,7 @@ public sealed class OfficeConversionTests
             Assert.Contains(mainPart.Document!.Body!.Descendants<WordText>(),
                 text => text.Text == "Picture");
             Assert.Contains(mainPart.Document.Body.Descendants<Paragraph>(),
-                paragraph => paragraph.Descendants<Drawing>().Any());
+                paragraph => paragraph.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Any());
         }
         finally
         {
