@@ -20,7 +20,7 @@ public static class PdfFormService
         PdfFontHelper.EnsureInitialized();
         using var input = new MemoryStream(pdfBytes, writable: false);
         using var document = PdfReader.Open(input, PdfDocumentOpenMode.Modify);
-        var acroForm = document.Catalog.Elements.GetDictionary<PdfAcroForm>("/AcroForm");
+        var acroForm = document.Catalog.Elements.GetValue("/AcroForm", PdfSharp.Pdf.VCF.None) as PdfAcroForm;
         if (acroForm is null)
             return [];
 
