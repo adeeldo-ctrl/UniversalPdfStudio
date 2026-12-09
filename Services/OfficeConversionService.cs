@@ -320,11 +320,13 @@ public static class OfficeConversionService
 
             // Infer column start X positions across the page
             var cellChunksPerRow = new List<List<(double X, string Text)>>();
+            var lineHeights = new List<double>();
             foreach (var line in lines)
             {
                 var ordered = line.OrderBy(w => w.BoundingBox.Left).ToList();
                 var chunks = new List<(double X, string Text)>();
                 if (ordered.Count == 0) continue;
+                lineHeights.Add(ordered.Average(w => w.BoundingBox.Height));
 
                 var sb = new StringBuilder(ordered[0].Text);
                 double chunkX = ordered[0].BoundingBox.Left;
@@ -356,6 +358,9 @@ public static class OfficeConversionService
                     colAnchors.Add(x);
             }
             if (colAnchors.Count == 0) colAnchors.Add(0);
+            double typicalLineHeight = lineHeights.Count == 0
+                ? 10
+                : lineHeights.OrderBy(h => h).ElementAt(lineHeights.Count / 2);
 
             WorksheetPart wsPart;
             S.SheetData sheetData;
@@ -397,8 +402,13 @@ public static class OfficeConversionService
                 wsPart.Worksheet.InsertBefore(columns, sheetData);
             }
 
+            int outputLineIndex = 0;
             foreach (var rowChunks in cellChunksPerRow)
             {
+                double lineHeight = outputLineIndex < lineHeights.Count ? lineHeights[outputLineIndex] : typicalLineHeight;
+                bool isHeadingRow = lineHeight >= typicalLineHeight * 1.25 &&
+                    rowChunks.Sum(chunk => chunk.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length) <= 18;
+                outputLineIndex++;
                 var row = new S.Row { RowIndex = rowIndex };
                 var colValues = new Dictionary<int, string>();
 
@@ -426,7 +436,7 @@ public static class OfficeConversionService
                     row.Append(new S.Cell
                     {
                         CellReference = cellRef,
-                        StyleIndex = isNumeric ? 1U : 0U,
+                        StyleIndex = isHeadingRow && !isNumeric ? 2U : isNumeric ? 1U : 0U,
                         DataType = isNumeric ? S.CellValues.Number : S.CellValues.InlineString,
                         InlineString = isNumeric ? null : new S.InlineString(new S.Text(kv.Value)),
                         CellValue = isNumeric
@@ -597,6 +607,12 @@ public static class OfficeConversionService
         bodyFont.Append(new S.FontName { Val = "Aptos" });
         bodyFont.Append(new S.FontSize { Val = 10D });
         fonts.Append(bodyFont);
+        var headingFont = new S.Font();
+        headingFont.Append(new S.Bold());
+        headingFont.Append(new S.FontName { Val = "Aptos Display" });
+        headingFont.Append(new S.FontSize { Val = 12D });
+        headingFont.Append(new S.Color { Rgb = "FF17365D" });
+        fonts.Append(headingFont);
         fonts.Count = (uint)fonts.ChildElements.Count;
 
         var fills = new S.Fills();
@@ -606,6 +622,14 @@ public static class OfficeConversionService
         var gray125 = new S.Fill();
         gray125.Append(new S.PatternFill { PatternType = S.PatternValues.Gray125 });
         fills.Append(gray125);
+        var headingFill = new S.Fill();
+        headingFill.Append(new S.PatternFill
+        {
+            PatternType = S.PatternValues.Solid,
+            ForegroundColor = new S.ForegroundColor { Rgb = "FFEAF2F8" },
+            BackgroundColor = new S.BackgroundColor { Indexed = 64U }
+        });
+        fills.Append(headingFill);
         fills.Count = (uint)fills.ChildElements.Count;
 
         var borders = new S.Borders();
@@ -634,6 +658,15 @@ public static class OfficeConversionService
             NumberFormatId = 4U,
             ApplyBorder = true,
             ApplyNumberFormat = true
+        });
+        cellFormats.Append(new S.CellFormat
+        {
+            FontId = 1U,
+            FillId = 2U,
+            BorderId = 1U,
+            ApplyFont = true,
+            ApplyFill = true,
+            ApplyBorder = true
         });
         cellFormats.Count = (uint)cellFormats.ChildElements.Count;
 
