@@ -74,4 +74,5 @@ A real conversational expert requires a language model provider. Implement a pro
 - PDF-to-Word now defines Word paragraph styles and has heuristic native-table reconstruction for consecutive aligned rows. It still needs real-document evaluation; multi-column prose can be heuristically classified as a table and complex tables may need refinement.
 
 - The central tool registry now enriches all 57 tools with readable aliases, document prerequisites, expected outcomes, recovery guidance, and destructive-risk/reversibility notes. The MainWindow document prerequisite gate now reads from this registry rather than maintaining a second independent allow/deny list.
+- The AI Cancel control remains available while a multi-step plan is executing and stops the sequence between actions. A currently running application operation is allowed to finish; the UI now reports that completed actions remain applied and that Undo may be used.
 - Registry tests now require every tool to expose the workflow metadata consumed by the model planner. These tests are added but remain unexecuted.
