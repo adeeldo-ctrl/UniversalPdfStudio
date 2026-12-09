@@ -55,7 +55,7 @@ A real conversational expert requires a language model provider. Implement a pro
 ## Current implementation snapshot — 2026-12-09
 
 - Added an OpenAI-compatible provider adapter for local Ollama-compatible endpoints and remote providers.
-- Added a typed registry with 57 registered PDF/workspace actions, argument type/range checks, required-argument checks, and destructive-action metadata.
+- Added a typed registry with 64 registered PDF/workspace actions, argument type/range checks, required-argument checks, and destructive-action metadata.
 - Added bounded multi-step action plans (maximum 8 actions); every action is validated before the sequence can execute.
 - Added active document/page/selection/workspace metadata, the last 12 conversation turns, stale-context checks, request cancellation, remote-provider consent, HTTPS enforcement for non-local endpoints, and Windows Credential Manager storage for API keys.
 - Added a versioned feature knowledge catalogue and local/cloud provider settings with a connection-test action.
@@ -73,7 +73,7 @@ A real conversational expert requires a language model provider. Implement a pro
 - New tests cover the provider adapter and a generated PDF-to-Word scenario containing a heading and aligned table rows. These tests have been added but have not been run.
 - PDF-to-Word now defines Word paragraph styles and has heuristic native-table reconstruction for consecutive aligned rows. It still needs real-document evaluation; multi-column prose can be heuristically classified as a table and complex tables may need refinement.
 
-- The central tool registry now enriches all 57 tools with readable aliases, document prerequisites, expected outcomes, recovery guidance, and destructive-risk/reversibility notes. The MainWindow document prerequisite gate now reads from this registry rather than maintaining a second independent allow/deny list.
+- The central tool registry now enriches all 64 tools with readable aliases, document prerequisites, expected outcomes, recovery guidance, and destructive-risk/reversibility notes. The MainWindow document prerequisite gate now reads from this registry rather than maintaining a second independent allow/deny list.
 - The AI Cancel control remains available while a multi-step plan is executing and stops the sequence between actions. A currently running application operation is allowed to finish; the UI now reports that completed actions remain applied and that Undo may be used.
 - Each planned action now rechecks the expected active tab and page. If the user changes documents/pages mid-sequence, remaining actions stop; only document-opening/closing/conversion workflows are allowed to intentionally change the active tab.
 - Registry tests now require every tool to expose the workflow metadata consumed by the model planner. These tests are added but remain unexecuted.
