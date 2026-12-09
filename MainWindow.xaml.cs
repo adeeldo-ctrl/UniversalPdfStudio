@@ -1266,6 +1266,12 @@ public partial class MainWindow : Window
             .Select(page => page.PageIndex).Distinct().Order().ToList();
     }
 
+    private void SelectAllOrganizerPages_Click(object sender, RoutedEventArgs e) =>
+        OrganizerPageList.SelectAll();
+
+    private void ClearOrganizerSelection_Click(object sender, RoutedEventArgs e) =>
+        OrganizerPageList.UnselectAll();
+
     private async void RotateSelectedPagesLeft_Click(object sender, RoutedEventArgs e) =>
         await ViewModel.RotatePagesAsync(GetOrganizerSelectedPageIndices(), -90);
 
@@ -1286,24 +1292,26 @@ public partial class MainWindow : Window
 
     private async void InsertPdfBeforeSelected_Click(object sender, RoutedEventArgs e)
     {
-        if (ViewModel.ActiveTab is null || OrganizerPageList.SelectedItem is not PdfPageViewModel page)
+        var selectedIndices = GetOrganizerSelectedPageIndices();
+        if (ViewModel.ActiveTab is null || selectedIndices.Count == 0)
         {
-            MessageBox.Show(this, "Select a page first.", "Organize Pages", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, "Select at least one page first.", "Organize Pages", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
-        await ViewModel.InsertPdfAtIndexAsync(page.PageIndex);
+        await ViewModel.InsertPdfAtIndexAsync(selectedIndices[0]);
     }
 
     private async void InsertPdfAfterSelected_Click(object sender, RoutedEventArgs e)
     {
-        if (ViewModel.ActiveTab is null || OrganizerPageList.SelectedItem is not PdfPageViewModel page)
+        var selectedIndices = GetOrganizerSelectedPageIndices();
+        if (ViewModel.ActiveTab is null || selectedIndices.Count == 0)
         {
-            MessageBox.Show(this, "Select a page first.", "Organize Pages", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, "Select at least one page first.", "Organize Pages", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
-        await ViewModel.InsertPdfAtIndexAsync(page.PageIndex + 1);
+        await ViewModel.InsertPdfAtIndexAsync(selectedIndices[^1] + 1);
     }
 
     private async void InsertPdfBeforePage_Click(object sender, RoutedEventArgs e)
