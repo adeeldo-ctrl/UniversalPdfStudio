@@ -68,7 +68,7 @@ public static class AiToolRegistry
             ["export_jpeg"] = Tool("Export PDF pages as JPEG images."),
             ["export_png"] = Tool("Export PDF pages as PNG images."),
             ["protect_pdf"] = Tool("Open PDF password and permissions protection workflow.", destructive: true),
-            ["replace_selected_image"] = Tool("Replace the currently selected image object."),
+            ["replace_selected_image"] = Tool("Replace the currently selected image object.", destructive: true),
             ["reload_form_fields"] = Tool("Detect or reload interactive form fields."),
             ["apply_form_changes"] = Tool("Apply edited interactive form field values."),
             ["search_pdf"] = new AiToolDefinition("search_pdf", "Search the active PDF for the supplied text.",
@@ -137,7 +137,11 @@ public static class AiToolRegistry
             };
             if (!typeMatches)
             {
-                error = "Argument '" + pair.Key + "' has the wrong data type.";
+                error = "Argument '" + pair.Key + "' has the wrong data type.";                return false;
+            }
+            if (parameter.Required && value.ValueKind == JsonValueKind.String && string.IsNullOrWhiteSpace(value.GetString()))
+            {
+                error = "Required argument '" + pair.Key + "' cannot be empty.";
                 return false;
             }
             if (parameter.Type == AiArgumentType.Number && value.TryGetDouble(out double number) &&
