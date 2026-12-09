@@ -236,7 +236,7 @@ public static class AiToolRegistry
             };
             if (!typeMatches)
             {
-                error = "Argument '" + pair.Key + "' has the wrong data type.";                return false;
+                error = $"Argument '{pair.Key}' must be {parameter.Type.ToString().ToLowerInvariant()}.";                return false;
             }
             if (parameter.Required && value.ValueKind == JsonValueKind.String && string.IsNullOrWhiteSpace(value.GetString()))
             {
