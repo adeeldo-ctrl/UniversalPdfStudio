@@ -3,11 +3,11 @@ run-name: PDF EDITOR Windows x64 release
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - .github/workflows/windows-x64-release.yml
+  workflow_run:
+    workflows:
+      - PDF EDITOR verification
+    types:
+      - completed
 
 permissions:
   contents: read
