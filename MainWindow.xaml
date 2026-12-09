@@ -105,7 +105,7 @@
         </Border>
 
         <!-- ROW 2: Categorized Action Ribbon -->
-        <Border x:Name="NormalActionRibbon" Grid.Row="2" Background="{DynamicResource BgSecondaryBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="10,6">
+        <Border x:Name="NormalActionRibbon" Grid.Row="2" Visibility="Collapsed" Background="{DynamicResource BgSecondaryBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="10,6">
             <TabControl Background="Transparent" BorderThickness="0" Padding="0" SelectedIndex="0">
                 <TabItem Header="Edit &amp; Annotate">
                     <WrapPanel VerticalAlignment="Center" Margin="0,5,0,0">
@@ -179,7 +179,7 @@
                 <DockPanel LastChildFill="False" Margin="0,0,0,5">
                     <TextBlock Text="EDIT PDF" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"
                                VerticalAlignment="Center" Margin="0,0,14,0"/>
-                    <WrapPanel DockPanel.Dock="Left" VerticalAlignment="Center">
+                    <WrapPanel DockPanel.Dock="Left" VerticalAlignment="Center" Visibility="Collapsed">
                         <RadioButton x:Name="ToolSelectText" Content="↖ Select Text" Style="{StaticResource ToolToggleStyle}"
                                      Tag="EditContent" Checked="ToolRadio_Checked"
                                      ToolTip="Click existing PDF text to place the caret and edit characters (S)"/>
