@@ -51,6 +51,8 @@ public static class OfficeConversionService
             double typicalHeight = lines.Count == 0 ? 10 :
                 lines.Select(line => line.Average(word => word.BoundingBox.Height))
                      .OrderBy(height => height).ElementAt(lines.Count / 2);
+            double? previousLineTop = null;
+            double previousLineHeight = 0;
 
             foreach (var line in lines)
             {
@@ -64,7 +66,12 @@ public static class OfficeConversionService
                     lineText.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length <= 18;
                 bool title = heading && lineHeight >= typicalHeight * 1.55;
                 int fontHalfPoints = (int)Math.Clamp(Math.Round(lineHeight * 2), heading ? 24 : 18, 56);
-                int leftIndentTwips = (int)Math.Clamp(Math.Round(ordered[0].BoundingBox.Left * 20), 0, 9000);
+                double lineTop = page.Height - ordered.Max(word => word.BoundingBox.Top);
+                double verticalGap = previousLineTop is null
+                    ? Math.Max(0, lineTop)
+                    : Math.Max(0, lineTop - previousLineTop.Value - previousLineHeight);
+                int beforeTwips = (int)Math.Clamp(Math.Round(verticalGap * 20), 0, 24000);
+                int leftIndentTwips = (int)Math.Clamp(Math.Round(ordered[0].BoundingBox.Left * 20), 0, 18000);
 
                 var runProperties = new W.RunProperties(
                     new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial", ComplexScript = "Arial" },
@@ -76,14 +83,16 @@ public static class OfficeConversionService
                     new W.Indentation { Left = leftIndentTwips.ToString(CultureInfo.InvariantCulture) },
                     new W.SpacingBetweenLines
                     {
-                        Before = heading ? "100" : "0",
-                        After = heading ? "80" : "35",
-                        Line = "240",
+                        Before = beforeTwips.ToString(CultureInfo.InvariantCulture),
+                        After = "0",
+                        Line = Math.Max(120, fontHalfPoints * 10).ToString(CultureInfo.InvariantCulture),
                         LineRule = W.LineSpacingRuleValues.Auto
                     });
                 if (heading)
                     paragraphProperties.Append(new W.ParagraphStyleId { Val = title ? "Title" : "Heading1" });
                 body.Append(new W.Paragraph(paragraphProperties, run));
+                previousLineTop = lineTop;
+                previousLineHeight = lineHeight;
             }
 
             if (pagePosition < targets.Count - 1)
@@ -95,7 +104,9 @@ public static class OfficeConversionService
         uint pageHeight = (uint)Math.Clamp(Math.Round(firstPage.Height * 20), 7200, 31680);
         body.Append(new W.SectionProperties(
             new W.PageSize { Width = pageWidth, Height = pageHeight },
-            new W.PageMargin { Top = 360, Bottom = 360, Left = 480U, Right = 480U, Header = 0U, Footer = 0U, Gutter = 0U }));
+            // Use zero margins because each extracted paragraph is positioned from
+            // its original PDF page coordinates; adding document margins would shift it.
+            new W.PageMargin { Top = 0U, Bottom = 0U, Left = 0U, Right = 0U, Header = 0U, Footer = 0U, Gutter = 0U }));
         mainPart.Document.Save();
     }
 
