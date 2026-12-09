@@ -83,7 +83,7 @@ public sealed class PdfDocumentTab : ObservableObject
         get => _zoom;
         set
         {
-            if (SetProperty(ref _zoom, Math.Clamp(value, 0.25, 4.0)))
+            if (SetProperty(ref _zoom, Math.Clamp(value, 0.05, 4.0)))
                 OnPropertyChanged(nameof(ZoomPercentText));
         }
     }
