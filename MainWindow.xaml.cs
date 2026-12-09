@@ -1269,7 +1269,7 @@ public partial class MainWindow : Window
             if (Uri.TryCreate(configuredEndpoint, UriKind.Absolute, out var aiUri) && !aiUri.IsLoopback)
             {
                 var cloudConsent = MessageBox.Show(
-                    "This AI endpoint is outside this PC. Your prompt, recent chat history and app metadata (file name, page count, current page, workspace and selected-object status) will be sent to that provider. PDF page contents are not sent. Continue?",
+                    "This AI endpoint is outside this PC. Your prompt, recent chat history and app metadata will be sent. PDF text is sent only if Include PDF text context is enabled (up to 12 pages / 24k characters); page images are never sent. Continue?",
                     "Allow Cloud AI Request", MessageBoxButton.YesNo, MessageBoxImage.Information);
                 if (cloudConsent != MessageBoxResult.Yes) { AddAiChatMessage("Assistant", "Cloud AI request cancel kar di; koi data send nahi hua."); return; }
             }
@@ -1278,6 +1278,36 @@ public partial class MainWindow : Window
             var capturedPageNumber = tab?.CurrentPageNumber ?? 0;
             var capturedSelection = tab?.SelectedAnnotation;
             string? capturedSelectedText = capturedSelection?.Text;
+            bool includePdfText = AiIncludePdfTextContextCheckBox.IsChecked == true;
+            byte[]? pdfBytesSnapshot = includePdfText && tab is not null
+                ? tab.WorkingPdfBytes.ToArray()
+                : null;
+            string? capturedPdfHash = tab is { WorkingPdfBytes.Length: > 0 }
+                ? Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(tab.WorkingPdfBytes))
+                : null;
+
+            AiPdfContextResult? pdfTextContext = null;
+            if (includePdfText && pdfBytesSnapshot is { Length: > 0 })
+            {
+                pendingMessage = AddAiChatMessage("Assistant", "PDF text context tayar kar raha hoon…");
+                try
+                {
+                    byte[] extractionSnapshot = pdfBytesSnapshot;
+                    pdfTextContext = await Task.Run(
+                        () => AiPdfContextExtractor.Extract(extractionSnapshot, capturedPageNumber),
+                        requestCts.Token);
+                }
+                finally
+                {
+                    if (pendingMessage is not null && AiChatHistory.Children.Contains(pendingMessage))
+                        AiChatHistory.Children.Remove(pendingMessage);
+                    pendingMessage = null;
+                }
+
+                if (string.IsNullOrWhiteSpace(pdfTextContext.Text))
+                    AddAiChatMessage("Assistant", "PDF mein readable text layer nahi mili. Scanned pages ke liye pehle OCR run karein. Page images AI provider ko send nahi hoti.");
+            }
+
             var context = new AiDocumentContext(
                 tab?.FilePath is string path ? Path.GetFileName(path) : null,
                 tab?.PageCount ?? 0,
@@ -1286,7 +1316,9 @@ public partial class MainWindow : Window
                 GetAiWorkspaceContext(),
                 ViewModel.ActiveTool.ToString(),
                 _isPdfEditMode,
-                tab?.IsDirty ?? false);
+                tab?.IsDirty ?? false,
+                pdfTextContext?.Text,
+                pdfTextContext?.Scope);
             using var assistant = new AiExpertService();
             pendingMessage = AddAiChatMessage("Assistant", "Aapki request samajh raha hoon…");
             var plan = await assistant.CreatePlanAsync(prompt, context, requestCts.Token, conversationHistory);
@@ -1294,9 +1326,14 @@ public partial class MainWindow : Window
             if (!string.IsNullOrWhiteSpace(plan.Message)) AddAiChatMessage("Assistant", plan.Message);
             if (plan.Actions.Count == 0) return;
             AiCancelButton.IsEnabled = true;
-            if (!ReferenceEquals(tab, ViewModel.ActiveTab) || capturedPageNumber != (ViewModel.ActiveTab?.CurrentPageNumber ?? 0))
+            string? currentPdfHash = ViewModel.ActiveTab is { WorkingPdfBytes.Length: > 0 } activeTab
+                ? Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(activeTab.WorkingPdfBytes))
+                : null;
+            if (!ReferenceEquals(tab, ViewModel.ActiveTab) ||
+                capturedPageNumber != (ViewModel.ActiveTab?.CurrentPageNumber ?? 0) ||
+                !string.Equals(capturedPdfHash, currentPdfHash, StringComparison.Ordinal))
             {
-                AddAiChatMessage("Assistant", "PDF ya selected page request ke dauran badal gaya. Safety ke liye action nahi chalaya; request dobara dein.");
+                AddAiChatMessage("Assistant", "PDF, page ya document content request ke dauran badal gaya. Safety ke liye action nahi chalaya; request dobara dein.");
                 return;
             }
             if (plan.Actions.Any(action => action.Tool == "format_selected_text") &&
