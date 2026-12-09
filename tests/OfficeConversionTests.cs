@@ -52,6 +52,17 @@ public sealed class OfficeConversionTests
             var headingCell = Assert.Single(rows[0].Elements<Cell>());
             Assert.Equal(2U, headingCell.StyleIndex?.Value);
             Assert.Equal(CellValues.InlineString, headingCell.DataType?.Value);
+            Assert.Equal("INVOICE", headingCell.InlineString?.InnerText);
+
+            var headerCells = rows[1].Elements<Cell>().ToList();
+            Assert.Equal(2, headerCells.Count);
+            Assert.Equal("Item", headerCells[0].InlineString?.InnerText);
+            Assert.Equal("Amount", headerCells[1].InlineString?.InnerText);
+
+            var dataCells = rows[2].Elements<Cell>().ToList();
+            Assert.Equal(2, dataCells.Count);
+            Assert.Equal("Paper", dataCells[0].InlineString?.InnerText);
+            Assert.Equal("100", dataCells[1].CellValue?.Text);
         }
         finally
         {
