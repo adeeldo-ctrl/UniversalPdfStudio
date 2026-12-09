@@ -808,7 +808,9 @@ public partial class MainWindow : Window
         UpdateTextContextToolbar();
     }
 
-    private async void EditPdfEntry_Click(object sender, RoutedEventArgs e)
+    private async void EditPdfEntry_Click(object sender, RoutedEventArgs e) => await EnterPdfEditingAsync();
+
+    private async Task EnterPdfEditingAsync()
     {
         if (ViewModel.ActiveTab is null || _isPdfEditMode || _isPreparingPdfEdit) return;
         _isPreparingPdfEdit = true;
@@ -1354,7 +1356,7 @@ public partial class MainWindow : Window
             case "open_organize_workspace": ShowWorkspace("Organize Pages"); break;
             case "open_export_workspace": ShowWorkspace("Export PDF"); break;
             case "open_view_workspace": ShowWorkspace("View PDF"); break;
-            case "open_edit_workspace": ShowWorkspace("Edit PDF"); break;
+            case "open_edit_workspace": ShowDocumentWorkspace(); await EnterPdfEditingAsync(); break;
             case "open_scan_ocr_workspace": ShowWorkspace("Scan & OCR"); break;
             case "open_combine_workspace": ShowWorkspace("Combine Files"); break;
             case "open_sign_workspace": ShowWorkspace("Sign PDF"); break;
