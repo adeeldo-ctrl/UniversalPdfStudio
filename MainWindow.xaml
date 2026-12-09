@@ -710,7 +710,7 @@
                                                 Click="AiSettingsSave_Click"/>
                                     </StackPanel>
                                 </Expander>
-                                <TextBlock Text="AI sends your prompt and PDF metadata only; document content is not uploaded. Review actions before applying. Cloud provider terms and limits apply."
+                                <TextBlock Text="AI sends your prompt and app metadata (file name, page, workspace and selection status); PDF page content is not uploaded. Review actions before applying. Cloud provider terms and limits apply."
                                            FontSize="10" TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}" Margin="0,7,0,0"/>
                             </StackPanel>
                             <ScrollViewer x:Name="AiChatScroll" VerticalScrollBarVisibility="Auto">
