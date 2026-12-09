@@ -29,7 +29,7 @@ public sealed class OfficeConversionTests
         }
 
         using var pdfStream = new MemoryStream();
-        sourcePdf.Save(pdfStream, closeStream: false);
+        sourcePdf.Save(pdfStream, false);
         string outputPath = Path.Combine(Path.GetTempPath(), $"PdfEditor_WordTable_{Guid.NewGuid():N}.docx");
 
         try
