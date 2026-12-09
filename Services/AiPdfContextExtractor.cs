@@ -30,7 +30,7 @@ public static class AiPdfContextExtractor
         if (pdfBytes.Length == 0)
             return new AiPdfContextResult(string.Empty, "No PDF content was available.", 0, Array.Empty<int>(), false);
 
-        maxPages = Math.Clamp(maxPages, 1, 12);
+        maxPages = Math.Clamp(maxPages, 2, 12);
         maxCharacters = Math.Clamp(maxCharacters, 1000, 24000);
         maxCharactersPerPage = Math.Clamp(maxCharactersPerPage, 500, 4000);
 
@@ -41,7 +41,11 @@ public static class AiPdfContextExtractor
 
         int currentPage = Math.Clamp(currentPageNumber, 1, totalPages);
         var queryTerms = GetQueryTerms(query);
+        var requestedPages = GetRequestedPageNumbers(query, totalPages)
+            .Take(Math.Max(0, maxPages - 2))
+            .ToArray();
         var selectedPages = new HashSet<int> { 1, currentPage };
+        foreach (int requestedPage in requestedPages) selectedPages.Add(requestedPage);
         var pageTextCache = new Dictionary<int, string>();
         var queryMatchedPages = new List<int>();
         bool searchScanLimited = false;
@@ -62,7 +66,7 @@ public static class AiPdfContextExtractor
         }
         else
         {
-            int initialTarget = queryTerms.Count > 0 ? Math.Max(2, maxPages / 2) : maxPages;
+            int initialTarget = queryTerms.Count > 0 ? Math.Max(selectedPages.Count, maxPages / 2) : maxPages;
             for (int distance = 1; selectedPages.Count < initialTarget; distance++)
             {
                 bool added = false;
@@ -159,11 +163,23 @@ public static class AiPdfContextExtractor
         string scope = builder.Length == 0
             ? "No extractable PDF text was found in the included pages. Scanned pages may need OCR first."
             : $"Text extracted from PDF page(s) {string.Join(", ", includedPages)} of {totalPages}." +
+              (requestedPages.Length > 0 ? $" Explicitly requested page(s): {string.Join(", ", requestedPages)}." : string.Empty) +
               (queryMatchedPages.Count > 0 ? $" Query-matched page(s): {string.Join(", ", queryMatchedPages.OrderBy(number => number))}." : string.Empty) +
               (pagesWithoutText.Count > 0 ? $" No text layer was found on page(s) {string.Join(", ", pagesWithoutText)}; OCR may be needed." : string.Empty) +
               (truncated ? " This is a bounded excerpt; pages or text may be omitted." : " All pages fit within the context limit.");
 
         return new AiPdfContextResult(builder.ToString(), scope, totalPages, includedPages, truncated);
+    }
+
+    private static IReadOnlyList<int> GetRequestedPageNumbers(string? query, int totalPages)
+    {
+        if (string.IsNullOrWhiteSpace(query)) return Array.Empty<int>();
+        return Regex.Matches(query, @"(?:page(?:\\s+number)?|safha)\\s*#?\\s*(\\d+)", RegexOptions.IgnoreCase)
+            .Select(match => int.TryParse(match.Groups[1].Value, out int pageNumber) ? pageNumber : 0)
+            .Where(pageNumber => pageNumber >= 1 && pageNumber <= totalPages)
+            .Distinct()
+            .Take(10)
+            .ToArray();
     }
 
     private static IReadOnlyList<string> GetQueryTerms(string? query)
