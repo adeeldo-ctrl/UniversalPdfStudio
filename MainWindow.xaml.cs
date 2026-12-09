@@ -1289,9 +1289,9 @@ public partial class MainWindow : Window
             pendingMessage = AddAiChatMessage("Assistant", "Aapki request samajh raha hoon…");
             var plan = await assistant.CreatePlanAsync(prompt, context, requestCts.Token, conversationHistory);
             if (pendingMessage is not null) { AiChatHistory.Children.Remove(pendingMessage); pendingMessage = null; }
-            AiCancelButton.IsEnabled = false;
             if (!string.IsNullOrWhiteSpace(plan.Message)) AddAiChatMessage("Assistant", plan.Message);
             if (plan.Actions.Count == 0) return;
+            AiCancelButton.IsEnabled = true;
             if (!ReferenceEquals(tab, ViewModel.ActiveTab) || capturedPageNumber != (ViewModel.ActiveTab?.CurrentPageNumber ?? 0))
             {
                 AddAiChatMessage("Assistant", "PDF ya selected page request ke dauran badal gaya. Safety ke liye action nahi chalaya; request dobara dein.");
@@ -1306,6 +1306,7 @@ public partial class MainWindow : Window
             }
             foreach (var action in plan.Actions)
             {
+                requestCts.Token.ThrowIfCancellationRequested();
                 if (!AiToolRegistry.Contains(action.Tool))
                 {
                     AddAiChatMessage("Assistant", "Security check ne ek unregistered action rok diya; baqi actions bhi stop kar diye.");
@@ -1325,11 +1326,15 @@ public partial class MainWindow : Window
                     return;
                 }
                 await ExecuteAiToolAsync(action);
+                requestCts.Token.ThrowIfCancellationRequested();
             }
         }
-        catch (TaskCanceledException)
+        catch (OperationCanceledException)
         {
-            AddAiChatMessage("Assistant", "AI request cancel ya timeout ho gayi. Local PDF ko change nahi kiya gaya.");
+            if (requestCts.IsCancellationRequested)
+                AddAiChatMessage("Assistant", "AI request/action sequence cancel ho gayi. Jo actions pehle complete ho chuki hain woh applied rehengi; baqi actions rok di gayi hain. PDF check karein aur zaroorat par Undo use karein.");
+            else
+                AddAiChatMessage("Assistant", "AI provider request timeout ho gayi. Koi action execute nahi kiya gaya.");
         }
         catch (Exception ex)
         {
