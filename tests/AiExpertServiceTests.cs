@@ -68,6 +68,45 @@ public sealed class AiExpertServiceTests
     }
 
     [Fact]
+    public async Task ParsesStructuredTextPartsFromProviderMessageContent()
+    {
+        string planJson = JsonSerializer.Serialize(new
+        {
+            message = "Structured response parsed",
+            actions = Array.Empty<object>()
+        });
+        string envelope = JsonSerializer.Serialize(new
+        {
+            choices = new[]
+            {
+                new
+                {
+                    message = new
+                    {
+                        content = new object[]
+                        {
+                            new { type = "text", text = planJson }
+                        }
+                    }
+                }
+            }
+        });
+        var handler = new DelegateHandler((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(envelope, Encoding.UTF8, "application/json")
+        }));
+        using var client = new HttpClient(handler);
+        using var service = new AiExpertService(
+            new AiExpertOptions("http://localhost:11434/v1", "test-model", null),
+            client);
+
+        var plan = await service.CreatePlanAsync("Hello", EmptyContext);
+
+        Assert.Equal("Structured response parsed", plan.Message);
+        Assert.Empty(plan.Actions);
+    }
+
+    [Fact]
     public async Task RejectsModelResponseWithUnregisteredTool()
     {
         string planJson = JsonSerializer.Serialize(new
