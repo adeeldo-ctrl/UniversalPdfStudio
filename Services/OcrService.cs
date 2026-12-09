@@ -151,9 +151,10 @@ public static class OcrService
             var ocrResult = await engine.RecognizeAsync(softwareBitmap);
             int firstPassWords = ocrResult.Lines.Sum(line => line.Words.Count(word => !string.IsNullOrWhiteSpace(word.Text)));
 
-            // Poor scans can respond better to a high-contrast binary pass. Retry only
-            // when the first pass finds almost nothing, then keep whichever pass reads more.
-            if (firstPassWords < 3 || ocrResult.Text.Trim().Length < 12)
+            // Low-quality scans can respond differently to contrast stretching,
+            // global thresholding, and inverted thresholding (for light text on dark paper).
+            // Retry sparse results and retain the pass that recognizes the most words.
+            if (firstPassWords < 12 || ocrResult.Text.Trim().Length < 80)
             {
                 progress?.Report(new OcrProgressUpdate(
                     pageIdx + 1,
@@ -161,18 +162,26 @@ public static class OcrService
                     completedScannedPages,
                     orderedPages.Count,
                     totalWords,
-                    "Low-confidence scan — retrying with threshold enhancement"));
+                    "Low-confidence scan — comparing enhanced and thresholded OCR passes"));
 
+                int bestWordCount = firstPassWords;
                 byte[] binaryPng = CreateBinaryOcrImage(enhancedPng);
-                using var retryStream = new InMemoryRandomAccessStream();
-                await retryStream.WriteAsync(binaryPng.AsBufferFromBytes());
-                retryStream.Seek(0);
-                var retryDecoder = await BitmapDecoder.CreateAsync(retryStream);
-                using var retryBitmap = await retryDecoder.GetSoftwareBitmapAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied);
-                var retryResult = await engine.RecognizeAsync(retryBitmap);
-                int retryWords = retryResult.Lines.Sum(line => line.Words.Count(word => !string.IsNullOrWhiteSpace(word.Text)));
-                if (retryWords > firstPassWords)
-                    ocrResult = retryResult;
+                foreach (byte[] candidatePng in new[] { binaryPng, InvertOcrImage(binaryPng) })
+                {
+                    using var retryStream = new InMemoryRandomAccessStream();
+                    await retryStream.WriteAsync(candidatePng.AsBufferFromBytes());
+                    retryStream.Seek(0);
+                    var retryDecoder = await BitmapDecoder.CreateAsync(retryStream);
+                    using var retryBitmap = await retryDecoder.GetSoftwareBitmapAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied);
+                    var retryResult = await engine.RecognizeAsync(retryBitmap);
+                    int retryWords = retryResult.Lines.Sum(line =>
+                        line.Words.Count(word => !string.IsNullOrWhiteSpace(word.Text)));
+                    if (retryWords > bestWordCount)
+                    {
+                        bestWordCount = retryWords;
+                        ocrResult = retryResult;
+                    }
+                }
             }
 
             sb.AppendLine($"--- Page {pageIdx + 1} ---");
@@ -417,6 +426,28 @@ public static class OcrService
         }
 
         using var encoded = binary.Encode(SKEncodedImageFormat.Png, 100);
+        return encoded.ToArray();
+    }
+
+    private static byte[] InvertOcrImage(byte[] sourcePng)
+    {
+        using var source = SKBitmap.Decode(sourcePng)
+            ?? throw new InvalidDataException("Could not decode the thresholded OCR image.");
+        using var inverted = new SKBitmap(source.Width, source.Height, SKColorType.Rgba8888, SKAlphaType.Premul);
+        for (int y = 0; y < source.Height; y++)
+        {
+            for (int x = 0; x < source.Width; x++)
+            {
+                var pixel = source.GetPixel(x, y);
+                inverted.SetPixel(x, y, new SKColor(
+                    (byte)(255 - pixel.Red),
+                    (byte)(255 - pixel.Green),
+                    (byte)(255 - pixel.Blue),
+                    255));
+            }
+        }
+
+        using var encoded = inverted.Encode(SKEncodedImageFormat.Png, 100);
         return encoded.ToArray();
     }
 
