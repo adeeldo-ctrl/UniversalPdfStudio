@@ -73,12 +73,6 @@ public static class OfficeConversionService
                 int beforeTwips = (int)Math.Clamp(Math.Round(verticalGap * 20), 0, 24000);
                 int leftIndentTwips = (int)Math.Clamp(Math.Round(ordered[0].BoundingBox.Left * 20), 0, 18000);
 
-                var runProperties = new W.RunProperties(
-                    new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial", ComplexScript = "Arial" },
-                    new W.FontSize { Val = fontHalfPoints.ToString(CultureInfo.InvariantCulture) });
-                if (heading) runProperties.Append(new W.Bold());
-                var run = new W.Run(runProperties,
-                    new W.Text(lineText) { Space = SpaceProcessingModeValues.Preserve });
                 var paragraphProperties = new W.ParagraphProperties(
                     new W.Indentation { Left = leftIndentTwips.ToString(CultureInfo.InvariantCulture) },
                     new W.SpacingBetweenLines
@@ -90,7 +84,40 @@ public static class OfficeConversionService
                     });
                 if (heading)
                     paragraphProperties.Append(new W.ParagraphStyleId { Val = title ? "Title" : "Heading1" });
-                body.Append(new W.Paragraph(paragraphProperties, run));
+
+                // Preserve per-word PDF font metadata instead of forcing the entire
+                // document to Arial and one font size.
+                var paragraph = new W.Paragraph(paragraphProperties);
+                for (int wordIndex = 0; wordIndex < ordered.Count; wordIndex++)
+                {
+                    var word = ordered[wordIndex];
+                    var firstLetter = word.Letters.FirstOrDefault();
+                    string sourceFontName = firstLetter?.FontName ?? "Arial";
+                    string fontFamily = NormalizePdfFontFamily(sourceFontName);
+                    double sourceFontSize = firstLetter is not null && firstLetter.PointSize > 0
+                        ? firstLetter.PointSize
+                        : lineHeight;
+                    int runFontHalfPoints = (int)Math.Clamp(Math.Round(sourceFontSize * 2), 10, 144);
+                    bool runBold = heading ||
+                        sourceFontName.Contains("Bold", StringComparison.OrdinalIgnoreCase) ||
+                        sourceFontName.Contains("Demi", StringComparison.OrdinalIgnoreCase) ||
+                        sourceFontName.Contains("Semibold", StringComparison.OrdinalIgnoreCase);
+                    bool runItalic =
+                        sourceFontName.Contains("Italic", StringComparison.OrdinalIgnoreCase) ||
+                        sourceFontName.Contains("Oblique", StringComparison.OrdinalIgnoreCase);
+
+                    var runProperties = new W.RunProperties(
+                        new W.RunFonts { Ascii = fontFamily, HighAnsi = fontFamily, ComplexScript = fontFamily },
+                        new W.FontSize { Val = runFontHalfPoints.ToString(CultureInfo.InvariantCulture) });
+                    if (runBold) runProperties.Append(new W.Bold());
+                    if (runItalic) runProperties.Append(new W.Italic());
+                    paragraph.Append(new W.Run(runProperties,
+                        new W.Text(word.Text) { Space = SpaceProcessingModeValues.Preserve }));
+                    if (wordIndex < ordered.Count - 1)
+                        paragraph.Append(new W.Run(new W.Text(" ")));
+                }
+
+                body.Append(paragraph);
                 previousLineTop = lineTop;
                 previousLineHeight = lineHeight;
             }
@@ -1114,6 +1141,31 @@ public static class OfficeConversionService
         using var img = SKImage.FromBitmap(bmp);
         using var data = img.Encode(SKEncodedImageFormat.Png, 100);
         return data.ToArray();
+    }
+
+    private static string NormalizePdfFontFamily(string sourceFontName)
+    {
+        string name = sourceFontName ?? string.Empty;
+        int subsetSeparator = name.IndexOf('+');
+        if (subsetSeparator >= 0 && subsetSeparator < name.Length - 1)
+            name = name[(subsetSeparator + 1)..];
+
+        foreach (string suffix in new[] { "-BoldItalic", "-BoldOblique", "-Bold", "-Italic", "-Oblique", ",Bold", ",Italic" })
+            name = name.Replace(suffix, string.Empty, StringComparison.OrdinalIgnoreCase);
+
+        if (name.Contains("Arial", StringComparison.OrdinalIgnoreCase) ||
+            name.Contains("Helvetica", StringComparison.OrdinalIgnoreCase))
+            return "Arial";
+        if (name.Contains("TimesNewRoman", StringComparison.OrdinalIgnoreCase) ||
+            name.Contains("Times-Roman", StringComparison.OrdinalIgnoreCase))
+            return "Times New Roman";
+        if (name.Contains("Courier", StringComparison.OrdinalIgnoreCase))
+            return "Courier New";
+        if (name.Contains("Calibri", StringComparison.OrdinalIgnoreCase)) return "Calibri";
+        if (name.Contains("Cambria", StringComparison.OrdinalIgnoreCase)) return "Cambria";
+        if (name.Contains("Georgia", StringComparison.OrdinalIgnoreCase)) return "Georgia";
+        if (name.Contains("Verdana", StringComparison.OrdinalIgnoreCase)) return "Verdana";
+        return string.IsNullOrWhiteSpace(name) ? "Arial" : name;
     }
 
     private static List<List<Word>> GroupWordsIntoLines(List<Word> words)
