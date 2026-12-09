@@ -154,6 +154,27 @@ public sealed class AiExpertServiceTests
     }
 
     [Fact]
+    public async Task RejectsMissingModelBeforeSendingRequest()
+    {
+        int requestCount = 0;
+        var handler = new DelegateHandler((_, _) =>
+        {
+            requestCount++;
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
+        });
+        using var client = new HttpClient(handler);
+        using var service = new AiExpertService(
+            new AiExpertOptions("http://localhost:11434/v1", " ", null),
+            client);
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => service.CreatePlanAsync("Hello", EmptyContext));
+
+        Assert.Contains("model name", error.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(0, requestCount);
+    }
+
+    [Fact]
     public async Task RejectsNonLoopbackHttpBeforeSendingRequest()
     {
         int requestCount = 0;
