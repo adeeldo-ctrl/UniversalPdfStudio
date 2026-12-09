@@ -208,3 +208,21 @@ Verification still required:
 - [x] No C# compile/test warnings were reported in the successful run. GitHub's setup actions emitted a Node.js deprecation notice, unrelated to application code.
 - [x] Verification run: https://github.com/adeeldo-ctrl/UniversalPdfStudio/actions/runs/48258738346
 - [ ] WPF interactive/manual acceptance remains outstanding; this run did not publish a release artifact or verify the full desktop workflows.
+
+
+## Latest consolidated verification — 2026-12-09 (authoritative for current source)
+
+- [x] Current branch commit `d47b939faf35092d6c9faf3a6afa221be5089df2` compiled successfully on Windows x64 through the test-project application reference.
+- [x] GitHub Actions run #48260992491 completed successfully.
+- [x] Automated suite: **40 passed, 0 failed**.
+- [x] PDF-to-Excel regression test passed, including heading style and separate editable cells after same-baseline text segments were recombined into visual rows.
+- [x] PDF-to-Word heading/table structure test passed.
+- [x] PDF-to-Word embedded-image regression test passed; the image is stored as a separate Word image part.
+- [x] AI provider, page-reference parsing, bounded PDF text context, and action-registry tests are included in the 40-test suite.
+- [ ] Manual WPF acceptance remains outstanding. CI compilation/tests do not verify actual UI interactions, save/reopen, OCR visual quality, Office application rendering, or live provider connection.
+- [ ] OCR document-specific OpenType/TrueType font synthesis and PDF embedding remain design-only; no generated font is produced by the current OCR service.
+- [ ] Word/Excel/PowerPoint fidelity must still be checked in their target desktop applications using representative real-world files.
+- [ ] No new final Release build has been produced from this commit. The earlier run #10 artifact is historical and is not evidence for the current source revision.
+- [ ] Do not mark the product release-ready until the remaining manual/runtime and custom-font gates above are resolved.
+
+Run: https://github.com/adeeldo-ctrl/UniversalPdfStudio/actions/runs/48260992491
