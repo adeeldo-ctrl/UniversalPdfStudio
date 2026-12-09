@@ -19,7 +19,7 @@ The model must already be installed locally. Model speed and quality depend on t
 3. Enter the provider API key and select **Save AI Settings**.
 4. Select **Test AI Connection**.
 
-Before a request to a non-local endpoint, PDF EDITOR asks permission and discloses what will be sent. Requests include up to 12 recent chat turns plus the file name, page count, current page, workspace, selected-object indicator and active tool. The **Include PDF text context** setting is off by default. When enabled, the app extracts up to 12 pages / 24,000 characters (page 1 plus pages near the current page) and sends that text excerpt to the configured provider. Page images are never sent. Scanned pages need OCR before their text can be included.
+Before a request to a non-local endpoint, PDF EDITOR asks permission and discloses what will be sent. Requests include up to 12 recent chat turns plus the file name, page count, current page, workspace, selected-object indicator and active tool. The **Include PDF text context** setting is off by default. When enabled, the app extracts up to 12 pages / 24,000 characters (page 1, pages near the current page, and query-relevant pages where found) and sends that text excerpt to the configured provider. Long documents are searched for query terms across up to 300 pages to choose relevant excerpts. Page images are never sent. Scanned pages need OCR before their text can be included.
 
 API keys entered in the settings panel are stored in the current Windows user's Credential Manager, not in `settings.json` or source code. **Clear Stored API Key** removes the saved credential. Environment variables `PDF_EDITOR_AI_ENDPOINT`, `PDF_EDITOR_AI_MODEL`, and `PDF_EDITOR_AI_API_KEY` override saved settings.
 
