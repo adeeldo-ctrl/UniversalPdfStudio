@@ -702,11 +702,11 @@
                                     <StackPanel Margin="2,6,2,2">
                                         <TextBlock Text="Offline model (bundled with PDF EDITOR)" FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}"/>
                                         <TextBox x:Name="AiEndpointBox" MinHeight="30" Margin="0,3,0,6"
-                                                 ToolTip="Bundled Qwen 1.5B GGUF model; no endpoint required" Visibility="Collapsed"/>
+                                                 ToolTip="Bundled Qwen 1.5B GGUF model; no endpoint required" Visibility="Collapsed" Visibility="Collapsed"/>
                                         <TextBlock Text="Model status" FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}"/>
-                                        <TextBox x:Name="AiModelBox" MinHeight="30" Margin="0,3,0,6" Visibility="Collapsed"/>
+                                        <TextBox x:Name="AiModelBox" MinHeight="30" Margin="0,3,0,6" Visibility="Collapsed" Visibility="Collapsed"/>
                                         <TextBlock Text="External API keys are not used" FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}"/>
-                                        <PasswordBox x:Name="AiApiKeyBox" MinHeight="30" Margin="0,3,0,6" Visibility="Collapsed"/>
+                                        <PasswordBox x:Name="AiApiKeyBox" MinHeight="30" Margin="0,3,0,6" Visibility="Collapsed" Visibility="Collapsed"/>
                                         <CheckBox x:Name="AiIncludePdfTextContextCheckBox" Margin="0,3,0,7"
                                                   Foreground="{DynamicResource TextPrimaryBrush}"
                                                   FontSize="10" VerticalContentAlignment="Center">
