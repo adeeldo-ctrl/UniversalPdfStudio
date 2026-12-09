@@ -45,7 +45,7 @@ public sealed class OfficeConversionTests
             var sections = word.MainDocumentPart!.Document!.Body!.Descendants<SectionProperties>().ToList();
             Assert.Equal(2, sections.Count);
             Assert.NotEqual(sections[0].GetFirstChild<WordPageSize>()!.Width?.Value,
-                sections[1].GetFirstChild<PageSize>()!.Width?.Value);
+                sections[1].GetFirstChild<WordPageSize>()!.Width?.Value);
         }
         finally
         {
