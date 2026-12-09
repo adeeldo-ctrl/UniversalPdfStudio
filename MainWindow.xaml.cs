@@ -33,8 +33,6 @@ public partial class MainWindow : Window
     private Point _combineQueueDragStart;
     private CombineFileItem? _draggedCombineFile;
     private Task _pendingCanvasChange = Task.CompletedTask;
-    private CancellationTokenSource? _aiRequestCts;
-    private AiToolExecutionService _aiToolExecutor = null!;
     private bool _isPdfEditMode;
     private bool _isPreparingPdfEdit;
     private bool _isLeftSidebarVisible = true;
@@ -64,21 +62,6 @@ public partial class MainWindow : Window
         });
 
         InitializeComponent();
-        var aiSettings = AppSettingsService.Load();
-        AiEndpointBox.Text = aiSettings.AiEndpoint;
-        AiModelBox.Text = aiSettings.AiModel;
-        AiIncludePdfTextContextCheckBox.IsChecked = aiSettings.IncludePdfTextContext;
-        _aiToolExecutor = new AiToolExecutionService(
-            ViewModel,
-            ResolveAiPageIndex,
-            NavigateAiWorkspaceAsync,
-            OpenFilesForAiAsync,
-            ProtectPdfAsync,
-            () => ComparePdfs_Click(this, new RoutedEventArgs()),
-            () => SaveAfterInlineCommitAsync(),
-            () => SaveAfterInlineCommitAsync(forceSaveAs: true),
-            ApplyAiTextFormattingFromPlan,
-            ShowDocumentWorkspace);
         DataContext = ViewModel;
         UpdatePanelToggleButtons();
         NavViewPdf.IsChecked = true;
@@ -1128,389 +1111,6 @@ public partial class MainWindow : Window
     private async void PowerPointToPdf_Click(object sender, RoutedEventArgs e) => await ViewModel.ConvertPowerPointToPdfAsync();
     private async void ImagesToPdf_Click(object sender, RoutedEventArgs e) => await ViewModel.ConvertImagesToPdfAsync();
 
-    private async void AiTestConnection_Click(object sender, RoutedEventArgs e)
-    {
-        if (_aiRequestCts is not null) return;
-        var cts = new CancellationTokenSource();
-        _aiRequestCts = cts;
-        AiSendButton.IsEnabled = false;
-        AiCancelButton.IsEnabled = true;
-        try
-        {
-            if (!LocalAiModelService.IsModelAvailable)
-                throw new FileNotFoundException("Bundled offline AI model is missing. Please download the complete PDF EDITOR package again.", LocalAiModelService.ModelPath);
-            using var assistant = new AiExpertService();
-            var context = new AiDocumentContext(null, 0, 0, null, "Settings", "None", false, false);
-            var result = await assistant.CreatePlanAsync(
-                """Return JSON only: {"message":"Offline AI is ready.","actions":[]}.""",
-                context, cts.Token);
-            if (result.Actions.Count != 0) throw new InvalidOperationException("Offline AI self-test requested an unexpected action.");
-            AddAiChatMessage("Assistant", "Offline AI test successful: " + result.Message);
-        }
-        catch (Exception ex)
-        {
-            AddAiChatMessage("Assistant", "Offline AI test failed: " + ex.Message);
-        }
-        finally
-        {
-            if (ReferenceEquals(_aiRequestCts, cts)) _aiRequestCts = null;
-            cts.Dispose();
-            AiSendButton.IsEnabled = true;
-            AiCancelButton.IsEnabled = false;
-        }
-    }
-
-    private void AiApiKeyClear_Click(object sender, RoutedEventArgs e)
-    {
-        if (MessageBox.Show("Remove the saved AI API key from this Windows user account?", "Clear AI API Key", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
-        try
-        {
-            AiCredentialStore.Save(null);
-            AiApiKeyBox.Clear();
-            AddAiChatMessage("Assistant", "Stored AI API key clear kar di gayi hai.");
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show("API key clear nahi ho saki: " + ex.Message, "AI Settings", MessageBoxButton.OK, MessageBoxImage.Error);
-        }
-    }
-
-    private void AiSettingsSave_Click(object sender, RoutedEventArgs e)
-    {
-        try
-        {
-            var settings = AppSettingsService.Load();
-            settings.IncludePdfTextContext = AiIncludePdfTextContextCheckBox.IsChecked == true;
-            if (!AppSettingsService.TrySave(settings)) throw new IOException("Could not write settings to the user profile.");
-            AddAiChatMessage("Assistant", "Offline AI preference save ho gayi. Model isi PC par run hota hai; koi cloud endpoint ya Ollama service use nahi hoti.");
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show("Offline AI preference save nahi ho saki: " + ex.Message, "AI Settings", MessageBoxButton.OK, MessageBoxImage.Error);
-        }
-    }
-    private void AiPromptBox_KeyDown(object sender, KeyEventArgs e)
-    {
-        if (e.Key == Key.Enter && !Keyboard.Modifiers.HasFlag(ModifierKeys.Shift))
-        {
-            e.Handled = true;
-            AiSend_Click(sender, new RoutedEventArgs());
-        }
-    }
-
-    private TextBlock AddAiChatMessage(string role, string message)
-    {
-        var item = new TextBlock
-        {
-            Text = $"{role}: {message}",
-            TextWrapping = TextWrapping.Wrap,
-            Foreground = role == "You" ? (Brush)FindResource("AccentBrush") : (Brush)FindResource("TextPrimaryBrush"),
-            Margin = new Thickness(0, 0, 0, 10)
-        };
-        AiChatHistory.Children.Add(item);
-        AiChatHistory.UpdateLayout();
-        AiChatScroll?.ScrollToEnd();
-        return item;
-    }
-
-    private IReadOnlyList<AiChatTurn> GetAiConversationHistory()
-    {
-        var turns = new List<AiChatTurn>();
-        foreach (var item in AiChatHistory.Children.OfType<TextBlock>())
-        {
-            if (item.Text.StartsWith("You: ", StringComparison.Ordinal))
-                turns.Add(new AiChatTurn("user", item.Text[5..]));
-            else if (item.Text.StartsWith("Assistant: ", StringComparison.Ordinal))
-                turns.Add(new AiChatTurn("assistant", item.Text[11..]));
-        }
-        return turns.TakeLast(12).ToArray();
-    }
-
-    private void AiCancel_Click(object sender, RoutedEventArgs e) => _aiRequestCts?.Cancel();
-
-    private async void AiSend_Click(object sender, RoutedEventArgs e)
-    {
-        string prompt = AiPromptBox.Text.Trim();
-        if (prompt.Length == 0 || _aiRequestCts is not null) return;
-        var conversationHistory = GetAiConversationHistory();
-        AiPromptBox.Clear();
-        AddAiChatMessage("You", prompt);
-        var requestCts = new CancellationTokenSource();
-        _aiRequestCts = requestCts;
-        AiSendButton.IsEnabled = false;
-        AiCancelButton.IsEnabled = true;
-        TextBlock? pendingMessage = null;
-        try
-        {
-            if (!LocalAiModelService.IsModelAvailable)
-                throw new FileNotFoundException("Bundled offline AI model missing. Complete PDF EDITOR package reinstall karein.", LocalAiModelService.ModelPath);
-
-            var tab = ViewModel.ActiveTab;
-            var capturedPageNumber = tab?.CurrentPageNumber ?? 0;
-            var capturedSelection = tab?.SelectedAnnotation;
-            string? capturedSelectedText = capturedSelection?.Text;
-            bool includePdfText = AiIncludePdfTextContextCheckBox.IsChecked == true;
-            byte[]? pdfBytesSnapshot = includePdfText && tab is not null
-                ? tab.WorkingPdfBytes.ToArray()
-                : null;
-            string? capturedPdfHash = tab is { WorkingPdfBytes.Length: > 0 }
-                ? Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(tab.WorkingPdfBytes))
-                : null;
-
-            AiPdfContextResult? pdfTextContext = null;
-            if (includePdfText && pdfBytesSnapshot is { Length: > 0 })
-            {
-                pendingMessage = AddAiChatMessage("Assistant", "PDF text context tayar kar raha hoon…");
-                try
-                {
-                    byte[] extractionSnapshot = pdfBytesSnapshot;
-                    pdfTextContext = await Task.Run(
-                        () => AiPdfContextExtractor.Extract(extractionSnapshot, capturedPageNumber, prompt),
-                        requestCts.Token);
-                }
-                finally
-                {
-                    if (pendingMessage is not null && AiChatHistory.Children.Contains(pendingMessage))
-                        AiChatHistory.Children.Remove(pendingMessage);
-                    pendingMessage = null;
-                }
-
-                if (string.IsNullOrWhiteSpace(pdfTextContext.Text))
-                    AddAiChatMessage("Assistant", "PDF mein readable text layer nahi mili. Scanned pages ke liye pehle OCR run karein. Page images AI provider ko send nahi hoti.");
-            }
-
-            var context = new AiDocumentContext(
-                tab?.FilePath is string path ? Path.GetFileName(path) : null,
-                tab?.PageCount ?? 0,
-                tab?.CurrentPageNumber ?? 0,
-                tab?.SelectedAnnotation is { IsTextType: true } ? "Text object selected" : null,
-                GetAiWorkspaceContext(),
-                ViewModel.ActiveTool.ToString(),
-                _isPdfEditMode,
-                tab?.IsDirty ?? false,
-                pdfTextContext?.Text,
-                pdfTextContext?.Scope);
-            using var assistant = new AiExpertService();
-            pendingMessage = AddAiChatMessage("Assistant", "Aapki request samajh raha hoon…");
-            var plan = await assistant.CreatePlanAsync(prompt, context, requestCts.Token, conversationHistory);
-            if (pendingMessage is not null) { AiChatHistory.Children.Remove(pendingMessage); pendingMessage = null; }
-            if (!string.IsNullOrWhiteSpace(plan.Message)) AddAiChatMessage("Assistant", plan.Message);
-            if (plan.Actions.Count == 0) return;
-            AiCancelButton.IsEnabled = true;
-            string? currentPdfHash = ViewModel.ActiveTab is { WorkingPdfBytes.Length: > 0 } activeTab
-                ? Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(activeTab.WorkingPdfBytes))
-                : null;
-            if (!ReferenceEquals(tab, ViewModel.ActiveTab) ||
-                capturedPageNumber != (ViewModel.ActiveTab?.CurrentPageNumber ?? 0) ||
-                !string.Equals(capturedPdfHash, currentPdfHash, StringComparison.Ordinal))
-            {
-                AddAiChatMessage("Assistant", "PDF, page ya document content request ke dauran badal gaya. Safety ke liye action nahi chalaya; request dobara dein.");
-                return;
-            }
-            if (plan.Actions.Any(action => action.Tool == "format_selected_text") &&
-                (!ReferenceEquals(capturedSelection, ViewModel.ActiveTab?.SelectedAnnotation) ||
-                 !string.Equals(capturedSelectedText, ViewModel.ActiveTab?.SelectedAnnotation?.Text, StringComparison.Ordinal)))
-            {
-                AddAiChatMessage("Assistant", "Selected text request ke dauran badal gaya. Safety ke liye formatting apply nahi hui.");
-                return;
-            }
-            var expectedActiveTab = ViewModel.ActiveTab;
-            int expectedPageNumber = expectedActiveTab?.CurrentPageNumber ?? 0;
-            foreach (var action in plan.Actions)
-            {
-                requestCts.Token.ThrowIfCancellationRequested();
-                if (!ReferenceEquals(expectedActiveTab, ViewModel.ActiveTab) ||
-                    expectedPageNumber != (ViewModel.ActiveTab?.CurrentPageNumber ?? 0))
-                {
-                    AddAiChatMessage("Assistant", "AI sequence ke darmiyan active PDF ya page manually change hua. Safety ke liye baqi actions rok di gayi hain.");
-                    return;
-                }
-                if (!AiToolRegistry.Contains(action.Tool))
-                {
-                    AddAiChatMessage("Assistant", "Security check ne ek unregistered action rok diya; baqi actions bhi stop kar diye.");
-                    return;
-                }
-                if (ViewModel.ActiveTab is null && AiToolRequiresDocument(action.Tool))
-                {
-                    AddAiChatMessage("Assistant", "Action '" + action.Tool + "' ke liye pehle PDF open karein.");
-                    return;
-                }
-                if (action.Tool == "format_selected_text" &&
-                    (!ReferenceEquals(capturedSelection, ViewModel.ActiveTab?.SelectedAnnotation) ||
-                     !string.Equals(capturedSelectedText, ViewModel.ActiveTab?.SelectedAnnotation?.Text, StringComparison.Ordinal)))
-                {
-                    AddAiChatMessage("Assistant", "Formatting se pehle selected text badal gaya. Safety ke liye formatting action rok di gayi.");
-                    return;
-                }
-                bool mustConfirm = action.RequiresConfirmation || AiToolRegistry.Find(action.Tool)?.Destructive == true;
-                if (mustConfirm && MessageBox.Show(
-                        "AI assistant wants to run: " + action.Tool.Replace('_', ' ') + ". Continue?",
-                        "Confirm AI action", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
-                {
-                    AddAiChatMessage("Assistant", "Action cancel kar di. Baqi planned actions execute nahi kiye.");
-                    return;
-                }
-                var tabBeforeAction = ViewModel.ActiveTab;
-                await ExecuteAiToolAsync(action);
-                requestCts.Token.ThrowIfCancellationRequested();
-
-                var tabAfterAction = ViewModel.ActiveTab;
-                if (!AiToolMayChangeActiveDocument(action.Tool) &&
-                    !ReferenceEquals(tabBeforeAction, tabAfterAction))
-                {
-                    AddAiChatMessage("Assistant", "Action ke dauran active PDF tab badal gaya. Safety ke liye baqi planned actions rok di gayi hain.");
-                    return;
-                }
-                expectedActiveTab = tabAfterAction;
-                expectedPageNumber = tabAfterAction?.CurrentPageNumber ?? 0;
-            }
-        }
-        catch (OperationCanceledException)
-        {
-            if (requestCts.IsCancellationRequested)
-                AddAiChatMessage("Assistant", "AI request/action sequence cancel ho gayi. Jo actions pehle complete ho chuki hain woh applied rehengi; baqi actions rok di gayi hain. PDF check karein aur zaroorat par Undo use karein.");
-            else
-                AddAiChatMessage("Assistant", "AI provider request timeout ho gayi. Koi action execute nahi kiya gaya.");
-        }
-        catch (Exception ex)
-        {
-            AddAiChatMessage("Assistant", $"AI service/action complete nahi ho saka: {ex.Message}");
-            AddAiChatMessage("Assistant", "PDF EDITOR ka bundled offline AI model isi PC par run hota hai. Internet, Ollama, API key ya server ki zaroorat nahi.");
-        }
-        finally
-        {
-            if (pendingMessage is not null && AiChatHistory.Children.Contains(pendingMessage)) AiChatHistory.Children.Remove(pendingMessage);
-            if (ReferenceEquals(_aiRequestCts, requestCts)) _aiRequestCts = null;
-            requestCts.Dispose();
-            AiSendButton.IsEnabled = true;
-            AiCancelButton.IsEnabled = false;
-        }
-    }
-    private async Task OpenFilesForAiAsync()
-    {
-        var dialog = new Microsoft.Win32.OpenFileDialog
-        {
-            Multiselect = true,
-            Filter = "Supported Files|*.pdf;*.docx;*.xlsx;*.pptx;*.png;*.jpg;*.jpeg;*.bmp;*.webp",
-            Title = "Open documents in PDF EDITOR"
-        };
-        if (dialog.ShowDialog(this) == true)
-            await ViewModel.OpenExternalFilesAsync(dialog.FileNames);
-    }
-
-    private string GetAiWorkspaceContext()
-    {
-        if (FormsWorkspacePanel.Visibility == Visibility.Visible) return "Forms";
-        if (OrganizePagesPanel.Visibility == Visibility.Visible) return "Organize Pages";
-        if (CombineFilesPanel.Visibility == Visibility.Visible) return "Combine Files";
-        if (WorkspaceLandingPanel.Visibility == Visibility.Visible) return WorkspaceTitleText.Text;
-        return _isPdfEditMode ? "Edit PDF" : "View PDF";
-    }
-
-    private static bool AiToolMayChangeActiveDocument(string tool) => tool is
-        "create_blank_pdf" or "open_files" or "close_active_pdf" or "merge_pdfs" or
-        "convert_word_to_pdf" or "convert_excel_to_pdf" or
-        "convert_powerpoint_to_pdf" or "convert_images_to_pdf";
-
-    private static bool AiToolRequiresDocument(string tool) =>
-        AiToolRegistry.Find(tool)?.RequiresDocument ?? true;
-
-    private int ResolveAiPageIndex(AiToolCall action)
-    {
-        var tab = ViewModel.ActiveTab ?? throw new InvalidOperationException("Open a PDF first.");
-        if (!action.Arguments.TryGetValue("pageNumber", out var pageValue)) return tab.CurrentPageIndex;
-        if (!pageValue.TryGetInt32(out int pageNumber) || pageNumber < 1 || pageNumber > tab.PageCount)
-            throw new InvalidOperationException("Page number must be between 1 and " + tab.PageCount + ".");
-        return pageNumber - 1;
-    }
-
-    private async Task NavigateAiWorkspaceAsync(string workspace)
-    {
-        if (workspace == "Edit PDF")
-        {
-            ShowDocumentWorkspace();
-            await EnterPdfEditingAsync();
-            return;
-        }
-        ShowWorkspace(workspace);
-        if (workspace == "Forms") await ViewModel.LoadFormFieldsAsync();
-    }
-
-    private async Task ExecuteAiToolAsync(AiToolCall action)
-    {
-        bool executed = await _aiToolExecutor.ExecuteAsync(action);
-        if (executed && action.Tool != "format_selected_text")
-            AddAiChatMessage("Assistant", "Tool workflow run/open ho gaya. Result PDF par check karein; zaroorat par Undo use karein.");
-    }
-    private bool ApplyAiTextFormattingFromPlan(Dictionary<string, System.Text.Json.JsonElement> args)
-    {
-        var selected = ViewModel.ActiveTab?.SelectedAnnotation;
-        if (selected is null || !selected.IsTextType)
-        {
-            AddAiChatMessage("Assistant", "Pehle Edit Content tool mein PDF ka text select karein. Phir formatting request dobara dein.");
-            return false;
-        }
-
-        string? family = args.TryGetValue("fontFamily", out var familyValue) && familyValue.ValueKind == System.Text.Json.JsonValueKind.String
-            ? familyValue.GetString() : null;
-        if (!string.IsNullOrWhiteSpace(family))
-        {
-            var installed = Fonts.SystemFontFamilies.Select(font => font.Source)
-                .FirstOrDefault(name => name.Equals(family, StringComparison.OrdinalIgnoreCase));
-            if (installed is null)
-            {
-                AddAiChatMessage("Assistant", $"'{family}' font is not installed on this PC. No formatting was applied.");
-                return false;
-            }
-            family = installed;
-        }
-
-        double? size = null;
-        if (args.TryGetValue("size", out var sizeValue) && sizeValue.ValueKind == System.Text.Json.JsonValueKind.Number)
-        {
-            size = sizeValue.GetDouble();
-            if (size is < 6 or > 144)
-            {
-                AddAiChatMessage("Assistant", "Font size 6 se 144 points ke darmiyan honi chahiye.");
-                return false;
-            }
-        }
-
-        string? color = args.TryGetValue("color", out var colorValue) && colorValue.ValueKind == System.Text.Json.JsonValueKind.String
-            ? colorValue.GetString() : null;
-        if (!string.IsNullOrWhiteSpace(color) && !Regex.IsMatch(color, "^#[0-9a-fA-F]{6}$"))
-        {
-            AddAiChatMessage("Assistant", "Color valid #RRGGBB hex format mein nahi tha; formatting apply nahi hui.");
-            return false;
-        }
-
-        bool bold = args.TryGetValue("bold", out var boldValue) && boldValue.ValueKind == System.Text.Json.JsonValueKind.True;
-        bool italic = args.TryGetValue("italic", out var italicValue) && italicValue.ValueKind == System.Text.Json.JsonValueKind.True;
-        if (family is null && size is null && color is null &&
-            !args.ContainsKey("bold") && !args.ContainsKey("italic"))
-        {
-            AddAiChatMessage("Assistant", "Formatting ke liye fontFamily, size, bold, italic ya color mein se koi property specify nahi hui.");
-            return false;
-        }
-
-        if (MessageBox.Show("Selected PDF text par AI ki suggested formatting apply karein?",
-                "Confirm text formatting", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
-        {
-            AddAiChatMessage("Assistant", "Formatting cancel kar di.");
-            return false;
-        }
-
-        ViewModel.PushUndoSnapshot();
-        if (family is not null) selected.FontFamily = family;
-        if (size.HasValue) selected.FontSize = size.Value;
-        if (args.ContainsKey("bold")) selected.IsBold = bold;
-        if (args.ContainsKey("italic")) selected.IsItalic = italic;
-        if (color is not null) selected.ColorHex = color.ToUpperInvariant();
-        ViewModel.ActiveTab!.IsDirty = true;
-        AddAiChatMessage("Assistant", "Selected text ki formatting apply ho gayi.");
-        return true;
-    }
-
     // Canvas events
     private void PageCanvas_AnnotationCreated(PdfPageViewModel page, PageAnnotation ann)
     {
@@ -1521,6 +1121,12 @@ public partial class MainWindow : Window
             else ToolSelect.IsChecked = true;
         }
         if (!ann.IsNativePdfTextEdit) UpdateTextContextToolbar();
+    }
+
+    private void CloseActiveTabMenu_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel.ActiveTab is not null)
+            CloseTab_Click(sender, e);
     }
 
     private void AlignText_Click(object sender, RoutedEventArgs e)
@@ -1605,6 +1211,13 @@ public partial class MainWindow : Window
     }
 
     // Search
+    private void FocusSearch_Click(object sender, RoutedEventArgs e)
+    {
+        ViewModel.SidebarTabIndex = 1;
+        SearchBox.Focus();
+        SearchBox.SelectAll();
+    }
+
     private async void Find_Click(object sender, RoutedEventArgs e) => await ViewModel.ExecuteSearchAsync();
 
     private async void SearchBox_KeyDown(object sender, KeyEventArgs e)
