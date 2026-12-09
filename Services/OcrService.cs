@@ -190,7 +190,7 @@ public static class OcrService
             string selectedFontFamily = string.IsNullOrWhiteSpace(fontFamily) ? "Arial" : fontFamily.Trim();
             // Match fonts per visual line/size band instead of forcing one family on the
             // entire document. This helps keep headings, captions, and body text distinct.
-            var matchedFamiliesByStyle = new Dictionary<(int HeightBand, bool Bold), string>();
+            var matchedFamiliesByStyle = new Dictionary<(int HeightBand, bool Bold, bool Italic), string>();
 
             foreach (var line in ocrResult.Lines)
             {
@@ -214,7 +214,15 @@ public static class OcrService
                             Math.Max(1, (int)Math.Ceiling(word.BoundingRect.Width)),
                             Math.Max(1, (int)Math.Ceiling(word.BoundingRect.Height))))) > lineWords.Take(4).Count() / 2;
 
-                var styleKey = (heightBand, lineBold);
+                bool lineItalic = visibleEditableText && sourceBitmap is not null &&
+                    lineWords.Take(4).Count(word => EstimateItalic(
+                        sourceBitmap,
+                        (int)Math.Floor(word.BoundingRect.X),
+                        (int)Math.Floor(word.BoundingRect.Y),
+                        Math.Max(1, (int)Math.Ceiling(word.BoundingRect.Width)),
+                        Math.Max(1, (int)Math.Ceiling(word.BoundingRect.Height)))) > lineWords.Take(4).Count() / 2;
+
+                var styleKey = (heightBand, lineBold, lineItalic);
                 if (!matchedFamiliesByStyle.TryGetValue(styleKey, out string? matchedFontFamily))
                 {
                     var fontSamples = lineWords.Take(8)
@@ -224,7 +232,7 @@ public static class OcrService
                             Math.Max(6, word.BoundingRect.Height * ptPerPixel)))
                         .ToList();
                     matchedFontFamily = visibleEditableText
-                        ? PdfFontHelper.FindClosestInstalledFamily(gfx, fontSamples, selectedFontFamily, lineBold)
+                        ? PdfFontHelper.FindClosestInstalledFamily(gfx, fontSamples, selectedFontFamily, lineBold, lineItalic)
                         : selectedFontFamily;
                     matchedFamiliesByStyle[styleKey] = matchedFontFamily;
                 }
@@ -254,12 +262,13 @@ public static class OcrService
 
                         double fontSize = Math.Clamp(height * 0.82, 6, 72);
                         bool bold = EstimateBold(sourceBitmap, pixelX, pixelY, pixelWidth, pixelHeight, background);
-                        var font = PdfFontHelper.CreateXFont(matchedFontFamily, fontSize, bold, false);
+                        bool italic = EstimateItalic(sourceBitmap, pixelX, pixelY, pixelWidth, pixelHeight);
+                        var font = PdfFontHelper.CreateXFont(matchedFontFamily, fontSize, bold, italic);
                         XSize measured = gfx.MeasureString(word.Text, font);
                         if (measured.Width > width && measured.Width > 0)
                         {
                             fontSize = Math.Max(5, fontSize * width / measured.Width * 0.96);
-                            font = PdfFontHelper.CreateXFont(matchedFontFamily, fontSize, bold, false);
+                            font = PdfFontHelper.CreateXFont(matchedFontFamily, fontSize, bold, italic);
                         }
 
                         gfx.DrawString(
@@ -479,6 +488,46 @@ public static class OcrService
         }
 
         return inkPixels / (double)totalPixels > 0.22;
+    }
+
+    private static bool EstimateItalic(SKBitmap bitmap, int x, int y, int width, int height)
+    {
+        int left = Math.Clamp(x, 0, bitmap.Width - 1);
+        int top = Math.Clamp(y, 0, bitmap.Height - 1);
+        int right = Math.Clamp(x + width, left + 1, bitmap.Width);
+        int bottom = Math.Clamp(y + height, top + 1, bitmap.Height);
+        var rowCenters = new List<(double Y, double X)>();
+
+        for (int py = top; py < bottom; py++)
+        {
+            int firstInk = -1;
+            int lastInk = -1;
+            for (int px = left; px < right; px++)
+            {
+                var color = bitmap.GetPixel(px, py);
+                int luminance = (int)Math.Round(
+                    0.2126 * color.Red + 0.7152 * color.Green + 0.0722 * color.Blue);
+                if (luminance < 180)
+                {
+                    if (firstInk < 0) firstInk = px;
+                    lastInk = px;
+                }
+            }
+
+            if (firstInk >= 0 && lastInk >= firstInk)
+                rowCenters.Add((py, (firstInk + lastInk) / 2d));
+        }
+
+        if (rowCenters.Count < Math.Max(3, height / 4)) return false;
+        double meanY = rowCenters.Average(point => point.Y);
+        double meanX = rowCenters.Average(point => point.X);
+        double covariance = rowCenters.Sum(point => (point.Y - meanY) * (point.X - meanX));
+        double varianceY = rowCenters.Sum(point => Math.Pow(point.Y - meanY, 2));
+        if (varianceY <= 0) return false;
+
+        // Italic glyphs generally shear their visual center horizontally as rows descend.
+        double horizontalShearPerRow = covariance / varianceY;
+        return Math.Abs(horizontalShearPerRow) >= 0.12;
     }
 
     private static byte Median(IEnumerable<byte> values)
