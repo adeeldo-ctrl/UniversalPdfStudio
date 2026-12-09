@@ -90,6 +90,51 @@ public sealed class AiExpertServiceTests
     }
 
     [Fact]
+    public async Task RejectsActionPlanLongerThanEightSteps()
+    {
+        var actions = Enumerable.Range(0, 9)
+            .Select(_ => new { tool = "save_pdf", arguments = new Dictionary<string, object>(), requiresConfirmation = false })
+            .ToArray();
+        string planJson = JsonSerializer.Serialize(new { message = "Too many", actions });
+        var handler = new DelegateHandler((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(ProviderEnvelope(planJson), Encoding.UTF8, "application/json")
+        }));
+        using var client = new HttpClient(handler);
+        using var service = new AiExpertService(
+            new AiExpertOptions("http://localhost:11434/v1", "test-model", null),
+            client);
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => service.CreatePlanAsync("Run many steps", EmptyContext));
+
+        Assert.Contains("8-step", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task RejectsMissingRequiredToolArgument()
+    {
+        string planJson = JsonSerializer.Serialize(new
+        {
+            message = "Search",
+            actions = new[] { new { tool = "search_pdf", arguments = new Dictionary<string, object>(), requiresConfirmation = false } }
+        });
+        var handler = new DelegateHandler((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(ProviderEnvelope(planJson), Encoding.UTF8, "application/json")
+        }));
+        using var client = new HttpClient(handler);
+        using var service = new AiExpertService(
+            new AiExpertOptions("http://localhost:11434/v1", "test-model", null),
+            client);
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => service.CreatePlanAsync("Search the PDF", EmptyContext));
+
+        Assert.Contains("Required argument", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task ReportsProviderHttpFailure()
     {
         var handler = new DelegateHandler((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
