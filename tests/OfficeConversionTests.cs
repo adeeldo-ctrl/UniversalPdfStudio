@@ -19,6 +19,84 @@ public sealed class OfficeConversionTests
     public OfficeConversionTests() => PdfFontHelper.EnsureInitialized();
 
     [Fact]
+    public void PdfToWordPreservesMixedPageSizesAsSeparateSections()
+    {
+        using var sourcePdf = new PdfDocument();
+        var portrait = sourcePdf.AddPage();
+        portrait.Width = XUnit.FromPoint(595);
+        portrait.Height = XUnit.FromPoint(842);
+        var landscape = sourcePdf.AddPage();
+        landscape.Width = XUnit.FromPoint(842);
+        landscape.Height = XUnit.FromPoint(595);
+
+        using (var graphics = XGraphics.FromPdfPage(portrait))
+            graphics.DrawString("Portrait page", new XFont("Arial", 14), XBrushes.Black, new XPoint(40, 50));
+        using (var graphics = XGraphics.FromPdfPage(landscape))
+            graphics.DrawString("Landscape page", new XFont("Arial", 14), XBrushes.Black, new XPoint(40, 50));
+
+        using var pdfStream = new MemoryStream();
+        sourcePdf.Save(pdfStream, false);
+        string outputPath = Path.Combine(Path.GetTempPath(), $"PdfEditor_WordSections_{Guid.NewGuid():N}.docx");
+        try
+        {
+            OfficeConversionService.PdfToWord(pdfStream.ToArray(), outputPath);
+            using var word = WordprocessingDocument.Open(outputPath, false);
+            var sections = word.MainDocumentPart!.Document!.Body!.Descendants<SectionProperties>().ToList();
+            Assert.Equal(2, sections.Count);
+            Assert.NotEqual(sections[0].GetFirstChild<PageSize>()!.Width?.Value,
+                sections[1].GetFirstChild<PageSize>()!.Width?.Value);
+        }
+        finally
+        {
+            if (File.Exists(outputPath)) File.Delete(outputPath);
+        }
+    }
+
+    [Fact]
+    public void PdfToExcelVisualCreatesOneValidWorksheetPerSelectedPage()
+    {
+        using var sourcePdf = new PdfDocument();
+        sourcePdf.AddPage();
+        sourcePdf.AddPage();
+        using var pdfStream = new MemoryStream();
+        sourcePdf.Save(pdfStream, false);
+        string outputPath = Path.Combine(Path.GetTempPath(), $"PdfEditor_ExcelVisual_{Guid.NewGuid():N}.xlsx");
+
+        try
+        {
+            OfficeConversionService.PdfToExcelVisual(pdfStream.ToArray(), outputPath, dpi: 72);
+            using var workbook = SpreadsheetDocument.Open(outputPath, false);
+            Assert.Equal(2, workbook.WorkbookPart!.WorksheetParts.Count());
+        }
+        finally
+        {
+            if (File.Exists(outputPath)) File.Delete(outputPath);
+        }
+    }
+
+    [Fact]
+    public void PdfToPowerPointCreatesOneSlidePerSelectedPage()
+    {
+        using var sourcePdf = new PdfDocument();
+        sourcePdf.AddPage();
+        sourcePdf.AddPage();
+        using var pdfStream = new MemoryStream();
+        sourcePdf.Save(pdfStream, false);
+        string outputPath = Path.Combine(Path.GetTempPath(), $"PdfEditor_PowerPointPages_{Guid.NewGuid():N}.pptx");
+
+        try
+        {
+            OfficeConversionService.PdfToPowerPoint(pdfStream.ToArray(), outputPath, dpi: 72);
+            using var presentation = PresentationDocument.Open(outputPath, false);
+            Assert.Equal(2, presentation.PresentationPart!.SlideParts.Count());
+        }
+        finally
+        {
+            if (File.Exists(outputPath)) File.Delete(outputPath);
+        }
+    }
+
+    [Fact]
     public void PdfToExcelExportsHeadingRowsWithHeadingStyleAndEditableCells()
     {
         using var sourcePdf = new PdfDocument();
