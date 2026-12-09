@@ -107,10 +107,10 @@ public sealed class OfficeConversionTests
             using var wordDocument = WordprocessingDocument.Open(outputPath, false);
             var mainPart = wordDocument.MainDocumentPart;
             Assert.NotNull(mainPart);
-            Assert.NotEmpty(mainPart!.ImageParts);
-            Assert.Contains(mainPart.Document!.Body!.Descendants<WordText>(),
-                text => text.Text == "Picture");
-            Assert.Contains(mainPart.Document.Body.Descendants<Paragraph>(),
+            var body = mainPart!.Document!.Body!;
+            Assert.NotEmpty(mainPart.ImageParts);
+            Assert.Contains(body.Descendants<WordText>(), text => text.Text == "Picture");
+            Assert.Contains(body.Descendants<Paragraph>(),
                 paragraph => paragraph.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Any());
         }
         finally
