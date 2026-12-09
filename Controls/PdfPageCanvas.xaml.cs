@@ -419,6 +419,14 @@ public partial class PdfPageCanvas : UserControl
 
         host.MouseLeftButtonDown += (_, e) =>
         {
+            // Resize thumbs must own their mouse gesture; do not turn a resize into a
+            // text-editor click or restart the inline editing session.
+            if (FindVisualAncestor<Thumb>(e.OriginalSource as DependencyObject) is not null)
+            {
+                e.Handled = true;
+                return;
+            }
+
             if (_vm is not null) PageFocused?.Invoke(_vm);
             e.Handled = true;
             AnnotationSelected?.Invoke(ann);
@@ -485,6 +493,8 @@ public partial class PdfPageCanvas : UserControl
 
         var initialState = new InlineTextState(ann.Text, ann.FontFamily, ann.FontSize,
             ann.IsBold, ann.IsItalic, ann.ColorHex, ann.TextAlign);
+        double initialWidth = ann.Width;
+        double initialHeight = ann.Height;
         bool completed = false;
         var tb = new TextBox
         {
@@ -507,7 +517,42 @@ public partial class PdfPageCanvas : UserControl
 
         _activeInlineBox = tb;
         _activeInlineAnnotation = ann;
+        tb.Width = ann.Width;
+        tb.Height = ann.Height;
+        tb.HorizontalAlignment = HorizontalAlignment.Left;
+        tb.VerticalAlignment = VerticalAlignment.Top;
         host.Children.Add(tb);
+
+        // Keep a visible resize grip above the editor while typing. Resizing updates the
+        // annotation geometry without ending the inline edit session.
+        var inlineResizeGrip = new Thumb
+        {
+            Width = 13,
+            Height = 13,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Bottom,
+            Margin = new Thickness(0, 0, -6, -6),
+            Cursor = Cursors.SizeNWSE,
+            Background = new SolidColorBrush(Color.FromRgb(37, 99, 235)),
+            BorderBrush = Brushes.White,
+            BorderThickness = new Thickness(1),
+            Focusable = false,
+            ToolTip = "Drag to resize this text box"
+        };
+        inlineResizeGrip.DragDelta += (_, e) =>
+        {
+            ann.Width = Math.Clamp(ann.Width + e.HorizontalChange, 40, Math.Max(40, (_vm?.WidthPt ?? 612) - ann.X));
+            ann.Height = Math.Clamp(ann.Height + e.VerticalChange, 20, Math.Max(20, (_vm?.HeightPt ?? 792) - ann.Y));
+            tb.Width = ann.Width;
+            tb.Height = ann.Height;
+        };
+        inlineResizeGrip.DragCompleted += (_, _) =>
+        {
+            tb.Focus();
+            Keyboard.Focus(tb);
+        };
+        Panel.SetZIndex(inlineResizeGrip, 100);
+        host.Children.Add(inlineResizeGrip);
 
         void FocusEditorAtPendingCaret()
         {
@@ -545,12 +590,14 @@ public partial class PdfPageCanvas : UserControl
             string finalText = tb.Text;
             bool textChanged = !string.Equals(initialState.Text, finalText, StringComparison.Ordinal);
             bool formattingChanged = !initialState.MatchesFormatting(ann);
+            bool geometryChanged = Math.Abs(initialWidth - ann.Width) > 0.5 ||
+                                   Math.Abs(initialHeight - ann.Height) > 0.5;
 
             // Selecting a native PDF text object creates a temporary annotation only to host
             // this editor. If nothing changed, remove that temporary object and re-enable the
             // detected source immediately; otherwise the original raster text and a second
             // annotation rendering remain visible together after focus leaves the editor.
-            if (cancel || ann.IsNativePdfTextEdit && !textChanged && !formattingChanged)
+            if (cancel || ann.IsNativePdfTextEdit && !textChanged && !formattingChanged && !geometryChanged)
             {
                 host.Children.Remove(tb);
                 if (ann.IsNativePdfTextEdit && _vm is not null)
@@ -562,7 +609,7 @@ public partial class PdfPageCanvas : UserControl
                     RebuildAnnotationLayer();
                     RebuildDetectedLayer();
                 }
-                else if (_vm is not null && ann.Type == AnnotationType.AddedText)
+                else if (_vm is not null && ann.Type == AnnotationType.AddedText && !geometryChanged)
                 {
                     ann.Text = initialState.Text;
                     _vm.Annotations.Remove(ann);
@@ -584,7 +631,7 @@ public partial class PdfPageCanvas : UserControl
             if (tb.DesiredSize.Height > ann.Height)
                 ann.Height = tb.DesiredSize.Height + 4;
 
-            if (textChanged || formattingChanged) AnnotationChanged?.Invoke(ann);
+            if (textChanged || formattingChanged || geometryChanged) AnnotationChanged?.Invoke(ann);
             RebuildAnnotationLayer();
         }
 
@@ -595,6 +642,10 @@ public partial class PdfPageCanvas : UserControl
             // Keep the session alive while the user moves to the contextual formatting fields;
             // their LostFocus handler below commits through this same single-shot session.
             if (IsFocusWithinTextContextToolbar(e.NewFocus as DependencyObject)) return;
+            // WPF may briefly transfer keyboard focus while the resize Thumb captures the
+            // mouse. That is part of the same edit gesture, not a request to finish editing.
+            if (host.IsMouseCaptureWithin ||
+                IsVisualDescendantOf(e.NewFocus as DependencyObject, host)) return;
             Commit();
         };
         tb.PreviewKeyDown += (_, ke) =>
@@ -623,6 +674,20 @@ public partial class PdfPageCanvas : UserControl
     }
 
     private Action<bool>? _completeInlineEdit;
+
+    private static T? FindVisualAncestor<T>(DependencyObject? node) where T : DependencyObject
+    {
+        for (DependencyObject? current = node; current is not null; current = VisualTreeHelper.GetParent(current))
+            if (current is T match) return match;
+        return null;
+    }
+
+    private static bool IsVisualDescendantOf(DependencyObject? node, DependencyObject ancestor)
+    {
+        for (DependencyObject? current = node; current is not null; current = VisualTreeHelper.GetParent(current))
+            if (ReferenceEquals(current, ancestor)) return true;
+        return false;
+    }
 
     private static bool IsFocusWithinTextContextToolbar(DependencyObject? focused)
     {
