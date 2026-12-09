@@ -613,6 +613,11 @@
                 </TabControl>
             </Border>
 
+            <GridSplitter Grid.Column="0" Width="5" HorizontalAlignment="Right"
+                          VerticalAlignment="Stretch" Background="{DynamicResource BorderBrush}"
+                          ShowsPreview="True" ResizeBehavior="PreviousAndNext"
+                          ToolTip="Drag to resize the navigation sidebar"/>
+
             <!-- CENTER: Main Document Scroll Viewer -->
             <ScrollViewer x:Name="PageScrollViewer" Grid.Column="1" Background="{DynamicResource BgCanvasBrush}"
                           HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
@@ -638,6 +643,11 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
             </ScrollViewer>
+
+            <GridSplitter Grid.Column="2" Width="5" HorizontalAlignment="Left"
+                          VerticalAlignment="Stretch" Background="{DynamicResource BorderBrush}"
+                          ShowsPreview="True" ResizeBehavior="PreviousAndNext"
+                          ToolTip="Drag to resize the properties panel"/>
 
             <!-- RIGHT INSPECTOR PANEL -->
             <Border x:Name="InspectorPanel" Grid.Column="2" Width="340" ClipToBounds="True"
