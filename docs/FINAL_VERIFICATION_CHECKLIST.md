@@ -166,7 +166,7 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 
 - [ ] Verify AI Provider Settings persist endpoint/model and support local Ollama without a key.
 - [ ] Verify Test AI Connection works with local and cloud providers, including unsaved field values.
-- [ ] Verify cloud consent appears before each remote request and accurately lists prompt/app metadata; verify no PDF text or page bytes are sent.
+- [ ] Verify cloud consent appears before each remote request and accurately lists prompt, recent chat history and app metadata; verify no PDF text or page bytes are sent.
 - [ ] Verify the API key is stored/read/cleared through Windows Credential Manager and never appears in settings.json or logs.
 - [ ] Verify remote HTTP endpoints are rejected and local loopback HTTP remains allowed.
 - [ ] Verify a multi-step plan executes in order, is limited to 8 steps, validates every tool/argument before starting, and stops after a declined confirmation.
