@@ -1,0 +1,55 @@
+name: Windows x64 Release Build
+run-name: PDF EDITOR Windows x64 release
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/windows-x64-release.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-x64-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build PDF EDITOR (Windows x64)
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out feature branch source
+        uses: actions/checkout@v4
+        with:
+          ref: feature/premium-hybrid-workspaces
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore dependencies
+        run: dotnet restore UniversalPdfStudio.csproj -p:Platform=x64
+
+      - name: Publish self-contained Windows x64 application
+        run: dotnet publish UniversalPdfStudio.csproj --configuration Release --runtime win-x64 --self-contained true -p:Platform=x64 -p:PublishReadyToRun=false --output artifacts/publish
+
+      - name: Package application
+        shell: pwsh
+        run: |
+          if (!(Test-Path 'artifacts/publish/UniversalPdfStudio.exe')) {
+            throw 'Publish output is missing UniversalPdfStudio.exe'
+          }
+          Compress-Archive -Path 'artifacts/publish/*' -DestinationPath 'artifacts/PDF-EDITOR-Windows-x64.zip' -CompressionLevel Optimal
+
+      - name: Upload Windows x64 package
+        uses: actions/upload-artifact@v4
+        with:
+          name: PDF-EDITOR-Windows-x64
+          path: artifacts/PDF-EDITOR-Windows-x64.zip
+          if-no-files-found: error
+          retention-days: 30
