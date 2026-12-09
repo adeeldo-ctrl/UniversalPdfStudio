@@ -1,7 +1,11 @@
+using System.IO;
+using System.Xml.Linq;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 using DocumentFormat.OpenXml.Spreadsheet;
 using PdfSharp.Drawing;
+using WordTable = DocumentFormat.OpenXml.Wordprocessing.Table;
+using WordText = DocumentFormat.OpenXml.Wordprocessing.Text;
 using PdfSharp.Pdf;
 using UniversalPdfStudio.Services;
 using Xunit;
@@ -15,8 +19,8 @@ public sealed class OfficeConversionTests
     {
         using var sourcePdf = new PdfDocument();
         var page = sourcePdf.AddPage();
-        page.Width = 595;
-        page.Height = 842;
+        page.Width = XUnit.FromPoint(595);
+        page.Height = XUnit.FromPoint(842);
 
         using (var graphics = XGraphics.FromPdfPage(page))
         {
@@ -136,11 +140,11 @@ public sealed class OfficeConversionTests
             Assert.Contains(styles.Elements<Style>(), style => style.StyleId?.Value == "Heading1");
 
             var body = mainPart.Document!.Body!;
-            var table = Assert.Single(body.Descendants<Table>());
+            var table = Assert.Single(body.Descendants<WordTable>());
             Assert.Equal(2, table.Elements<TableRow>().Count());
             Assert.Equal(2, table.Elements<TableRow>().First().Elements<TableCell>().Count());
             Assert.Contains(body.Descendants<Paragraph>()
-                .SelectMany(paragraph => paragraph.Descendants<Text>())
+                .SelectMany(paragraph => paragraph.Descendants<WordText>())
                 .Select(text => text.Text),
                 text => text == "INVOICE");
         }
