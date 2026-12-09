@@ -75,6 +75,22 @@
                         </StackPanel>
                     </Border>
                     <Border Background="White" BorderBrush="#FFE2E8F0" BorderThickness="1"
+                            CornerRadius="9" Padding="13" Margin="0,0,8,8">
+                        <StackPanel>
+                            <TextBlock Text="AI Expert" FontWeight="SemiBold"/>
+                            <TextBlock Text="Ask questions about the active PDF and request supported document actions through a configured AI provider. Sharing PDF text is optional and off by default."
+                                       TextWrapping="Wrap" Foreground="#FF667085" FontSize="11" Margin="0,5,0,0"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Background="White" BorderBrush="#FFE2E8F0" BorderThickness="1"
+                            CornerRadius="9" Padding="13" Margin="0,0,0,8">
+                        <StackPanel>
+                            <TextBlock Text="PDF protection" FontWeight="SemiBold"/>
+                            <TextBlock Text="Apply password-based PDF encryption and configure supported document permissions before saving a protected copy."
+                                       TextWrapping="Wrap" Foreground="#FF667085" FontSize="11" Margin="0,5,0,0"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Background="White" BorderBrush="#FFE2E8F0" BorderThickness="1"
                             CornerRadius="9" Padding="13" Margin="0,0,0,0">
                         <StackPanel>
                             <TextBlock Text="Organize &amp; optimize" FontWeight="SemiBold"/>
