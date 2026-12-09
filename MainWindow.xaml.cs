@@ -1114,6 +1114,7 @@ public partial class MainWindow : Window
             Margin = new Thickness(0, 0, 0, 10)
         });
         AiChatHistory.UpdateLayout();
+        AiChatScroll?.ScrollToEnd();
     }
 
     private async void AiSend_Click(object sender, RoutedEventArgs e)
@@ -1238,6 +1239,13 @@ public partial class MainWindow : Window
 
         var sizeMatch = Regex.Match(command, @"(?:font\s*(?:size)?|size|فونٹ\s*سائز|سائز)\s*(\d{1,3})");
         bool wantsSize = command.Contains("font") || command.Contains("fount") || command.Contains("size") || command.Contains("فونٹ") || command.Contains("سائز");
+        var familyMatch = Regex.Match(command, @"(?:font\s*(?:family|name)?|fount\s*(?:family|name)?)\s+([a-z][a-z0-9 ]{1,30})", RegexOptions.IgnoreCase);
+        string requestedFamily = familyMatch.Success ? familyMatch.Groups[1].Value.Trim() : string.Empty;
+        if (requestedFamily.Equals("size", StringComparison.OrdinalIgnoreCase) ||
+            requestedFamily.Equals("bold", StringComparison.OrdinalIgnoreCase) ||
+            requestedFamily.Equals("italic", StringComparison.OrdinalIgnoreCase))
+            requestedFamily = string.Empty;
+        bool wantsFamily = requestedFamily.Length > 0;
         if (wantsSize && !sizeMatch.Success)
         {
             AddAiChatMessage("Assistant", "Font size kitna rakhna hai? Misal: font size 18 kar do.");
@@ -1254,7 +1262,18 @@ public partial class MainWindow : Window
             return;
         }
 
+        string? installedFamily = wantsFamily
+            ? Fonts.SystemFontFamilies.Select(font => font.Source)
+                .FirstOrDefault(name => name.Equals(requestedFamily, StringComparison.OrdinalIgnoreCase))
+            : null;
+        if (wantsFamily && installedFamily is null)
+        {
+            AddAiChatMessage("Assistant", $"'{requestedFamily}' font is not installed. Use a font installed on this Windows PC.");
+            return;
+        }
+
         ViewModel.PushUndoSnapshot();
+        if (wantsFamily && installedFamily is not null) selected.FontFamily = installedFamily;
         if (wantsSize && double.TryParse(sizeMatch.Groups[1].Value, NumberStyles.Number, CultureInfo.InvariantCulture, out double size))
             selected.FontSize = Math.Clamp(size, 6, 144);
         if (command.Contains("bold") || command.Contains("موٹا")) selected.IsBold = true;
