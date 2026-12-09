@@ -1615,7 +1615,7 @@ public sealed class MainViewModel : ObservableObject
         IProgress<OcrProgressUpdate> progress)
     {
         var tab = ActiveTab ?? throw new InvalidOperationException("No active PDF is open.");
-        if (scannedPageIndices.Count == 0) return 0;
+        if (scannedPageIndices.Count == 0) return (0, false);
 
         var languages = OcrService.GetAvailableLanguages();
         if (languages.Count == 0)
