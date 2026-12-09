@@ -47,7 +47,8 @@ public static class PdfFontHelper
         XGraphics graphics,
         IEnumerable<(string Text, double WidthPt, double HeightPt)> samples,
         string preferredFamily,
-        bool bold = false)
+        bool bold = false,
+        bool italic = false)
     {
         ArgumentNullException.ThrowIfNull(graphics);
         var sampleSet = samples
@@ -64,7 +65,8 @@ public static class PdfFontHelper
                 .Prepend(preferredFamily)
                 .Where(name => !string.IsNullOrWhiteSpace(name))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
-                .Take(80)
+                .OrderBy(name => string.Equals(name, preferredFamily, StringComparison.OrdinalIgnoreCase) ? 0 : 1)
+                .Take(160)
                 .ToArray();
         }
         catch
@@ -83,7 +85,7 @@ public static class PdfFontHelper
                 double size = Math.Clamp(sample.HeightPt * 0.82, 5, 72);
                 try
                 {
-                    var font = CreateXFont(family, size, bold, false);
+                    var font = CreateXFont(family, size, bold, italic);
                     XSize measuredSize = graphics.MeasureString(sample.Text, font);
                     if (measuredSize.Width <= 0 || measuredSize.Height <= 0) continue;
 
