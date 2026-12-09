@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 using UglyToad.PdfPig;
 
 namespace UniversalPdfStudio.Services;
@@ -19,9 +20,11 @@ public static class AiPdfContextExtractor
     public static AiPdfContextResult Extract(
         byte[] pdfBytes,
         int currentPageNumber,
+        string? query = null,
         int maxPages = 12,
         int maxCharacters = 24000,
-        int maxCharactersPerPage = 4000)
+        int maxCharactersPerPage = 4000,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(pdfBytes);
         if (pdfBytes.Length == 0)
@@ -37,29 +40,89 @@ public static class AiPdfContextExtractor
             return new AiPdfContextResult(string.Empty, "The PDF contains no readable pages.", 0, Array.Empty<int>(), false);
 
         int currentPage = Math.Clamp(currentPageNumber, 1, totalPages);
-        var pageNumbers = new List<int>();
+        var queryTerms = GetQueryTerms(query);
+        var selectedPages = new HashSet<int> { 1, currentPage };
+        var pageTextCache = new Dictionary<int, string>();
+        var queryMatchedPages = new List<int>();
+        bool searchScanLimited = false;
+
+        string ReadPageText(int pageNumber)
+        {
+            if (pageTextCache.TryGetValue(pageNumber, out string? cached)) return cached;
+            cancellationToken.ThrowIfCancellationRequested();
+            string pageText = pdf.GetPage(pageNumber).Text ?? string.Empty;
+            pageTextCache[pageNumber] = pageText;
+            return pageText;
+        }
+
         if (totalPages <= maxPages)
         {
-            pageNumbers.AddRange(Enumerable.Range(1, totalPages));
+            for (int pageNumber = 1; pageNumber <= totalPages; pageNumber++)
+                selectedPages.Add(pageNumber);
         }
         else
         {
-            pageNumbers.Add(1);
-            int windowCount = Math.Max(1, maxPages - 1);
-            int maxStart = Math.Max(2, totalPages - windowCount + 1);
-            int start = Math.Clamp(currentPage - windowCount / 2, 2, maxStart);
-            int end = Math.Min(totalPages, start + windowCount - 1);
-            pageNumbers.AddRange(Enumerable.Range(start, end - start + 1));
+            int initialTarget = queryTerms.Count > 0 ? Math.Max(2, maxPages / 2) : maxPages;
+            for (int distance = 1; selectedPages.Count < initialTarget; distance++)
+            {
+                bool added = false;
+                int before = currentPage - distance;
+                int after = currentPage + distance;
+                if (before >= 2) added |= selectedPages.Add(before);
+                if (after <= totalPages) added |= selectedPages.Add(after);
+                if (!added && before < 2 && after > totalPages) break;
+            }
+
+            if (queryTerms.Count > 0 && selectedPages.Count < maxPages)
+            {
+                int scanLimit = Math.Min(totalPages, 300);
+                searchScanLimited = scanLimit < totalPages;
+                var candidates = new List<(int PageNumber, int Score)>();
+                for (int pageNumber = 1; pageNumber <= scanLimit; pageNumber++)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (selectedPages.Contains(pageNumber)) continue;
+                    string pageText = ReadPageText(pageNumber);
+                    int score = ScoreQueryMatches(pageText, queryTerms);
+                    if (score > 0) candidates.Add((pageNumber, score));
+                }
+
+                foreach (var candidate in candidates
+                    .OrderByDescending(candidate => candidate.Score)
+                    .ThenBy(candidate => Math.Abs(candidate.PageNumber - currentPage))
+                    .Take(maxPages - selectedPages.Count))
+                {
+                    selectedPages.Add(candidate.PageNumber);
+                    queryMatchedPages.Add(candidate.PageNumber);
+                }
+            }
+
+            // Fill any remaining slots with nearby pages after query matches.
+            for (int distance = 1; selectedPages.Count < maxPages; distance++)
+            {
+                bool added = false;
+                int before = currentPage - distance;
+                int after = currentPage + distance;
+                if (before >= 2) added |= selectedPages.Add(before);
+                if (after <= totalPages) added |= selectedPages.Add(after);
+                if (!added && before < 2 && after > totalPages) break;
+            }
         }
 
         var builder = new StringBuilder();
         var includedPages = new List<int>();
-        bool truncated = pageNumbers.Count < totalPages;
+        var pagesWithoutText = new List<int>();
+        bool truncated = selectedPages.Count < totalPages || searchScanLimited;
 
-        foreach (int pageNumber in pageNumbers.Distinct())
+        foreach (int pageNumber in selectedPages.OrderBy(number => number))
         {
-            string pageText = pdf.GetPage(pageNumber).Text ?? string.Empty;
-            if (string.IsNullOrWhiteSpace(pageText)) continue;
+            cancellationToken.ThrowIfCancellationRequested();
+            string pageText = ReadPageText(pageNumber);
+            if (string.IsNullOrWhiteSpace(pageText))
+            {
+                pagesWithoutText.Add(pageNumber);
+                continue;
+            }
 
             pageText = pageText.Trim();
             if (pageText.Length > maxCharactersPerPage)
@@ -96,8 +159,45 @@ public static class AiPdfContextExtractor
         string scope = builder.Length == 0
             ? "No extractable PDF text was found in the included pages. Scanned pages may need OCR first."
             : $"Text extracted from PDF page(s) {string.Join(", ", includedPages)} of {totalPages}." +
+              (queryMatchedPages.Count > 0 ? $" Query-matched page(s): {string.Join(", ", queryMatchedPages.OrderBy(number => number))}." : string.Empty) +
+              (pagesWithoutText.Count > 0 ? $" No text layer was found on page(s) {string.Join(", ", pagesWithoutText)}; OCR may be needed." : string.Empty) +
               (truncated ? " This is a bounded excerpt; pages or text may be omitted." : " All pages fit within the context limit.");
 
         return new AiPdfContextResult(builder.ToString(), scope, totalPages, includedPages, truncated);
     }
+
+    private static IReadOnlyList<string> GetQueryTerms(string? query)
+    {
+        if (string.IsNullOrWhiteSpace(query)) return Array.Empty<string>();
+        var ignored = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "the", "and", "for", "what", "when", "where", "which", "who", "why", "how",
+            "are", "was", "were", "with", "from", "that", "this", "have", "has", "into",
+            "please", "show", "tell", "about", "page", "pdf", "document", "kya", "hai", "ka", "ki", "ko"
+        };
+        return Regex.Matches(query.ToLowerInvariant(), @"[\p{L}\p{N}]{3,}")
+            .Select(match => match.Value)
+            .Where(term => !ignored.Contains(term))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Take(12)
+            .ToArray();
+    }
+
+    private static int ScoreQueryMatches(string text, IReadOnlyList<string> queryTerms)
+    {
+        if (string.IsNullOrWhiteSpace(text) || queryTerms.Count == 0) return 0;
+        int score = 0;
+        foreach (string term in queryTerms)
+        {
+            int offset = 0;
+            while ((offset = text.IndexOf(term, offset, StringComparison.OrdinalIgnoreCase)) >= 0)
+            {
+                score++;
+                offset += term.Length;
+                if (score >= 100) return score;
+            }
+        }
+        return score;
+    }
+
 }
