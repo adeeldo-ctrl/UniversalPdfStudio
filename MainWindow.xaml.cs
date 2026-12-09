@@ -1198,6 +1198,18 @@ public partial class MainWindow : Window
     private async void InsertPageFromPdf_Click(object sender, RoutedEventArgs e) =>
         await ViewModel.InsertFirstPageFromPdfAsync();
 
+    private async void InsertPdfBeforePage_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: int pageIndex })
+            await ViewModel.InsertPdfAtIndexAsync(pageIndex);
+    }
+
+    private async void InsertPdfAfterPage_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: int pageIndex })
+            await ViewModel.InsertPdfAtIndexAsync(pageIndex + 1);
+    }
+
     private async void ReplacePageFromPdf_Click(object sender, RoutedEventArgs e) =>
         await ViewModel.ReplaceCurrentPageFromPdfAsync();
 
