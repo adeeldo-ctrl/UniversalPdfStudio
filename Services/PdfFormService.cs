@@ -20,7 +20,7 @@ public static class PdfFormService
         PdfFontHelper.EnsureInitialized();
         using var input = new MemoryStream(pdfBytes, writable: false);
         using var document = PdfReader.Open(input, PdfDocumentOpenMode.Modify);
-        var acroForm = document.AcroForm;
+        var acroForm = document.Catalog.Elements.GetDictionary<PdfAcroForm>("/AcroForm");
         if (acroForm is null)
             return [];
 
@@ -122,7 +122,7 @@ public static class PdfFormService
         PdfFontHelper.EnsureInitialized();
         using var input = new MemoryStream(pdfBytes, writable: false);
         using var document = PdfReader.Open(input, PdfDocumentOpenMode.Modify);
-        var acroForm = document.AcroForm
+        var acroForm = document.Catalog.Elements.GetDictionary<PdfAcroForm>("/AcroForm")
             ?? throw new InvalidOperationException("This PDF does not contain interactive AcroForm fields.");
 
         foreach (var item in fields.Where(field => field.IsModified && field.IsEnabled && !field.IsUnsupported))
