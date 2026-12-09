@@ -123,6 +123,24 @@ public static class OfficeConversionService
                 previousLineHeight = lineHeight;
             }
 
+            // Keep source PDF pictures as independent Word picture objects, positioned
+            // against the page rather than flattening them into a page screenshot.
+            uint wordImageId = (uint)(pagePosition * 10000 + 1);
+            foreach (var imageItem in ExtractPageImages(page))
+            {
+                var imagePart = mainPart.AddImagePart(ImagePartType.Png);
+                using (var imageStream = new MemoryStream(imageItem.PngBytes))
+                    imagePart.FeedData(imageStream);
+                string relationshipId = mainPart.GetIdOfPart(imagePart);
+                body.Append(CreateWordFloatingImageParagraph(
+                    relationshipId,
+                    wordImageId++,
+                    (long)Math.Round(imageItem.X * 12700d),
+                    (long)Math.Round(imageItem.Y * 12700d),
+                    Math.Max(2000, (long)Math.Round(imageItem.Width * 12700d)),
+                    Math.Max(10000, (long)Math.Round(imageItem.Height * 12700d))));
+            }
+
             if (pagePosition < targets.Count - 1)
                 body.Append(new W.Paragraph(new W.Run(new W.Break { Type = BreakValues.Page })));
         }
@@ -1074,30 +1092,7 @@ public static class OfficeConversionService
                         sourceFont.Contains("Oblique", StringComparison.OrdinalIgnoreCase));
             }).ToList();
 
-            var imageItems = new List<PowerPointImageItem>();
-            foreach (var pdfImage in sourcePage.GetImages())
-            {
-                byte[]? imagePng = null;
-                if (!pdfImage.TryGetPng(out imagePng) || imagePng is null)
-                {
-                    using var decoded = SKBitmap.Decode(pdfImage.RawBytes.ToArray());
-                    if (decoded is not null)
-                    {
-                        using var decodedImage = SKImage.FromBitmap(decoded);
-                        using var encoded = decodedImage.Encode(SKEncodedImageFormat.Png, 100);
-                        imagePng = encoded.ToArray();
-                    }
-                }
-
-                if (imagePng is null) continue;
-                var bounds = pdfImage.Bounds;
-                imageItems.Add(new PowerPointImageItem(
-                    imagePng,
-                    bounds.Left,
-                    meta.HeightPt - bounds.Top,
-                    Math.Max(1, bounds.Width),
-                    Math.Max(1, bounds.Height)));
-            }
+            var imageItems = ExtractPageImages(sourcePage);
 
             int renderDpi = Math.Clamp(dpi, 72, 600);
             double renderScale = renderDpi / 72d;
@@ -1169,7 +1164,37 @@ public static class OfficeConversionService
         string Text, double X, double Y, double Width, double Height,
         string FontFamily, string ColorHex, double FontSize, bool Bold, bool Italic);
 
-    private sealed record PowerPointImageItem(byte[] PngBytes, double X, double Y, double Width, double Height);
+    private sealed record PdfImageItem(byte[] PngBytes, double X, double Y, double Width, double Height);
+
+    private static List<PdfImageItem> ExtractPageImages(UglyToad.PdfPig.Content.Page page)
+    {
+        var images = new List<PdfImageItem>();
+        foreach (var pdfImage in page.GetImages())
+        {
+            byte[]? imagePng = null;
+            if (!pdfImage.TryGetPng(out imagePng) || imagePng is null)
+            {
+                using var decoded = SKBitmap.Decode(pdfImage.RawBytes.ToArray());
+                if (decoded is not null)
+                {
+                    using var decodedImage = SKImage.FromBitmap(decoded);
+                    using var encoded = decodedImage.Encode(SKEncodedImageFormat.Png, 100);
+                    imagePng = encoded.ToArray();
+                }
+            }
+
+            if (imagePng is null) continue;
+            var bounds = pdfImage.Bounds;
+            images.Add(new PdfImageItem(
+                imagePng,
+                bounds.Left,
+                page.Height - bounds.Top,
+                Math.Max(1, bounds.Width),
+                Math.Max(1, bounds.Height)));
+        }
+
+        return images;
+    }
 
     private static byte[] MaskPdfTextAndImagesForPowerPoint(
         byte[] pagePng,
@@ -1509,6 +1534,53 @@ public static class OfficeConversionService
             colNumber = (colNumber - mod) / 26;
         }
         return sb.ToString();
+    }
+
+    private static W.Paragraph CreateWordFloatingImageParagraph(
+        string relationshipId, uint id, long xEmu, long yEmu, long widthEmu, long heightEmu)
+    {
+        var picture = new A.Graphic(
+            new A.GraphicData(
+                new PIC.Picture(
+                    new PIC.NonVisualPictureProperties(
+                        new PIC.NonVisualDrawingProperties { Id = id, Name = $"PDF image {id}" },
+                        new PIC.NonVisualPictureDrawingProperties()),
+                    new PIC.BlipFill(
+                        new A.Blip { Embed = relationshipId },
+                        new A.Stretch(new A.FillRectangle())),
+                    new PIC.ShapeProperties(
+                        new A.Transform2D(
+                            new A.Offset { X = 0L, Y = 0L },
+                            new A.Extents { Cx = widthEmu, Cy = heightEmu }),
+                        new A.PresetGeometry(new A.AdjustValueList()) { Preset = A.ShapeTypeValues.Rectangle })))
+            { Uri = "http://schemas.openxmlformats.org/drawingml/2006/picture" });
+
+        var anchor = new DW.Anchor(
+            new DW.SimplePosition { X = 0L, Y = 0L },
+            new DW.HorizontalPosition(new DW.PositionOffset(xEmu.ToString(CultureInfo.InvariantCulture)))
+                { RelativeFrom = DW.HorizontalRelativePositionValues.Page },
+            new DW.VerticalPosition(new DW.PositionOffset(yEmu.ToString(CultureInfo.InvariantCulture)))
+                { RelativeFrom = DW.VerticalRelativePositionValues.Page },
+            new DW.Extent { Cx = widthEmu, Cy = heightEmu },
+            new DW.EffectExtent { LeftEdge = 0L, TopEdge = 0L, RightEdge = 0L, BottomEdge = 0L },
+            new DW.WrapNone(),
+            new DW.DocProperties { Id = id, Name = $"PDF image {id}" },
+            new DW.NonVisualGraphicFrameDrawingProperties(new A.GraphicFrameLocks { NoChangeAspect = true }),
+            picture)
+        {
+            DistanceFromTop = 0U,
+            DistanceFromBottom = 0U,
+            DistanceFromLeft = 0U,
+            DistanceFromRight = 0U,
+            SimplePos = false,
+            RelativeHeight = id * 1024U,
+            BehindDoc = true,
+            Locked = false,
+            LayoutInCell = true,
+            AllowOverlap = true
+        };
+
+        return new W.Paragraph(new W.Run(new W.Drawing(anchor)));
     }
 
     private static W.Paragraph CreateWordImageParagraph(string relId, uint id, long emuWidth, long emuHeight)
