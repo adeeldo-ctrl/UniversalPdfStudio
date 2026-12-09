@@ -1142,7 +1142,10 @@ public sealed class MainViewModel : ObservableObject
     {
         if (ActiveTab is null) return;
         var tab = ActiveTab;
-        var options = new ToolOptionsDialog(ToolDialogKind.ReplacePages, tab.PageCount)
+        var options = new ToolOptionsDialog(
+            ToolDialogKind.ReplacePages,
+            tab.PageCount,
+            initialPageIndex: tab.CurrentPageIndex)
         {
             Owner = Application.Current.MainWindow
         };
