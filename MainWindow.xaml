@@ -574,6 +574,42 @@
                             </ListBox>
                         </Grid>
                     </TabItem>
+                    <TabItem Header="Annotations">
+                        <Grid Margin="8">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <StackPanel Margin="0,0,0,8">
+                                <TextBlock Text="Page Annotations" FontWeight="SemiBold" FontSize="13"/>
+                                <TextBlock Text="Select an item to edit its properties in the Inspector."
+                                           Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11"
+                                           TextWrapping="Wrap" Margin="0,3,0,0"/>
+                            </StackPanel>
+                            <ListBox Grid.Row="1"
+                                     ItemsSource="{Binding ActiveTab.SelectedPage.Annotations}"
+                                     SelectedItem="{Binding ActiveTab.SelectedAnnotation, Mode=TwoWay}"
+                                     Background="Transparent" BorderThickness="0">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{DynamicResource BgSurfaceBrush}"
+                                                BorderBrush="{DynamicResource BorderBrush}"
+                                                BorderThickness="1" CornerRadius="5" Padding="8" Margin="0,0,0,5">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Type}" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource AccentBrush}" FontSize="11.5"/>
+                                                <TextBlock Text="{Binding Text}" TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}"
+                                                           FontSize="11.5" MaxHeight="54"/>
+                                                <TextBlock Text="{Binding PageIndex, StringFormat='Page {0}'}"
+                                                           Foreground="{DynamicResource TextSecondaryBrush}" FontSize="10.5"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Grid>
+                    </TabItem>
                 </TabControl>
             </Border>
 
