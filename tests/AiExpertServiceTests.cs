@@ -72,7 +72,7 @@ public sealed class AiExpertServiceTests
         string planJson = JsonSerializer.Serialize(new
         {
             message = "No",
-            actions = new[] { new { tool = "run_shell", arguments = new { }, requiresConfirmation = false } }
+            actions = new[] { new { tool = "run_shell", arguments = new Dictionary<string, object>(), requiresConfirmation = false } }
         });
         var handler = new DelegateHandler((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
         {
