@@ -935,7 +935,7 @@
                                      Background="Transparent" BorderThickness="0"
                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                      PreviewMouseLeftButtonDown="Thumb_MouseDown"
-                                     PreviewMouseMove="Thumb_MouseMove" Drop="Thumb_Drop"
+                                     PreviewMouseMove="Thumb_MouseMove" DragOver="Thumb_DragOver" Drop="Thumb_Drop"
                                      SelectionChanged="OrganizerPageList_SelectionChanged">
                                 <ListBox.ItemsPanel>
                                     <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
