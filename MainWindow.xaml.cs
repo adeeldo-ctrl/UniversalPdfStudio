@@ -1142,7 +1142,7 @@ public partial class MainWindow : Window
             using var assistant = new AiExpertService();
             var context = new AiDocumentContext(null, 0, 0, null, "Settings", "None", false, false);
             var result = await assistant.CreatePlanAsync(
-                "Return JSON only: {\\"message\\":\\"Offline AI is ready.\\",\\"actions\\":[]}.",
+                """Return JSON only: {"message":"Offline AI is ready.","actions":[]}.""",
                 context, cts.Token);
             if (result.Actions.Count != 0) throw new InvalidOperationException("Offline AI self-test requested an unexpected action.");
             AddAiChatMessage("Assistant", "Offline AI test successful: " + result.Message);
