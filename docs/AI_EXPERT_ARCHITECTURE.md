@@ -77,3 +77,9 @@ A real conversational expert requires a language model provider. Implement a pro
 - The AI Cancel control remains available while a multi-step plan is executing and stops the sequence between actions. A currently running application operation is allowed to finish; the UI now reports that completed actions remain applied and that Undo may be used.
 - Each planned action now rechecks the expected active tab and page. If the user changes documents/pages mid-sequence, remaining actions stop; only document-opening/closing/conversion workflows are allowed to intentionally change the active tab.
 - Registry tests now require every tool to expose the workflow metadata consumed by the model planner. These tests are added but remain unexecuted.
+
+## Windows verification result — 2026-12-09
+
+The current implementation snapshot was compiled on Windows x64 as part of the test project build. The consolidated suite passed **25/25 tests** with zero failures. This includes deterministic AI provider adapter tests and synthetic DOCX/XLSX/PPTX export regression tests. Run: https://github.com/adeeldo-ctrl/UniversalPdfStudio/actions/runs/48257364630
+
+This does not mean the AI is fully release-ready: no provider is configured on the user's machine, provider connection and WPF interactive workflows remain untested, and the PDF-content-aware AI feature is still absent.
