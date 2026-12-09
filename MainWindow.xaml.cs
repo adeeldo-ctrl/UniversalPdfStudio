@@ -1328,6 +1328,28 @@ public partial class MainWindow : Window
             case "save_as_pdf": await SaveAfterInlineCommitAsync(forceSaveAs: true); break;
             case "undo": ViewModel.Undo(); break;
             case "redo": ViewModel.Redo(); break;
+            case "create_blank_pdf": ViewModel.CreateNewBlankTab(); break;
+            case "open_files": ViewModel.OpenFilesDialog(); break;
+            case "close_active_pdf": ViewModel.CloseTab(ViewModel.ActiveTab!); break;
+            case "insert_first_page_from_pdf": await ViewModel.InsertFirstPageFromPdfAsync(); break;
+            case "convert_word_to_pdf": await ViewModel.ConvertWordToPdfAsync(); break;
+            case "convert_excel_to_pdf": await ViewModel.ConvertExcelToPdfAsync(); break;
+            case "convert_powerpoint_to_pdf": await ViewModel.ConvertPowerPointToPdfAsync(); break;
+            case "convert_images_to_pdf": await ViewModel.ConvertImagesToPdfAsync(); break;
+            case "export_jpeg": await ViewModel.ConvertPdfToImagesAsync(ExportImageFormat.Jpg); break;
+            case "export_png": await ViewModel.ConvertPdfToImagesAsync(ExportImageFormat.Png); break;
+            case "protect_pdf": ProtectPdf_Click(this, new RoutedEventArgs()); break;
+            case "replace_selected_image": ViewModel.ReplaceSelectedAnnotationImage(); break;
+            case "reload_form_fields": await ViewModel.LoadFormFieldsAsync(); ShowWorkspace("Forms"); break;
+            case "apply_form_changes": await ViewModel.ApplyFormFieldsAsync(); break;
+            case "search_pdf":
+                if (plan.Arguments.TryGetValue("query", out var searchValue) && searchValue.ValueKind == System.Text.Json.JsonValueKind.String)
+                {
+                    ViewModel.ActiveTab!.SearchQuery = searchValue.GetString() ?? string.Empty;
+                    await ViewModel.ExecuteSearchAsync();
+                }
+                break;
+            case "clear_search": ViewModel.ClearSearch(); break;
             case "format_selected_text":
                 ApplyAiTextFormattingFromPlan(plan.Arguments);
                 break;
