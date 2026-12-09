@@ -1564,6 +1564,29 @@ public partial class MainWindow : Window
         }
     }
 
+    private void Thumb_DragOver(object sender, DragEventArgs e)
+    {
+        if (e.Data.GetDataPresent(typeof(int[])))
+        {
+            e.Effects = DragDropEffects.Move;
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Data.GetDataPresent(DataFormats.FileDrop) &&
+            e.Data.GetData(DataFormats.FileDrop) is string[] paths &&
+            paths.Any(path => string.Equals(
+                System.IO.Path.GetExtension(path), ".pdf", StringComparison.OrdinalIgnoreCase)))
+        {
+            e.Effects = DragDropEffects.Copy;
+            e.Handled = true;
+            return;
+        }
+
+        e.Effects = DragDropEffects.None;
+        e.Handled = true;
+    }
+
     private async void Thumb_Drop(object sender, DragEventArgs e)
     {
         var targetItem = FindAncestor<ListBoxItem>((DependencyObject)e.OriginalSource);
