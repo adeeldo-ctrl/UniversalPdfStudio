@@ -733,6 +733,43 @@
                     </StackPanel>
                         </ScrollViewer>
                     </TabItem>
+                    <TabItem Header="Page">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel Margin="2,4">
+                                <TextBlock Text="Page Navigation" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                                <TextBlock Text="{Binding ActiveTab.CurrentPageIndex, StringFormat='Selected page index: {0}'}"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                                <TextBlock Text="{Binding ActiveTab.PageCount, StringFormat='Pages in document: {0}'}"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,12"/>
+                                <Grid Margin="0,0,0,12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="8"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Button Content="← Previous" Style="{StaticResource SecondaryButtonStyle}" Click="PrevPage_Click"/>
+                                    <Button Grid.Column="2" Content="Next →" Style="{StaticResource SecondaryButtonStyle}" Click="NextPage_Click"/>
+                                </Grid>
+                                <TextBlock Text="Zoom" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                                <Slider Minimum="0.2" Maximum="3" Value="{Binding ActiveTab.Zoom, Mode=TwoWay}" SmallChange="0.05"
+                                        LargeChange="0.1" Margin="0,0,0,4"/>
+                                <WrapPanel Margin="0,0,0,14">
+                                    <Button Content="Fit Page" Style="{StaticResource SecondaryButtonStyle}" Click="FitPage_Click" Margin="0,0,6,6"/>
+                                    <Button Content="Fit Width" Style="{StaticResource SecondaryButtonStyle}" Click="FitWidth_Click" Margin="0,0,6,6"/>
+                                </WrapPanel>
+                                <Separator Background="{DynamicResource BorderBrush}" Margin="0,0,0,12"/>
+                                <TextBlock Text="Page Actions" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                                <Button Content="Rotate Left" Style="{StaticResource SidebarUtilityButtonStyle}" Click="RotateLeft_Click" HorizontalContentAlignment="Left"/>
+                                <Button Content="Rotate Right" Style="{StaticResource SidebarUtilityButtonStyle}" Click="RotateRight_Click" HorizontalContentAlignment="Left"/>
+                                <Button Content="Move Page Up" Style="{StaticResource SidebarUtilityButtonStyle}" Click="MoveUp_Click" HorizontalContentAlignment="Left"/>
+                                <Button Content="Move Page Down" Style="{StaticResource SidebarUtilityButtonStyle}" Click="MoveDown_Click" HorizontalContentAlignment="Left"/>
+                                <Button Content="Insert Blank Page" Style="{StaticResource SidebarUtilityButtonStyle}" Click="InsertPage_Click" HorizontalContentAlignment="Left"/>
+                                <Button Content="Duplicate Page" Style="{StaticResource SidebarUtilityButtonStyle}" Click="DuplicatePage_Click" HorizontalContentAlignment="Left"/>
+                                <Button Content="Extract Pages..." Style="{StaticResource SidebarUtilityButtonStyle}" Click="ExtractPages_Click" HorizontalContentAlignment="Left"/>
+                                <Button Content="Delete Current Page" Style="{StaticResource SidebarUtilityButtonStyle}" Click="DeletePage_Click" HorizontalContentAlignment="Left"/>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
                 </TabControl>
             </Border>
         </Grid>
