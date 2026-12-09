@@ -1138,17 +1138,19 @@ public partial class MainWindow : Window
         }
     }
 
-    private void AddAiChatMessage(string role, string message)
+    private TextBlock AddAiChatMessage(string role, string message)
     {
-        AiChatHistory.Children.Add(new TextBlock
+        var item = new TextBlock
         {
             Text = $"{role}: {message}",
             TextWrapping = TextWrapping.Wrap,
             Foreground = role == "You" ? (Brush)FindResource("AccentBrush") : (Brush)FindResource("TextPrimaryBrush"),
             Margin = new Thickness(0, 0, 0, 10)
-        });
+        };
+        AiChatHistory.Children.Add(item);
         AiChatHistory.UpdateLayout();
         AiChatScroll?.ScrollToEnd();
+        return item;
     }
 
     private async void AiSend_Click(object sender, RoutedEventArgs e)
@@ -1171,9 +1173,9 @@ public partial class MainWindow : Window
                 tab?.IsDirty ?? false);
 
             using var assistant = new AiExpertService();
-            AddAiChatMessage("Assistant", "Aapki request samajh raha hoon…");
+            var pendingMessage = AddAiChatMessage("Assistant", "Aapki request samajh raha hoon…");
             var plan = await assistant.CreatePlanAsync(prompt, context);
-            AiChatHistory.Children.RemoveAt(AiChatHistory.Children.Count - 1);
+            AiChatHistory.Children.Remove(pendingMessage);
 
             if (!string.IsNullOrWhiteSpace(plan.Message))
                 AddAiChatMessage("Assistant", plan.Message);
