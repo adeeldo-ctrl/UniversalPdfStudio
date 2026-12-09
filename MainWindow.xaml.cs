@@ -1125,8 +1125,8 @@ public partial class MainWindow : Window
 
     private void CloseActiveTabMenu_Click(object sender, RoutedEventArgs e)
     {
-        if (ViewModel.ActiveTab is not null)
-            CloseTab_Click(sender, e);
+        if (ViewModel.ActiveTab is { } activeTab)
+            ViewModel.CloseTab(activeTab);
     }
 
     private void AlignText_Click(object sender, RoutedEventArgs e)
