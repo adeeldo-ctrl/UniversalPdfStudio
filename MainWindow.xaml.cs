@@ -1196,35 +1196,39 @@ public partial class MainWindow : Window
             AiChatHistory.Children.Remove(pendingMessage);
             AiCancelButton.IsEnabled = false;
             if (!string.IsNullOrWhiteSpace(plan.Message)) AddAiChatMessage("Assistant", plan.Message);
-            if (plan.Tool is null) return;
+            if (plan.Actions.Count == 0) return;
             if (!ReferenceEquals(tab, ViewModel.ActiveTab) || capturedPageNumber != (ViewModel.ActiveTab?.CurrentPageNumber ?? 0))
             {
                 AddAiChatMessage("Assistant", "PDF ya selected page request ke dauran badal gaya. Safety ke liye action nahi chalaya; request dobara dein.");
                 return;
             }
-            if (plan.Tool == "format_selected_text" && !ReferenceEquals(capturedSelection, ViewModel.ActiveTab?.SelectedAnnotation))
+            if (plan.Actions.Any(action => action.Tool == "format_selected_text") && !ReferenceEquals(capturedSelection, ViewModel.ActiveTab?.SelectedAnnotation))
             {
                 AddAiChatMessage("Assistant", "Selected text request ke dauran badal gaya. Safety ke liye formatting apply nahi hui.");
                 return;
             }
-            if (!AiToolRegistry.Contains(plan.Tool))
+            foreach (var action in plan.Actions)
             {
-                AddAiChatMessage("Assistant", "Security check ne is action ko rok diya; koi PDF change nahi ki gayi.");
-                return;
+                if (!AiToolRegistry.Contains(action.Tool))
+                {
+                    AddAiChatMessage("Assistant", "Security check ne ek unregistered action rok diya; baqi actions bhi stop kar diye.");
+                    return;
+                }
+                if (ViewModel.ActiveTab is null && AiToolRequiresDocument(action.Tool))
+                {
+                    AddAiChatMessage("Assistant", "Action '" + action.Tool + "' ke liye pehle PDF open karein.");
+                    return;
+                }
+                bool mustConfirm = action.RequiresConfirmation || AiToolRegistry.Find(action.Tool)?.Destructive == true;
+                if (mustConfirm && MessageBox.Show(
+                        "AI assistant wants to run: " + action.Tool.Replace('_', ' ') + ". Continue?",
+                        "Confirm AI action", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+                {
+                    AddAiChatMessage("Assistant", "Action cancel kar di. Baqi planned actions execute nahi kiye.");
+                    return;
+                }
+                await ExecuteAiToolAsync(new AiExpertPlan(plan.Message, action.Tool, action.Arguments, action.RequiresConfirmation, new[] { action }));
             }
-            if (ViewModel.ActiveTab is null && plan.Tool != "open_watermark")
-            {
-                AddAiChatMessage("Assistant", "Is action ke liye pehle PDF open karein.");
-                return;
-            }
-            bool mustConfirm = plan.RequiresConfirmation || AiToolRegistry.Find(plan.Tool)?.Destructive == true;
-            if (mustConfirm && MessageBox.Show($"AI assistant wants to run: {plan.Tool.Replace('_', ' ')}. Continue?",
-                    "Confirm AI action", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
-            {
-                AddAiChatMessage("Assistant", "Action cancel kar di. PDF mein koi change nahi ki gayi.");
-                return;
-            }
-            await ExecuteAiToolAsync(plan);
         }
         catch (TaskCanceledException)
         {
@@ -1252,6 +1256,12 @@ public partial class MainWindow : Window
         if (WorkspaceLandingPanel.Visibility == Visibility.Visible) return WorkspaceTitleText.Text;
         return _isPdfEditMode ? "Edit PDF" : "View PDF";
     }
+
+    private static bool AiToolRequiresDocument(string tool) => tool is not (
+        "create_blank_pdf" or "open_files" or "open_view_workspace" or "open_edit_workspace" or
+        "open_scan_ocr_workspace" or "open_combine_workspace" or "open_sign_workspace" or
+        "open_protect_workspace" or "open_forms_workspace" or "open_organize_workspace" or
+        "open_export_workspace");
 
     private int ResolveAiPageIndex(AiExpertPlan plan)
     {
