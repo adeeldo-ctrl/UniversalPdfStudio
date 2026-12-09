@@ -176,11 +176,27 @@ public partial class MainWindow : Window
         if (workspace == "Organize Pages")
         {
             ReturnToViewMode();
-            ShowDocumentWorkspace();
+
+            // Keep Organize Pages as its dedicated thumbnail-grid workspace.
+            // Showing the normal document viewer here was an accidental regression.
+            DocumentWorkspaceGrid.Visibility = Visibility.Collapsed;
+            WorkspaceLandingPanel.Visibility = Visibility.Collapsed;
+            FormsWorkspacePanel.Visibility = Visibility.Collapsed;
+            CombineFilesPanel.Visibility = Visibility.Collapsed;
+            OrganizePagesPanel.Visibility = Visibility.Visible;
+            NormalActionRibbon.Visibility = Visibility.Collapsed;
+            EditPdfRibbon.Visibility = Visibility.Collapsed;
+
             if (ViewModel.ActiveTab is null)
+            {
                 ViewModel.StatusMessage = "Open a PDF to organize its pages.";
+                OrganizerSelectionText.Text = "Open a PDF to display its page thumbnails.";
+            }
             else
-                ViewModel.StatusMessage = $"Organize Pages — {ViewModel.ActiveTab.PageCount} pages. Use the page thumbnails and sidebar actions to reorder, rotate, insert, or delete pages.";
+            {
+                ViewModel.StatusMessage = $"Organize Pages — {ViewModel.ActiveTab.PageCount} pages. Drag thumbnails to reorder; use + before/after to insert another PDF at that position.";
+                OrganizerSelectionText.Text = $"Select a page — {ViewModel.ActiveTab.PageCount} pages";
+            }
             return;
         }
 
