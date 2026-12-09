@@ -48,11 +48,17 @@ public sealed record AiExpertPlan(
 /// </summary>
 public sealed class AiExpertService : IDisposable
 {
-    private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromSeconds(90) };
+    private static readonly HttpClient SharedClient = new() { Timeout = TimeSpan.FromSeconds(90) };
+    private readonly HttpClient _httpClient;
     private readonly AiExpertOptions _options;
 
-    public AiExpertService(AiExpertOptions? options = null) =>
+    public AiExpertService(AiExpertOptions? options = null, HttpClient? httpClient = null)
+    {
         _options = options ?? AiExpertOptions.FromEnvironment();
+        // Tests may inject a deterministic handler; production shares the configured client.
+        // The caller owns an injected HttpClient, while the shared production client is process-wide.
+        _httpClient = httpClient ?? SharedClient;
+    }
 
     public async Task<AiExpertPlan> CreatePlanAsync(
         string userMessage,
@@ -102,7 +108,7 @@ public sealed class AiExpertService : IDisposable
         if (!string.IsNullOrWhiteSpace(_options.ApiKey))
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _options.ApiKey);
 
-        using var response = await Client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        using var response = await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
         var responseText = await response.Content.ReadAsStringAsync(cancellationToken);
         if (!response.IsSuccessStatusCode)
             throw new InvalidOperationException($"AI provider returned {(int)response.StatusCode}: {Trim(responseText, 700)}");
