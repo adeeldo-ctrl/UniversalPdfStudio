@@ -80,7 +80,7 @@ A real conversational expert requires a language model provider. Implement a pro
 
 ## Windows verification result — 2026-12-09
 
-The current implementation snapshot was compiled on Windows x64 as part of the test project build. The consolidated suite passed **28/28 tests** with zero failures. This includes deterministic AI provider adapter tests, bounded opt-in PDF text extraction tests, and synthetic DOCX/XLSX/PPTX export regression tests. Run: https://github.com/adeeldo-ctrl/UniversalPdfStudio/actions/runs/48258256678
+The current implementation snapshot was compiled on Windows x64 as part of the test project build. The consolidated suite passed **29/29 tests** with zero failures. This includes deterministic AI provider adapter tests, bounded opt-in PDF text extraction tests, and synthetic DOCX/XLSX/PPTX export regression tests. Run: https://github.com/adeeldo-ctrl/UniversalPdfStudio/actions/runs/48258738346
 
 This does not mean the AI is fully release-ready: no provider is configured on the user's machine, provider connection and WPF interactive workflows remain untested. A bounded, page-labeled PDF text excerpt is now available only when the user explicitly enables Include PDF text context; page images and visual layout are not sent.
 
