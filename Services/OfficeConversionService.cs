@@ -36,50 +36,66 @@ public static class OfficeConversionService
             : Enumerable.Range(0, pdf.NumberOfPages)).ToList();
         if (targets.Count == 0) throw new InvalidOperationException("The selected page range contains no pages.");
 
-        // A PDF page is a positioned canvas, not a flowing text document.
-        // Reconstructing extracted words as paragraphs destroys columns,
-        // tables, heading positions, graphics and precise spacing. Embed a
-        // high-resolution page snapshot so the DOCX matches the source page.
+        // Rebuild PDF text as native Word paragraphs and runs. Text remains editable.
         using var wordDoc = WordprocessingDocument.Create(outputDocxPath, WordprocessingDocumentType.Document);
         var mainPart = wordDoc.AddMainDocumentPart();
         mainPart.Document = new W.Document(new W.Body());
         var body = mainPart.Document.Body!;
-        uint imageId = 1;
 
-        foreach (int pageIndex in targets)
+        for (int pagePosition = 0; pagePosition < targets.Count; pagePosition++)
         {
-            progress?.Report((targets.IndexOf(pageIndex) + 1, targets.Count));
+            int pageIndex = targets[pagePosition];
+            progress?.Report((pagePosition + 1, targets.Count));
             var page = pdf.GetPage(pageIndex + 1);
-            byte[] png = PdfRenderService.RenderPagePngBytes(pdfBytes, pageIndex, 220);
+            var lines = GroupWordsIntoLines(page.GetWords().ToList());
+            double typicalHeight = lines.Count == 0 ? 10 :
+                lines.Select(line => line.Average(word => word.BoundingBox.Height))
+                     .OrderBy(height => height).ElementAt(lines.Count / 2);
 
-            var imagePart = mainPart.AddImagePart(ImagePartType.Png);
-            using (var stream = new MemoryStream(png))
-                imagePart.FeedData(stream);
+            foreach (var line in lines)
+            {
+                var ordered = line.OrderBy(word => word.BoundingBox.Left).ToList();
+                if (ordered.Count == 0) continue;
+                string lineText = string.Join(" ", ordered.Select(word => word.Text)).Trim();
+                if (lineText.Length == 0) continue;
 
-            const long maxWidthEmu = 7315200L;  // 8 inches
-            const long maxHeightEmu = 9601200L; // 10.5 inches
-            double sourceWidthEmu = page.Width * 12700d;
-            double sourceHeightEmu = page.Height * 12700d;
-            double scale = Math.Min(maxWidthEmu / sourceWidthEmu, maxHeightEmu / sourceHeightEmu);
-            long imageWidth = Math.Max(1L, (long)Math.Round(sourceWidthEmu * scale));
-            long imageHeight = Math.Max(1L, (long)Math.Round(sourceHeightEmu * scale));
-            string relationshipId = mainPart.GetIdOfPart(imagePart);
+                double lineHeight = ordered.Average(word => word.BoundingBox.Height);
+                bool heading = lineHeight >= typicalHeight * 1.22 &&
+                    lineText.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length <= 18;
+                bool title = heading && lineHeight >= typicalHeight * 1.55;
+                int fontHalfPoints = (int)Math.Clamp(Math.Round(lineHeight * 2), heading ? 24 : 18, 56);
+                int leftIndentTwips = (int)Math.Clamp(Math.Round(ordered[0].BoundingBox.Left * 20), 0, 9000);
 
-            var imageParagraph = CreateWordImageParagraph(relationshipId, imageId++, imageWidth, imageHeight);
-            imageParagraph.ParagraphProperties = new W.ParagraphProperties(
-                new W.Justification { Val = W.JustificationValues.Center },
-                new W.SpacingBetweenLines { Before = "0", After = "0", Line = "240", LineRule = W.LineSpacingRuleValues.Auto });
-            body.Append(imageParagraph);
+                var runProperties = new W.RunProperties(
+                    new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial", ComplexScript = "Arial" },
+                    new W.FontSize { Val = fontHalfPoints.ToString(CultureInfo.InvariantCulture) });
+                if (heading) runProperties.Append(new W.Bold());
+                var run = new W.Run(runProperties,
+                    new W.Text(lineText) { Space = SpaceProcessingModeValues.Preserve });
+                var paragraphProperties = new W.ParagraphProperties(
+                    new W.Indentation { Left = leftIndentTwips.ToString(CultureInfo.InvariantCulture) },
+                    new W.SpacingBetweenLines
+                    {
+                        Before = heading ? "100" : "0",
+                        After = heading ? "80" : "35",
+                        Line = "240",
+                        LineRule = W.LineSpacingRuleValues.Auto
+                    });
+                if (heading)
+                    paragraphProperties.Append(new W.ParagraphStyleId { Val = title ? "Title" : "Heading1" });
+                body.Append(new W.Paragraph(paragraphProperties, run));
+            }
 
-            if (pageIndex != targets[^1])
+            if (pagePosition < targets.Count - 1)
                 body.Append(new W.Paragraph(new W.Run(new W.Break { Type = BreakValues.Page })));
         }
 
-        // Letter canvas with small margins; each source page image is centered
-        // and proportionally fitted, retaining its complete original appearance.
+        var firstPage = pdf.GetPage(targets[0] + 1);
+        uint pageWidth = (uint)Math.Clamp(Math.Round(firstPage.Width * 20), 7200, 31680);
+        uint pageHeight = (uint)Math.Clamp(Math.Round(firstPage.Height * 20), 7200, 31680);
         body.Append(new W.SectionProperties(
-            new W.PageSize { Width = 12240U, Height = 15840U },
-            new W.PageMargin { Top = 360, Bottom = 360, Left = 360U, Right = 360U, Header = 0U, Footer = 0U, Gutter = 0U }));
+            new W.PageSize { Width = pageWidth, Height = pageHeight },
+            new W.PageMargin { Top = 360, Bottom = 360, Left = 480U, Right = 480U, Header = 0U, Footer = 0U, Gutter = 0U }));
         mainPart.Document.Save();
     }
 
