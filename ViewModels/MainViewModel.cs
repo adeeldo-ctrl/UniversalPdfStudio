@@ -1449,10 +1449,10 @@ public sealed class MainViewModel : ObservableObject
             // Render and package on the owning dispatcher to avoid cross-thread access
             // inside the PDF rendering stack.
             OfficeConversionService.PdfToPowerPoint(baked, dlg.FileName, targets, optDlg.SelectedImageDpi, progress);
-            StatusMessage = $"Exported {targets.Count} visual slide(s) to {Path.GetFileName(dlg.FileName)}.";
+            StatusMessage = $"Exported {targets.Count} editable slide(s) to {Path.GetFileName(dlg.FileName)}.";
             AddActivityEntry("Exported PDF to PowerPoint", Path.GetFileName(dlg.FileName));
             MessageBox.Show(
-                $"Exported {targets.Count} PDF page(s) as image-based slides:\n{dlg.FileName}\n\nSlide contents are visual snapshots and are not editable PowerPoint text or shapes.",
+                $"Exported {targets.Count} PDF page(s) to PowerPoint:\n{dlg.FileName}\n\nDetected text is placed in editable text boxes and extracted pictures are separate editable image objects. Remaining page artwork and graphics may stay as a masked raster background.",
                 "PDF to PowerPoint", MessageBoxButton.OK, MessageBoxImage.Information);
         });
     }
