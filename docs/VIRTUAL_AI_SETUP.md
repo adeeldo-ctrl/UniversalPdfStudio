@@ -27,7 +27,7 @@ API keys entered in the settings panel are stored in the current Windows user's 
 
 - The model produces structured action plans; PDF EDITOR validates every action against the typed registry before execution.
 - A plan may contain up to 8 ordered actions. Registered destructive actions require confirmation.
-- The current registry exposes 57 PDF/workspace actions, including page operations, conversions, forms, OCR, protection, search, compare, printing, and navigation.
+- The current registry exposes 64 PDF/workspace actions, including page operations, conversions, forms, OCR, protection, search, compare, printing, and navigation.
 - The model receives document metadata only. It cannot answer questions that require reading or visually inspecting the PDF's actual page contents in this integration.
 - Conversion fidelity, OCR recognition and font reconstruction still depend on the source PDF and installed engines/fonts; the AI does not remove those limitations.
 - Runtime/provider tests and final release verification remain required. This setup document does not indicate that the AI integration has been runtime-verified.
