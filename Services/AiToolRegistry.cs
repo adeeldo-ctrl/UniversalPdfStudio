@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace UniversalPdfStudio.Services;
 
-public enum AiArgumentType { String, Number, Boolean }
+public enum AiArgumentType { String, Number, Integer, Boolean }
 
 public sealed record AiToolParameter(AiArgumentType Type, bool Required = false, double? Minimum = null, double? Maximum = null);
 public sealed record AiToolDefinition(
@@ -32,22 +32,22 @@ public static class AiToolRegistry
             ["export_powerpoint"] = Tool("Export current PDF to editable PowerPoint."),
             ["export_excel"] = Tool("Export current PDF to Excel."),
             ["rotate_left"] = new AiToolDefinition("rotate_left", "Rotate current page or requested page left by 90 degrees.",
-                new Dictionary<string, AiToolParameter> { ["pageNumber"] = new(AiArgumentType.Number, Minimum: 1, Maximum: 99999) }),
+                new Dictionary<string, AiToolParameter> { ["pageNumber"] = new(AiArgumentType.Integer, Minimum: 1, Maximum: 99999) }),
             ["rotate_right"] = new AiToolDefinition("rotate_right", "Rotate current page or requested page right by 90 degrees.",
-                new Dictionary<string, AiToolParameter> { ["pageNumber"] = new(AiArgumentType.Number, Minimum: 1, Maximum: 99999) }),
+                new Dictionary<string, AiToolParameter> { ["pageNumber"] = new(AiArgumentType.Integer, Minimum: 1, Maximum: 99999) }),
             ["insert_blank_page"] = Tool("Insert a blank page after the current page."),
             ["delete_current_page"] = new AiToolDefinition("delete_current_page", "Delete current or requested page.",
-                new Dictionary<string, AiToolParameter> { ["pageNumber"] = new(AiArgumentType.Number, Minimum: 1, Maximum: 99999) }, Destructive: true),
+                new Dictionary<string, AiToolParameter> { ["pageNumber"] = new(AiArgumentType.Integer, Minimum: 1, Maximum: 99999) }, Destructive: true),
             ["move_page_up"] = Tool("Move current page one position earlier."),
             ["move_page_down"] = Tool("Move current page one position later."),
             ["select_highlight_tool"] = Tool("Select highlight tool for user to mark an area."),
             ["select_edit_text_tool"] = Tool("Select Edit Content tool."),
             ["select_add_text_tool"] = Tool("Select Add Text tool."),
             ["save_pdf"] = Tool("Save current PDF."),
-            ["navigate_to_page"] = new AiToolDefinition("navigate_to_page", "Navigate to the specified page number.", new Dictionary<string, AiToolParameter> { ["pageNumber"] = new(AiArgumentType.Number, Required: true, Minimum: 1, Maximum: 99999) }),
+            ["navigate_to_page"] = new AiToolDefinition("navigate_to_page", "Navigate to the specified page number.", new Dictionary<string, AiToolParameter> { ["pageNumber"] = new(AiArgumentType.Integer, Required: true, Minimum: 1, Maximum: 99999) }),
             ["duplicate_current_page"] = Tool("Duplicate the current page."),
             ["insert_pdf_pages"] = Tool("Open a PDF picker and insert all pages after the current page."),
-            ["insert_pdf_pages_before"] = new AiToolDefinition("insert_pdf_pages_before", "Open a PDF picker and insert all pages before the requested/current page.", new Dictionary<string, AiToolParameter> { ["pageNumber"] = new(AiArgumentType.Number, Minimum: 1, Maximum: 99999) }),
+            ["insert_pdf_pages_before"] = new AiToolDefinition("insert_pdf_pages_before", "Open a PDF picker and insert all pages before the requested/current page.", new Dictionary<string, AiToolParameter> { ["pageNumber"] = new(AiArgumentType.Integer, Minimum: 1, Maximum: 99999) }),
             ["replace_current_page"] = Tool("Open a PDF picker and replace the current page with its first page.", destructive: true),
             ["extract_pages"] = Tool("Open page extraction options and save selected pages as a new PDF."),
             ["merge_pdfs"] = Tool("Open the PDF merge workflow."),
@@ -230,6 +230,7 @@ public static class AiToolRegistry
             {
                 AiArgumentType.String => value.ValueKind == JsonValueKind.String,
                 AiArgumentType.Number => value.ValueKind == JsonValueKind.Number && value.TryGetDouble(out _),
+                AiArgumentType.Integer => value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out _),
                 AiArgumentType.Boolean => value.ValueKind is JsonValueKind.True or JsonValueKind.False,
                 _ => false
             };
