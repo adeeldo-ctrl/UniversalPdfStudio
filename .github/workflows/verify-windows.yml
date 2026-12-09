@@ -6,8 +6,6 @@ on:
   push:
     branches:
       - feature/premium-hybrid-workspaces
-    paths:
-      - .github/workflows/verify-windows.yml
 
 permissions:
   contents: read
