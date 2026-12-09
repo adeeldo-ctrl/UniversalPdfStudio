@@ -1142,7 +1142,7 @@ public partial class MainWindow : Window
             if (!string.IsNullOrWhiteSpace(AiApiKeyBox.Password)) AiCredentialStore.Save(AiApiKeyBox.Password);
             AiApiKeyBox.Clear();
             AddAiChatMessage("Assistant", "AI settings save ho gayi hain. Local Ollama ke liye Ollama install/run karke model pull karein. Cloud provider ke liye compatible endpoint aur API key enter karein.");
-            MessageBox.Show("AI settings saved. The API key is stored in Windows Credential Manager.", "AI Settings", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show("AI settings saved. Any API key entered is stored in Windows Credential Manager; leaving the field blank keeps the existing key.", "AI Settings", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
