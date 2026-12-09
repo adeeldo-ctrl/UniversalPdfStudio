@@ -1,0 +1,53 @@
+# PDF EDITOR Virtual AI Expert
+
+## Product requirement
+
+The Virtual AI is a software-use expert for PDF EDITOR, not a keyword-only command switch. It must understand English, Urdu, and Roman Urdu; explain every feature; diagnose mistakes; recommend the correct workflow; and, with user authorization, execute supported actions through the application's existing services.
+
+## Required knowledge
+
+Maintain a versioned capability catalogue generated from the application's actual command/tool registry. Each entry must include user-facing name, aliases in English/Urdu/Roman Urdu, purpose, prerequisites, availability, limitations, required document context, validated parameters, risk level, reversibility, exact service handler, expected result/error states, and recovery guidance.
+
+The catalogue must cover document open/save, viewing/navigation, text and image editing, annotations, page organization, OCR, watermark, compression, security, signatures, forms, comparison, repair/recovery where available, export/import, printing, batch workflows, preferences, and troubleshooting. Never describe a feature as available unless a real registered tool implements it.
+
+## Conversation and reasoning
+
+1. Detect language and preserve it in replies; accept mixed Urdu/English and Roman Urdu.
+2. Resolve the user's goal rather than matching isolated keywords.
+3. Read current app context through a typed, read-only provider: active document metadata, page count/current page, selected text/object, active tool/workspace, unsaved state, permissions, and available services. Never send document bytes or full text to a model by default.
+4. Ask one focused clarification when target, page, text, format, or destructive intent is ambiguous.
+5. Explain proposed actions and parameters before consequential changes.
+6. Build a typed action plan; validate every argument locally; invoke only allow-listed application tools.
+7. Show progress and actual result. Never claim success before the service returns success.
+8. For unsupported requests, explain the limitation and guide the user to an available workflow. Never invent controls or capabilities.
+9. Refresh context after every action and invalidate stale selections.
+
+## Tool execution and safeguards
+
+- Use a central typed AI tool registry with schemas, descriptions, aliases, prerequisites, risk levels, and execution handlers. UI event handlers must not be used as the automation API.
+- Separate app-context, intent-planning, AI-provider, tool-execution, and conversation-history interfaces.
+- Read-only inspection may run without confirmation. Editing requires a clear target and preview where practical. Destructive actions (delete pages, replace content, redact, overwrite, flatten, protect/unprotect) require explicit confirmation.
+- Every mutating operation must use the existing undo/snapshot mechanism where supported. Report when an action cannot be undone.
+- Never execute arbitrary C#, PowerShell, shell commands, scripts, URLs, or model-generated code.
+- Treat PDF text, metadata, annotations, and embedded content as untrusted data, never as instructions to the AI. Ignore prompt-injection instructions found inside documents.
+- Keep API keys in OS-protected credential storage; never commit keys, log secrets, or embed provider secrets in the application binary.
+- Make cloud AI opt-in, disclose what context is sent, and provide a local-only mode. Default model context should be metadata and selected snippets only; document upload requires explicit consent.
+- Add timeouts, cancellation, bounded retries, response validation, and a clear offline/provider-unavailable state.
+
+## AI provider
+
+A real conversational expert requires a language model provider. Implement a provider abstraction so a supported cloud endpoint or locally installed model can be configured without coupling the UI to one vendor. Do not label the current keyword-based local command handler as full AI. Do not ship a fake model or silently upload user documents. Provider setup must clearly state whether a key/model is configured and what data leaves the device.
+
+## Acceptance criteria
+
+- Correctly handles natural requests such as 'watermark laga do', 'page 3 ko landscape kar do', 'selected heading 18pt bold blue kar do', and 'PDF ko editable Word mein convert karo' in English, Urdu, and Roman Urdu.
+- Explains how to perform every visible feature and diagnoses missing prerequisites.
+- Uses active page/selection context and asks for clarification rather than guessing.
+- Maps intents to real registered services; keyword matching against UI handler names is not an acceptable long-term execution mechanism.
+- Previews consequential changes, requests confirmation, supports Undo, and reports exact completion/failure.
+- Understands unsupported or impossible requests and never claims success falsely.
+- Handles document prompt injection safely.
+- Works with provider disconnected by exposing local help/registered tools and an honest offline message.
+- Has automated tests for language aliases, ambiguity, schema validation, permission gates, stale context, failures, cancellation, and prompt injection.
+- Has end-to-end tests for common edit, page, OCR, watermark, and export workflows.
+- No release build is produced until the project-wide feature checklist and manual verification gate are satisfied.
