@@ -201,9 +201,10 @@ Verification still required:
 ## Windows verification result — 2026-12-09
 
 - [x] Windows x64 application project compiled successfully through the AI test project's project reference.
-- [x] Automated test suite passed: **25 passed, 0 failed**.
+- [x] Automated test suite passed: **28 passed, 0 failed**.
 - [x] AI provider adapter, tool registry, argument bounds, cancellation, and tool metadata tests passed.
 - [x] Synthetic PDF export tests passed for Word heading styles and editable tables, Excel heading styles/editable cells, and PowerPoint editable text shapes with page artwork.
+- [x] Opt-in AI PDF text context extraction passed tests for page labels and bounded page selection; provider-prompt test confirmed document text is treated as untrusted and supplied only when explicitly included in context.
 - [x] No C# compile/test warnings were reported in the successful run. GitHub's setup actions emitted a Node.js deprecation notice, unrelated to application code.
-- [x] Verification run: https://github.com/adeeldo-ctrl/UniversalPdfStudio/actions/runs/48257364630
+- [x] Verification run: https://github.com/adeeldo-ctrl/UniversalPdfStudio/actions/runs/48258256678
 - [ ] WPF interactive/manual acceptance remains outstanding; this run did not publish a release artifact or verify the full desktop workflows.
