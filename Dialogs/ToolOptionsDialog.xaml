@@ -22,8 +22,15 @@
         </StackPanel>
 
         <StackPanel x:Name="SplitPanel" Visibility="Collapsed" Margin="0,0,0,12">
-            <TextBlock Text="Pages per split file:" Margin="0,0,0,4"/>
-            <TextBox x:Name="SplitStepBox" Text="1"/>
+            <TextBlock Text="Split method:" Margin="0,0,0,6"/>
+            <RadioButton x:Name="SplitByPageCountRadio" Content="By page count" IsChecked="True" GroupName="SplitMethod" Margin="0,2"/>
+            <TextBlock Text="Pages per output PDF:" Margin="14,4,0,4"/>
+            <TextBox x:Name="SplitStepBox" Text="1" Margin="14,0,0,8"/>
+            <RadioButton x:Name="SplitBySizeRadio" Content="By maximum file size" GroupName="SplitMethod" Margin="0,2"/>
+            <TextBlock Text="Target size per PDF (MB):" Margin="14,4,0,4"/>
+            <TextBox x:Name="SplitMaxSizeMbBox" Text="25" Margin="14,0,0,8"/>
+            <RadioButton x:Name="SplitByBookmarksRadio" Content="At top-level bookmarks (keep matching bookmarks in each part)" GroupName="SplitMethod" Margin="0,2"/>
+            <TextBlock Text="Files are split only between pages. A single page may exceed the selected size limit." TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,8,0,0"/>
         </StackPanel>
 
         <StackPanel x:Name="CompressPanel" Visibility="Collapsed" Margin="0,0,0,12">
