@@ -101,6 +101,15 @@ public static class OfficeConversionService
             double typicalHeight = lines.Count == 0 ? 10 :
                 lines.Select(line => line.Average(word => word.BoundingBox.Height))
                      .OrderBy(height => height).ElementAt(lines.Count / 2);
+            var documentFontSizes = lines.SelectMany(line => line)
+                .SelectMany(word => word.Letters)
+                .Select(letter => letter.PointSize)
+                .Where(size => size > 0)
+                .OrderBy(size => size)
+                .ToList();
+            double typicalFontSize = documentFontSizes.Count == 0
+                ? typicalHeight
+                : documentFontSizes[documentFontSizes.Count / 2];
             double? previousLineTop = null;
             double previousLineHeight = 0;
 
@@ -112,9 +121,27 @@ public static class OfficeConversionService
                 if (lineText.Length == 0) continue;
 
                 double lineHeight = ordered.Average(word => word.BoundingBox.Height);
-                bool heading = lineHeight >= typicalHeight * 1.22 &&
-                    lineText.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length <= 18;
-                bool title = heading && lineHeight >= typicalHeight * 1.55;
+                var lineLetters = ordered.SelectMany(word => word.Letters).ToList();
+                var lineSizes = lineLetters.Select(letter => letter.PointSize).Where(size => size > 0).ToList();
+                double lineFontSize = lineSizes.Count == 0
+                    ? lineHeight
+                    : lineSizes.OrderBy(size => size).ElementAt(lineSizes.Count / 2);
+                bool boldLine = lineLetters.Any(letter =>
+                    !string.IsNullOrWhiteSpace(letter.FontName) &&
+                    (letter.FontName.Contains("Bold", StringComparison.OrdinalIgnoreCase) ||
+                     letter.FontName.Contains("Demi", StringComparison.OrdinalIgnoreCase) ||
+                     letter.FontName.Contains("Semibold", StringComparison.OrdinalIgnoreCase)));
+                int headingWordCount = lineText.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
+                bool allCapsHeading = headingWordCount is > 0 and <= 18 &&
+                    lineText.Any(char.IsLetter) &&
+                    lineText.Where(char.IsLetter).All(char.IsUpper);
+                bool heading = headingWordCount <= 18 &&
+                    (lineHeight >= typicalHeight * 1.22 ||
+                     lineFontSize >= typicalFontSize * 1.18 ||
+                     boldLine || allCapsHeading);
+                bool title = heading &&
+                    (lineHeight >= typicalHeight * 1.55 ||
+                     lineFontSize >= typicalFontSize * 1.45);
                 int fontHalfPoints = (int)Math.Clamp(Math.Round(lineHeight * 2), heading ? 24 : 18, 56);
                 double lineTop = page.Height - ordered.Max(word => word.BoundingBox.Top);
                 double verticalGap = previousLineTop is null
