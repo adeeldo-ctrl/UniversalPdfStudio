@@ -14,18 +14,33 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 
 ## Export fidelity
 
-- [ ] PDF → Excel editable mode: verify extracted text, numeric cells, inferred widths, and borders.
+- [ ] PDF → Word: verify editable paragraphs and heading styles, original font-family matching, font sizes, bold/italic, line spacing, paragraph gaps, indentation, columns, tables, images, page breaks, and page dimensions against source PDFs.
+- [ ] PDF → Word: verify page images are not used as a substitute for editable document content; text, headings, tables, and image objects must be independently selectable/editable.
+- [ ] PDF → PowerPoint: verify each PDF page becomes a slide with editable text boxes, editable headings, and separate image objects; do not accept a single flattened page image as the slide content.
+- [ ] PDF → PowerPoint: compare slide geometry, text positions, fonts, colors, and image placement against source pages; verify objects remain independently editable in PowerPoint.
+- [ ] PDF → Excel editable mode: verify extracted text, numeric cells, inferred widths, borders, and heading rows.
 - [ ] PDF → Excel visual mode: verify every selected page appears on its own worksheet at the intended aspect ratio and image quality.
-- [ ] PDF → Word and PDF → PowerPoint: compare page-image output with source pages.
 - [ ] PDF → JPEG/PNG: verify DPI, page range, and output dimensions.
 - [ ] Excel/Word/PowerPoint → PDF: verify native Office conversion, LibreOffice fallback, and the built-in fallback warning when neither is available.
-- [ ] Open exported files in their target applications and verify package integrity.
+- [ ] Open exported files in their target applications and verify package integrity and formatting.
 
 ## Organize and combine
 
 - [ ] Organize Pages: multi-select, rotate, delete, extract, duplicate, insert, replace, drag reorder, undo, and save/reopen.
+- [ ] Verify each page thumbnail has a left-side + button that opens a PDF picker and inserts every selected source page immediately before that page.
+- [ ] Verify each page thumbnail has a right-side + button that opens a PDF picker and inserts every selected source page immediately after that page.
+- [ ] Verify inserted pages preserve their page sizes/rotation and can be reordered, rotated, saved, closed, and reopened.
 - [ ] Combine Files: add files, reject duplicates, remove, move up/down, drag reorder, merge to a new PDF, append to the active PDF, and undo.
 - [ ] Verify source files remain unchanged.
+
+## Edit mode and viewing
+
+- [ ] Edit PDF ribbon retains an obvious Exit Editing / Close control; Escape exits Edit PDF and handles pending edits with the correct save/discard prompt.
+- [ ] Verify Cancel only discards the active inline text edit and does not accidentally exit the workspace or commit it.
+- [ ] On first opening each PDF tab, automatically fit the whole page inside the available viewing area without clipping; retain manual zoom afterwards.
+- [ ] Verify Fit Page and Fit Width, zoom slider, zoom in/out, Ctrl+mouse-wheel, and page navigation work together.
+- [ ] Verify workspace cards size to their text and buttons; no labels or action buttons are clipped, overlapped, or positioned outside the card.
+- [ ] Verify shared button and text layout across Export PDF and other workspaces at minimum and typical supported window sizes.
 
 ## Home and workspace regression
 
@@ -45,7 +60,9 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 - [ ] Test clean, skewed, low-resolution, faded, multi-column, table, mixed-language, and rotated scans.
 - [ ] Confirm the original scan remains recoverable and the workflow never overwrites the source file.
 - [ ] Verify the installed-font selector populates, defaults safely, and embeds the chosen font family in OCR text.
-- [ ] Verify the new metric-based installed-font matcher chooses a visually close family across mixed font samples; compare its result with a human-selected family.
+- [ ] Verify OCR font matching runs per line/style band rather than forcing one document-wide font; compare headings, captions, and body text on mixed-font scans.
+- [ ] Verify mixed font families, font sizes, bold/italic, heading spacing, paragraph alignment, and multi-column layout remain visually consistent after OCR.
+- [ ] Verify the metric-based installed-font matcher chooses a visually close family across mixed font samples; compare its result with a human-selected family.
 - [ ] Verify visible editable OCR masks word regions, restores sampled background color, and creates visible PDF text objects at the detected locations.
 - [ ] Review OCR confidence and correct low-confidence words before applying.
 - [ ] Implement and validate document-specific OpenType/TrueType font synthesis and embedding; this remains design-only and is not complete.
