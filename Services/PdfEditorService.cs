@@ -179,6 +179,39 @@ public static class PdfEditorService
         return outputStream.ToArray();
     }
 
+    public static byte[] ReplacePagesFromPdf(byte[] destinationPdf, byte[] sourcePdf, IReadOnlyList<int> targetPageIndices, IReadOnlyList<int> sourcePageIndices)
+    {
+        ArgumentNullException.ThrowIfNull(destinationPdf);
+        ArgumentNullException.ThrowIfNull(sourcePdf);
+        ArgumentNullException.ThrowIfNull(targetPageIndices);
+        ArgumentNullException.ThrowIfNull(sourcePageIndices);
+        if (targetPageIndices.Count == 0 || targetPageIndices.Count != sourcePageIndices.Count)
+            throw new ArgumentException("Target and replacement ranges must contain the same non-zero number of pages.");
+
+        using var destinationStream = new MemoryStream(destinationPdf, writable: false);
+        using var sourceStream = new MemoryStream(sourcePdf, writable: false);
+        using var destination = PdfReader.Open(destinationStream, PdfDocumentOpenMode.Import);
+        using var source = PdfReader.Open(sourceStream, PdfDocumentOpenMode.Import);
+
+        var targets = targetPageIndices.Distinct().Order().ToList();
+        var replacements = sourcePageIndices.Distinct().Order().ToList();
+        if (targets.Count != targetPageIndices.Count || replacements.Count != sourcePageIndices.Count ||
+            targets.Any(index => index < 0 || index >= destination.PageCount) ||
+            replacements.Any(index => index < 0 || index >= source.PageCount))
+            throw new ArgumentOutOfRangeException(nameof(targetPageIndices), "One or more selected pages are outside the PDF.");
+
+        var replacementByTarget = targets.Zip(replacements).ToDictionary(pair => pair.First, pair => pair.Second);
+        using var output = new PdfDocument();
+        for (int index = 0; index < destination.PageCount; index++)
+            output.AddPage(replacementByTarget.TryGetValue(index, out int sourceIndex)
+                ? source.Pages[sourceIndex]
+                : destination.Pages[index]);
+
+        using var outputStream = new MemoryStream();
+        output.Save(outputStream, false);
+        return outputStream.ToArray();
+    }
+
     public static byte[] ReplacePageFromPdf(byte[] destinationPdf, byte[] sourcePdf, int targetPageIndex, int sourcePageIndex)
     {
         using var destinationStream = new MemoryStream(destinationPdf, writable: false);
