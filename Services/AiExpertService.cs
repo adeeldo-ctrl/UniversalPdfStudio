@@ -58,27 +58,7 @@ public sealed class AiExpertService : IDisposable
             (baseUri.Scheme != Uri.UriSchemeHttp && baseUri.Scheme != Uri.UriSchemeHttps))
             throw new InvalidOperationException("AI endpoint must be a valid HTTP or HTTPS URL.");
 
-        var tools = """
-        [
-          {"name":"open_watermark","description":"Open watermark settings; user chooses text, style and pages."},
-          {"name":"run_ocr","description":"Start OCR; app asks permission before processing scanned pages."},
-          {"name":"compress_pdf","description":"Open PDF compression options."},
-          {"name":"export_word","description":"Export current PDF to editable Word."},
-          {"name":"export_powerpoint","description":"Export current PDF to editable PowerPoint."},
-          {"name":"export_excel","description":"Export current PDF to Excel."},
-          {"name":"rotate_left","description":"Rotate current page left by 90 degrees."},
-          {"name":"rotate_right","description":"Rotate current page right by 90 degrees."},
-          {"name":"insert_blank_page","description":"Insert a blank page after the current page."},
-          {"name":"delete_current_page","description":"Delete the current page; always require confirmation."},
-          {"name":"move_page_up","description":"Move current page one position earlier."},
-          {"name":"move_page_down","description":"Move current page one position later."},
-          {"name":"select_highlight_tool","description":"Select highlight tool for user to mark an area."},
-          {"name":"select_edit_text_tool","description":"Select Edit Content tool."},
-          {"name":"select_add_text_tool","description":"Select Add Text tool."},
-          {"name":"save_pdf","description":"Save current PDF."},
-          {"name":"format_selected_text","description":"Format currently selected text. Arguments: size (number), fontFamily (string), bold (boolean), italic (boolean), color (hex string)."}
-        ]
-        """;
+        var tools = AiToolRegistry.DescribeForPrompt();
 
         var system = $"""
         You are PDF EDITOR's expert assistant. Understand English, Urdu and Roman Urdu.
@@ -133,19 +113,12 @@ public sealed class AiExpertService : IDisposable
             foreach (var property in a.EnumerateObject())
                 args[property.Name] = property.Value.Clone();
 
-        if (tool is not null && !AllowedTools.Contains(tool))
-            throw new InvalidOperationException("AI requested a tool that is not registered. No action was performed.");
+        var plan = new AiExpertPlan(message, tool, args, confirm);
+        if (!AiToolRegistry.Validate(plan, out var validationError))
+            throw new InvalidOperationException("AI tool request was rejected: " + validationError);
 
-        return new AiExpertPlan(message, tool, args, confirm);
+        return plan;
     }
-
-    public static IReadOnlySet<string> AllowedTools { get; } = new HashSet<string>(StringComparer.Ordinal)
-    {
-        "open_watermark", "run_ocr", "compress_pdf", "export_word", "export_powerpoint",
-        "export_excel", "rotate_left", "rotate_right", "insert_blank_page", "delete_current_page",
-        "move_page_up", "move_page_down", "select_highlight_tool", "select_edit_text_tool",
-        "select_add_text_tool", "save_pdf", "format_selected_text"
-    };
 
     private static string Trim(string value, int length) =>
         value.Length <= length ? value : value[..length] + "…";
