@@ -17,6 +17,8 @@ public sealed record AiExpertOptions(string Endpoint, string Model, string? ApiK
     }
 }
 
+public sealed record AiChatTurn(string Role, string Content);
+
 public sealed record AiDocumentContext(
     string? FileName,
     int PageCount,
@@ -55,7 +57,8 @@ public sealed class AiExpertService : IDisposable
     public async Task<AiExpertPlan> CreatePlanAsync(
         string userMessage,
         AiDocumentContext context,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IReadOnlyList<AiChatTurn>? history = null)
     {
         if (string.IsNullOrWhiteSpace(userMessage))
             throw new ArgumentException("Please enter a message.", nameof(userMessage));
@@ -91,11 +94,7 @@ public sealed class AiExpertService : IDisposable
             model = _options.Model,
             temperature = 0.1,
             response_format = new { type = "json_object" },
-            messages = new[]
-            {
-                new { role = "system", content = system },
-                new { role = "user", content = userMessage }
-            }
+            messages = BuildMessages(system, history, userMessage)
         };
 
         using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(endpoint + "/chat/completions"));
@@ -155,6 +154,20 @@ public sealed class AiExpertService : IDisposable
         return plan;
     }
 
+    private static List<object> BuildMessages(string system, IReadOnlyList<AiChatTurn>? history, string currentMessage)
+    {
+        var messages = new List<object> { new { role = "system", content = system } };
+        if (history is not null)
+        {
+            foreach (var turn in history.TakeLast(12))
+            {
+                if ((turn.Role is "user" or "assistant") && !string.IsNullOrWhiteSpace(turn.Content))
+                    messages.Add(new { role = turn.Role, content = turn.Content });
+            }
+        }
+        messages.Add(new { role = "user", content = currentMessage });
+        return messages;
+    }
     private static string Trim(string value, int length) =>
         value.Length <= length ? value : value[..length] + "…";
 
