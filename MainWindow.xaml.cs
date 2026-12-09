@@ -67,6 +67,7 @@ public partial class MainWindow : Window
         var aiSettings = AppSettingsService.Load();
         AiEndpointBox.Text = aiSettings.AiEndpoint;
         AiModelBox.Text = aiSettings.AiModel;
+        AiIncludePdfTextContextCheckBox.IsChecked = aiSettings.IncludePdfTextContext;
         _aiToolExecutor = new AiToolExecutionService(
             ViewModel,
             ResolveAiPageIndex,
@@ -1199,6 +1200,7 @@ public partial class MainWindow : Window
             var settings = AppSettingsService.Load();
             settings.AiEndpoint = endpoint;
             settings.AiModel = model;
+            settings.IncludePdfTextContext = AiIncludePdfTextContextCheckBox.IsChecked == true;
             if (!AppSettingsService.TrySave(settings)) throw new IOException("Could not write settings to the user profile.");
             if (!string.IsNullOrWhiteSpace(AiApiKeyBox.Password)) AiCredentialStore.Save(AiApiKeyBox.Password);
             AiApiKeyBox.Clear();
