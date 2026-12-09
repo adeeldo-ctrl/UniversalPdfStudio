@@ -175,6 +175,27 @@ public sealed class AiExpertServiceTests
     }
 
     [Fact]
+    public async Task RejectsMissingEndpointBeforeSendingRequest()
+    {
+        int requestCount = 0;
+        var handler = new DelegateHandler((_, _) =>
+        {
+            requestCount++;
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
+        });
+        using var client = new HttpClient(handler);
+        using var service = new AiExpertService(
+            new AiExpertOptions(" ", "test-model", null),
+            client);
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => service.CreatePlanAsync("Hello", EmptyContext));
+
+        Assert.Contains("endpoint", error.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(0, requestCount);
+    }
+
+    [Fact]
     public async Task RejectsNonLoopbackHttpBeforeSendingRequest()
     {
         int requestCount = 0;
