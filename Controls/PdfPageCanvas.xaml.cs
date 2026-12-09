@@ -684,7 +684,12 @@ public partial class PdfPageCanvas : UserControl
 
     private static bool IsVisualDescendantOf(DependencyObject? node, DependencyObject ancestor)
     {
-        for (DependencyObject? current = node; current is not null; current = VisualTreeHelper.GetParent(current))
+        for (DependencyObject? current = node; current is not null; current = current switch
+        {
+            Visual or Visual3D => VisualTreeHelper.GetParent(current),
+            FrameworkContentElement content => content.Parent,
+            _ => LogicalTreeHelper.GetParent(current)
+        })
             if (ReferenceEquals(current, ancestor)) return true;
         return false;
     }
