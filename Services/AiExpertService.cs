@@ -74,7 +74,7 @@ public sealed class AiExpertService : IDisposable
         content = content.Trim();
         if (content.StartsWith("```", StringComparison.Ordinal))
         {
-            int firstLine = content.IndexOf('\\n');
+            int firstLine = content.IndexOf('\n');
             int lastFence = content.LastIndexOf("```", StringComparison.Ordinal);
             if (firstLine >= 0 && lastFence > firstLine)
                 content = content[(firstLine + 1)..lastFence].Trim();
