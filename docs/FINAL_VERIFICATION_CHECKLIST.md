@@ -153,7 +153,7 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 ### Virtual AI Expert implementation progress — 2026-12-09 (not runtime-verified)
 - Model-backed OpenAI-compatible chat planner added for local Ollama-compatible and remote endpoints.
 - Provider endpoint/model preferences are stored in app settings; optional API key is stored through Windows Credential Manager.
-- Remote-provider requests display a consent prompt and disclose that the prompt and PDF metadata are sent; page contents are not sent by this integration.
+- Remote-provider requests display a consent prompt and disclose that the prompt, recent chat history and app metadata are sent. PDF text is sent only when the user explicitly enables Include PDF text context; then only a bounded text excerpt is sent, never page images or original PDF bytes.
 - Typed tool registry currently contains 64 registered PDF/workspace actions with argument validation; destructive registry actions require confirmation.
 - Active-document/page context is captured and stale document/page/selection actions are rejected; model requests can be cancelled.
 - Capability catalogue documents implemented workflows and known conversion/OCR limitations.
@@ -166,7 +166,7 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 
 - [ ] Verify AI Provider Settings persist endpoint/model and support local Ollama without a key.
 - [ ] Verify Test AI Connection works with local and cloud providers, including unsaved field values.
-- [ ] Verify cloud consent appears before each remote request and accurately lists prompt, recent chat history and app metadata; verify no PDF text or page bytes are sent.
+- [ ] Verify cloud consent appears before each remote request and accurately lists prompt, recent chat history and app metadata; verify PDF text is absent when opt-in is off and only bounded text (never page images or original PDF bytes) is sent when opt-in is on.
 - [ ] Verify the API key is stored/read/cleared through Windows Credential Manager and never appears in settings.json or logs.
 - [ ] Verify remote HTTP endpoints are rejected and local loopback HTTP remains allowed.
 - [ ] Verify a multi-step plan executes in order, is limited to 8 steps, validates every tool/argument before starting, and stops after a declined confirmation.
@@ -175,7 +175,7 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 
 - [x] Add a Windows-targeted AI test project covering registry presence, valid multi-step plans, unknown tools, unexpected arguments, wrong types, required arguments, numeric bounds, and destructive metadata.
 - [ ] Run the AI test project and resolve all compile/test failures after the remaining implementation is complete.
-- [ ] Add provider-mocking tests for JSON response parsing, provider errors, cancellation, remote-consent gates, stale context, and false-success prevention.
+- [x] Add provider-mocking tests for JSON response parsing, provider errors, cancellation propagation, HTTPS enforcement, and opt-in PDF text prompt handling. (UI consent, stale context, and action-result feedback still need interactive acceptance.)
 
 ## Continued implementation updates — 2026-12-09
 
