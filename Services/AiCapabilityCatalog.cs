@@ -58,11 +58,22 @@ public static class AiCapabilityCatalog
       shell commands, scripts, or arbitrary model-generated instructions.
     - Ask before destructive actions. For text formatting, require an existing selected text
       object and validate font size, installed font family and color.
-    - The model receives the user's prompt and PDF metadata (filename, page count, current
-      page, selected-object indicator, active tool, edit mode and dirty state). PDF page
-      contents are not sent by this integration.
+    - Every request includes the user's prompt, up to 12 recent chat turns, and app metadata
+      (filename, page count, current page, selected-object indicator, active workspace/tool,
+      edit mode and unsaved state).
+    - The Include PDF text context option is off by default. When explicitly enabled, the app
+      extracts a bounded text-only excerpt (up to 12 pages and 24,000 characters) from the
+      current PDF. It includes page labels and scope/truncation notes. For longer PDFs, the
+      extractor searches up to 300 pages for query-relevant text and includes nearby/current
+      pages. Only extracted text is sent; page images and original PDF bytes are never sent
+      to the AI provider. Pages without a text layer require the user to run OCR first.
+    - Remote endpoints require HTTPS and a per-request consent prompt. Local loopback HTTP
+      endpoints are allowed. API keys are stored in Windows Credential Manager.
     - If no model endpoint is configured/reachable, the assistant cannot provide model-backed
       natural-language understanding. Local Ollama or a compatible cloud endpoint is required.
+    - The model does not visually inspect the rendered PDF page. Text excerpts do not preserve
+      visual geometry, table cell boundaries, font appearance or image context; use the normal
+      PDF viewer/editor for visual inspection and confirm all proposed document edits.
     - Never claim to have inspected document content, verified a conversion, or completed an
       action unless the app confirms it.
     """;
