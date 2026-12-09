@@ -1110,7 +1110,9 @@ public static class OfficeConversionService
             var fontSizes = words.Select(word => word.Letters.FirstOrDefault()?.PointSize ?? word.BoundingBox.Height)
                 .Where(size => size > 0).OrderBy(size => size).ToList();
             double typicalFontSize = fontSizes.Count == 0 ? 10 : fontSizes[fontSizes.Count / 2];
-            var textItems = words.Select(word =>
+            // Keep word-level rectangles for cleanly removing the rasterized source
+            // glyphs, but create one editable text box per visual line/column paragraph.
+            var textMaskItems = words.Select(word =>
             {
                 var letter = word.Letters.FirstOrDefault();
                 string sourceFont = letter?.FontName ?? "Arial";
@@ -1131,12 +1133,41 @@ public static class OfficeConversionService
                         sourceFont.Contains("Oblique", StringComparison.OrdinalIgnoreCase));
             }).ToList();
 
+            var textItems = GroupWordsIntoLines(words).Select(line =>
+            {
+                var ordered = line.OrderBy(word => word.BoundingBox.Left).ToList();
+                var letters = ordered.SelectMany(word => word.Letters).ToList();
+                var firstLetter = letters.FirstOrDefault();
+                string sourceFont = firstLetter?.FontName ?? "Arial";
+                var sizes = letters.Select(letter => letter.PointSize).Where(size => size > 0).ToList();
+                double fontSize = sizes.Count > 0 ? sizes.OrderBy(size => size).ElementAt(sizes.Count / 2)
+                    : ordered.Average(word => word.BoundingBox.Height);
+                bool bold = letters.Count > 0 && letters.Count(letter =>
+                    letter.FontName.Contains("Bold", StringComparison.OrdinalIgnoreCase) ||
+                    letter.FontName.Contains("Demi", StringComparison.OrdinalIgnoreCase) ||
+                    letter.FontName.Contains("Semibold", StringComparison.OrdinalIgnoreCase)) > letters.Count / 2;
+                bool italic = letters.Count > 0 && letters.Count(letter =>
+                    letter.FontName.Contains("Italic", StringComparison.OrdinalIgnoreCase) ||
+                    letter.FontName.Contains("Oblique", StringComparison.OrdinalIgnoreCase)) > letters.Count / 2;
+                return new PowerPointTextItem(
+                    string.Join(" ", ordered.Select(word => word.Text)),
+                    ordered[0].BoundingBox.Left,
+                    meta.HeightPt - ordered.Max(word => word.BoundingBox.Top),
+                    Math.Max(1, ordered[^1].BoundingBox.Right - ordered[0].BoundingBox.Left),
+                    Math.Max(1, ordered.Max(word => word.BoundingBox.Height)),
+                    NormalizePdfFontFamily(sourceFont),
+                    GetPdfLetterColorHex(firstLetter),
+                    Math.Clamp(fontSize, 5, 72),
+                    bold || fontSize >= typicalFontSize * 1.22,
+                    italic);
+            }).ToList();
+
             var imageItems = ExtractPageImages(sourcePage);
 
             int renderDpi = Math.Clamp(dpi, 72, 600);
             double renderScale = renderDpi / 72d;
             var pagePng = PdfRenderService.RenderPagePngBytes(pdfBytes, pageIndex, renderDpi);
-            pagePng = MaskPdfTextAndImagesForPowerPoint(pagePng, textItems, imageItems, renderScale);
+            pagePng = MaskPdfTextAndImagesForPowerPoint(pagePng, textMaskItems, imageItems, renderScale);
             double scale = Math.Min(slideW / (meta.WidthPt * 12700d), slideH / (meta.HeightPt * 12700d));
             long pictureW = (long)Math.Round(meta.WidthPt * 12700d * scale);
             long pictureH = (long)Math.Round(meta.HeightPt * 12700d * scale);
