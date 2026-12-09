@@ -27,14 +27,6 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      - name: Download bundled offline AI model
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path 'Models' | Out-Null
-          curl.exe -L --fail --retry 5 --retry-all-errors --retry-delay 3 'https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf?download=true' -o 'Models/qwen2.5-1.5b-instruct-q4_k_m.gguf'
-          curl.exe -L --fail --retry 5 --retry-all-errors --retry-delay 3 'https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/LICENSE?download=true' -o 'Models/LICENSE'
-          if ((Get-Item 'Models/qwen2.5-1.5b-instruct-q4_k_m.gguf').Length -lt 900MB) { throw 'Offline AI model download is incomplete or invalid.' }
-
       - name: Restore dependencies
         run: dotnet restore tests/UniversalPdfStudio.Ai.Tests.csproj -p:Platform=x64
 
@@ -44,12 +36,10 @@ jobs:
       - name: Publish self-contained Windows x64 application
         run: dotnet publish UniversalPdfStudio.csproj --configuration Release --runtime win-x64 --self-contained true -p:Platform=x64 -p:PublishReadyToRun=false --output artifacts/publish
 
-      - name: Verify application and bundled AI model
+      - name: Verify application publish output
         shell: pwsh
         run: |
           if (!(Test-Path 'artifacts/publish/UniversalPdfStudio.exe')) { throw 'Publish output is missing UniversalPdfStudio.exe' }
-          if (!(Test-Path 'artifacts/publish/Models/qwen2.5-1.5b-instruct-q4_k_m.gguf')) { throw 'Published package is missing the offline AI model.' }
-          if ((Get-Item 'artifacts/publish/Models/qwen2.5-1.5b-instruct-q4_k_m.gguf').Length -lt 900MB) { throw 'Published offline AI model is incomplete.' }
 
       - name: Upload self-contained Windows x64 package
         uses: actions/upload-artifact@v4
