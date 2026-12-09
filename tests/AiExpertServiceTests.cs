@@ -86,7 +86,7 @@ public sealed class AiExpertServiceTests
         var error = await Assert.ThrowsAsync<InvalidOperationException>(
             () => service.CreatePlanAsync("Do something", EmptyContext));
 
-        Assert.Contains("unregistered", error.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("not registered", error.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
