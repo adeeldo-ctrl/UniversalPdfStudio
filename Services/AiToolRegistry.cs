@@ -43,6 +43,13 @@ public static class AiToolRegistry
             ["select_highlight_tool"] = Tool("Select highlight tool for user to mark an area."),
             ["select_edit_text_tool"] = Tool("Select Edit Content tool."),
             ["select_add_text_tool"] = Tool("Select Add Text tool."),
+            ["select_selection_tool"] = Tool("Select the normal object-selection tool."),
+            ["select_move_object_tool"] = Tool("Select the tool for moving existing PDF objects."),
+            ["select_add_image_tool"] = Tool("Select the tool for placing a new image on the PDF."),
+            ["select_rectangle_tool"] = Tool("Select the rectangle drawing tool."),
+            ["select_circle_tool"] = Tool("Select the ellipse/circle drawing tool."),
+            ["select_line_tool"] = Tool("Select the line drawing tool."),
+            ["select_arrow_tool"] = Tool("Select the arrow drawing tool."),
             ["save_pdf"] = Tool("Save current PDF."),
             ["navigate_to_page"] = new AiToolDefinition("navigate_to_page", "Navigate to the specified page number.", new Dictionary<string, AiToolParameter> { ["pageNumber"] = new(AiArgumentType.Integer, Required: true, Minimum: 1, Maximum: 99999) }),
             ["duplicate_current_page"] = Tool("Duplicate the current page."),
@@ -123,7 +130,14 @@ public static class AiToolRegistry
             ["delete_current_page"] = ["delete page", "remove page", "page hatao", "صفحہ حذف کرو"],
             ["insert_pdf_pages"] = ["insert PDF pages", "add pages from PDF", "PDF ke pages shamil karo", "صفحات شامل کرو"],
             ["search_pdf"] = ["find text", "search in PDF", "PDF mein dhoondo", "متن تلاش کرو"],
-            ["format_selected_text"] = ["format selected text", "bold selected text", "font size change", "selected text format karo", "منتخب متن کی فارمیٹنگ"]
+            ["format_selected_text"] = ["format selected text", "bold selected text", "font size change", "selected text format karo", "منتخب متن کی فارمیٹنگ"],
+            ["select_selection_tool"] = ["select tool", "normal select", "selection mode", "select mode lagao"],
+            ["select_move_object_tool"] = ["move object", "move tool", "object move karo"],
+            ["select_add_image_tool"] = ["add image", "insert image", "tasveer lagao", "تصویر شامل کرو"],
+            ["select_rectangle_tool"] = ["rectangle tool", "draw rectangle", "rectangle banao"],
+            ["select_circle_tool"] = ["circle tool", "draw circle", "circle banao"],
+            ["select_line_tool"] = ["line tool", "draw line", "line banao"],
+            ["select_arrow_tool"] = ["arrow tool", "draw arrow", "arrow banao"]
         };
 
     public static IReadOnlyCollection<AiToolDefinition> All =>
