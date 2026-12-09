@@ -60,5 +60,5 @@ A real conversational expert requires a language model provider. Implement a pro
 - Added active document/page/selection/workspace metadata, stale-context checks, request cancellation, remote-provider consent, HTTPS enforcement for non-local endpoints, and Windows Credential Manager storage for API keys.
 - Added a versioned feature knowledge catalogue and local/cloud provider settings with a connection-test action.
 - Current context intentionally excludes PDF text and page images. Therefore the AI can operate supported tools and explain workflows, but cannot yet answer content-specific questions about the actual open PDF.
-- Tool execution is currently orchestrated from MainWindow code-behind and still needs separation into a dedicated execution service, plus richer per-tool prerequisites/aliases/results.
+- Tool execution now lives in a dedicated service and receives narrow callbacks only for UI-owned workflows. Richer per-tool prerequisites, language aliases, and structured success/error results remain to be added.
 - This source implementation has not yet been compiled or runtime-tested. Provider setup, schema tests, end-to-end actions, language coverage, and manual UI verification remain release gates.
