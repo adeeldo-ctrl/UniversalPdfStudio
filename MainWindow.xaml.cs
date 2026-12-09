@@ -160,7 +160,7 @@ public partial class MainWindow : Window
         if (workspace == "Edit PDF")
         {
             ShowDocumentWorkspace();
-            EnterPdfEditing();
+            RequestEnterPdfEditing();
             return;
         }
 
@@ -585,7 +585,7 @@ public partial class MainWindow : Window
                 case Key.Z: ViewModel.Undo(); break;
                 case Key.Y: ViewModel.Redo(); break;
                 case Key.F: FocusSearchCommand.Execute(null); break;
-                case Key.E: EnterPdfEditing(); break;
+                case Key.E: RequestEnterPdfEditing(); break;
                 case Key.Delete: ViewModel.DeleteSelectedAnnotation(); break;
                 default: return;
             }
@@ -598,7 +598,7 @@ public partial class MainWindow : Window
         switch (key)
         {
             case Key.S:
-                if (!_isPdfEditMode) EnterPdfEditing();
+                if (!_isPdfEditMode) RequestEnterPdfEditing();
                 ToolSelectText.IsChecked = true;
                 break;
             case Key.V:
@@ -673,7 +673,7 @@ public partial class MainWindow : Window
         _ => LogicalTreeHelper.GetParent(node)
     };
 
-    private void EnterPdfEditing()
+    private void RequestEnterPdfEditing()
     {
         if (_isPdfEditMode) return;
         EditPdfEntry_Click(this, new RoutedEventArgs());
