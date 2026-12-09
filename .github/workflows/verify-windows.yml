@@ -1,0 +1,32 @@
+name: Windows x64 Verification (no release package)
+run-name: PDF EDITOR verification #${{ github.run_number }}
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-verification-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Restore, compile and run tests
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore AI test project and application dependencies
+        run: dotnet restore tests/UniversalPdfStudio.Ai.Tests.csproj -p:Platform=x64
+
+      - name: Compile application and run automated tests
+        run: dotnet test tests/UniversalPdfStudio.Ai.Tests.csproj --configuration Release --no-restore -p:Platform=x64 --logger "console;verbosity=normal"
