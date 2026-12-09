@@ -2,18 +2,6 @@ name: Windows x64 Release Build
 run-name: Final PDF EDITOR x64 build #${{ github.run_number }} (compile fix)
 
 on:
-  push:
-    branches:
-      - feature/premium-hybrid-workspaces
-    paths:
-      - '.github/workflows/windows-x64-release.yml'
-      - '**/*.cs'
-      - '**/*.xaml'
-      - '**/*.csproj'
-      - '**/*.props'
-      - '**/*.targets'
-      - 'Assets/**'
-      - 'Themes/**'
   workflow_dispatch:
 
 permissions:
