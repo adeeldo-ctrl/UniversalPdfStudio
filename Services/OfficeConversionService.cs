@@ -516,6 +516,7 @@ public static class OfficeConversionService
         int dpi = 200,
         IProgress<(int Current, int Total)>? progress = null)
     {
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(pdfBytes);
         var pageMetas = PdfRenderService.GetPageMetas(pdfBytes);
         var targets = (pageIndices is { Count: > 0 }
             ? pageIndices.Where(i => i >= 0 && i < pageMetas.Count).Distinct().ToList()
@@ -1045,14 +1046,55 @@ public static class OfficeConversionService
             int pageIndex = targets[i];
             progress?.Report((i + 1, targets.Count));
             var meta = pageMetas[pageIndex];
-            var pagePng = PdfRenderService.RenderPagePngBytes(pdfBytes, pageIndex, Math.Clamp(dpi, 72, 600));
+            var sourcePage = pdf.GetPage(pageIndex + 1);
+            var words = sourcePage.GetWords().ToList();
+            var fontSizes = words.Select(word => word.Letters.FirstOrDefault()?.PointSize ?? word.BoundingBox.Height)
+                .Where(size => size > 0).OrderBy(size => size).ToList();
+            double typicalFontSize = fontSizes.Count == 0 ? 10 : fontSizes[fontSizes.Count / 2];
+            var textItems = words.Select(word =>
+            {
+                var letter = word.Letters.FirstOrDefault();
+                string sourceFont = letter?.FontName ?? "Arial";
+                double fontSize = letter is not null && letter.PointSize > 0 ? letter.PointSize : word.BoundingBox.Height;
+                return new PowerPointTextItem(
+                    word.Text,
+                    word.BoundingBox.Left,
+                    meta.HeightPt - word.BoundingBox.Top,
+                    Math.Max(1, word.BoundingBox.Width),
+                    Math.Max(1, word.BoundingBox.Height),
+                    NormalizePdfFontFamily(sourceFont),
+                    Math.Clamp(fontSize, 5, 72),
+                    sourceFont.Contains("Bold", StringComparison.OrdinalIgnoreCase) ||
+                        sourceFont.Contains("Demi", StringComparison.OrdinalIgnoreCase) ||
+                        fontSize >= typicalFontSize * 1.22,
+                    sourceFont.Contains("Italic", StringComparison.OrdinalIgnoreCase) ||
+                        sourceFont.Contains("Oblique", StringComparison.OrdinalIgnoreCase))
+                ;
+            }).ToList();
+
+            int renderDpi = Math.Clamp(dpi, 72, 600);
+            double renderScale = renderDpi / 72d;
+            var pagePng = PdfRenderService.RenderPagePngBytes(pdfBytes, pageIndex, renderDpi);
+            pagePng = MaskPdfTextForPowerPoint(pagePng, textItems, renderScale);
             double scale = Math.Min(slideW / (meta.WidthPt * 12700d), slideH / (meta.HeightPt * 12700d));
             long pictureW = (long)Math.Round(meta.WidthPt * 12700d * scale);
             long pictureH = (long)Math.Round(meta.HeightPt * 12700d * scale);
             long offsetX = Math.Max(0, (slideW - pictureW) / 2);
             long offsetY = Math.Max(0, (slideH - pictureH) / 2);
 
-            AddOpenXmlPart(archive, $"ppt/slides/slide{i + 1}.xml", CreateImageDeckSlide(p, a, r, i + 1, offsetX, offsetY, pictureW, pictureH));
+            var slideXml = CreateImageDeckSlide(p, a, r, i + 1, offsetX, offsetY, pictureW, pictureH);
+            var slideShapeTree = slideXml.Element(p + "cSld")?.Element(p + "spTree")
+                ?? throw new InvalidDataException("Could not create the PowerPoint slide shape tree.");
+            int shapeId = 3;
+            foreach (var textItem in textItems)
+            {
+                long x = offsetX + (long)Math.Round(textItem.X * 12700d * scale);
+                long y = offsetY + (long)Math.Round(textItem.Y * 12700d * scale);
+                long width = Math.Max(2000, (long)Math.Round(textItem.Width * 12700d * scale));
+                long height = Math.Max(10000, (long)Math.Round(textItem.Height * 12700d * scale));
+                slideShapeTree.Add(CreateEditablePowerPointTextShape(p, a, shapeId++, textItem, x, y, width, height));
+            }
+            AddOpenXmlPart(archive, $"ppt/slides/slide{i + 1}.xml", slideXml);
             AddOpenXmlPart(archive, $"ppt/slides/_rels/slide{i + 1}.xml.rels",
                 new XElement(rel + "Relationships",
                     new XElement(rel + "Relationship", new XAttribute("Id", "rId1"),
@@ -1069,6 +1111,107 @@ public static class OfficeConversionService
         using var stream = entry.Open();
         using var writer = XmlWriter.Create(stream, new XmlWriterSettings { Encoding = new UTF8Encoding(false), Indent = false, CloseOutput = false });
         new XDocument(new XDeclaration("1.0", "UTF-8", "yes"), xml).Save(writer);
+    }
+
+    private sealed record PowerPointTextItem(
+        string Text, double X, double Y, double Width, double Height,
+        string FontFamily, double FontSize, bool Bold, bool Italic);
+
+    private static byte[] MaskPdfTextForPowerPoint(
+        byte[] pagePng,
+        IReadOnlyList<PowerPointTextItem> textItems,
+        double renderScale)
+    {
+        using var bitmap = SKBitmap.Decode(pagePng)
+            ?? throw new InvalidDataException("Could not decode a rendered PDF page for editable PowerPoint export.");
+        using var canvas = new SKCanvas(bitmap);
+        using var paint = new SKPaint { IsAntialias = false, Style = SKPaintStyle.Fill };
+
+        foreach (var item in textItems)
+        {
+            int x = (int)Math.Floor(item.X * renderScale);
+            int y = (int)Math.Floor(item.Y * renderScale);
+            int width = Math.Max(1, (int)Math.Ceiling(item.Width * renderScale));
+            int height = Math.Max(1, (int)Math.Ceiling(item.Height * renderScale));
+            paint.Color = SamplePageBackground(bitmap, x, y, width, height);
+            canvas.DrawRect(new SKRect(x, y, x + width, y + height), paint);
+        }
+
+        canvas.Flush();
+        using var image = SKImage.FromBitmap(bitmap);
+        using var data = image.Encode(SKEncodedImageFormat.Png, 100);
+        return data.ToArray();
+    }
+
+    private static SKColor SamplePageBackground(SKBitmap bitmap, int x, int y, int width, int height)
+    {
+        long red = 0, green = 0, blue = 0, samples = 0;
+        int left = Math.Clamp(x - 2, 0, bitmap.Width - 1);
+        int right = Math.Clamp(x + width + 1, 0, bitmap.Width - 1);
+        int top = Math.Clamp(y - 2, 0, bitmap.Height - 1);
+        int bottom = Math.Clamp(y + height + 1, 0, bitmap.Height - 1);
+        int stepX = Math.Max(1, width / 12);
+        int stepY = Math.Max(1, height / 8);
+
+        for (int px = left; px <= right; px += stepX)
+        {
+            foreach (int py in new[] { top, bottom })
+            {
+                var color = bitmap.GetPixel(px, py);
+                red += color.Red; green += color.Green; blue += color.Blue; samples++;
+            }
+        }
+        for (int py = top; py <= bottom; py += stepY)
+        {
+            foreach (int px in new[] { left, right })
+            {
+                var color = bitmap.GetPixel(px, py);
+                red += color.Red; green += color.Green; blue += color.Blue; samples++;
+            }
+        }
+
+        if (samples == 0) return SKColors.White;
+        return new SKColor((byte)(red / samples), (byte)(green / samples), (byte)(blue / samples), 255);
+    }
+
+    private static XElement CreateEditablePowerPointTextShape(
+        XNamespace p, XNamespace a, int id, PowerPointTextItem item,
+        long x, long y, long width, long height)
+    {
+        int sizeHundredths = (int)Math.Clamp(Math.Round(item.FontSize * 100), 500, 7200);
+        var runProperties = new XElement(a + "rPr",
+            new XAttribute("lang", "en-US"),
+            new XAttribute("sz", sizeHundredths),
+            item.Bold ? new XElement(a + "b") : null,
+            item.Italic ? new XElement(a + "i") : null,
+            new XElement(a + "solidFill", new XElement(a + "srgbClr", new XAttribute("val", "000000"))),
+            new XElement(a + "latin", new XAttribute("typeface", item.FontFamily)));
+
+        return new XElement(p + "sp",
+            new XElement(p + "nvSpPr",
+                new XElement(p + "cNvPr", new XAttribute("id", id), new XAttribute("name", $"Editable PDF text {id - 2}")),
+                new XElement(p + "cNvSpPr", new XAttribute("txBox", "1")),
+                new XElement(p + "nvPr")),
+            new XElement(p + "spPr",
+                new XElement(a + "xfrm",
+                    new XElement(a + "off", new XAttribute("x", x), new XAttribute("y", y)),
+                    new XElement(a + "ext", new XAttribute("cx", width), new XAttribute("cy", height))),
+                new XElement(a + "prstGeom", new XAttribute("prst", "rect"), new XElement(a + "avLst")),
+                new XElement(a + "noFill"),
+                new XElement(a + "ln", new XElement(a + "noFill"))),
+            new XElement(p + "txBody",
+                new XElement(a + "bodyPr",
+                    new XAttribute("wrap", "none"),
+                    new XAttribute("lIns", "0"),
+                    new XAttribute("rIns", "0"),
+                    new XAttribute("tIns", "0"),
+                    new XAttribute("bIns", "0"),
+                    new XElement(a + "noAutofit")),
+                new XElement(a + "lstStyle"),
+                new XElement(a + "p",
+                    new XElement(a + "pPr", new XAttribute("algn", "l"), new XElement(a + "buNone")),
+                    new XElement(a + "r", runProperties, new XElement(a + "t", item.Text)),
+                    new XElement(a + "endParaRPr", new XAttribute("lang", "en-US"), new XAttribute("sz", sizeHundredths)))));
     }
 
     private static XElement CreateImageDeckSlideMaster(XNamespace p, XNamespace a, XNamespace r) =>
