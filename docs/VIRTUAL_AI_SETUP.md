@@ -31,3 +31,8 @@ API keys entered in the settings panel are stored in the current Windows user's 
 - By default, the model receives document metadata only. If the user explicitly enables Include PDF text context, it can answer questions from a bounded, page-labeled text excerpt. It does not receive page images or visually inspect page layout; scanned pages need OCR first.
 - Conversion fidelity, OCR recognition and font reconstruction still depend on the source PDF and installed engines/fonts; the AI does not remove those limitations.
 - Runtime/provider tests and final release verification remain required. This setup document does not indicate that the AI integration has been runtime-verified.
+
+
+## Verification status — 2026-12-09
+
+The current branch passed its Windows x64 compile/test workflow with **40/40 automated tests** (run #48260992491). This verifies provider-adapter behavior and deterministic service/registry tests; it does not verify a live provider connection or interactive WPF execution. Configure a local Ollama-compatible model or a cloud provider in the application and use **Test AI Connection** before relying on live model responses. The application has not been manually accepted end-to-end yet.
