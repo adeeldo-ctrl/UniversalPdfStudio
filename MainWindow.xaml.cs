@@ -1663,6 +1663,45 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
+    private void OrganizerPanel_DragOver(object sender, DragEventArgs e)
+    {
+        bool hasPdfFiles = e.Data.GetDataPresent(DataFormats.FileDrop) &&
+            e.Data.GetData(DataFormats.FileDrop) is string[] paths &&
+            paths.Any(path => string.Equals(System.IO.Path.GetExtension(path), ".pdf", StringComparison.OrdinalIgnoreCase));
+        e.Effects = hasPdfFiles && ViewModel.ActiveTab is not null ? DragDropEffects.Copy : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    private async void OrganizerPanel_Drop(object sender, DragEventArgs e)
+    {
+        if (!e.Data.GetDataPresent(DataFormats.FileDrop) || e.Data.GetData(DataFormats.FileDrop) is not string[] paths)
+            return;
+        var pdfFiles = paths.Where(path => string.Equals(System.IO.Path.GetExtension(path), ".pdf", StringComparison.OrdinalIgnoreCase)).ToArray();
+        if (pdfFiles.Length == 0 || ViewModel.ActiveTab is null) return;
+        int insertAt = GetOrganizerSelectedPageIndices() is { Count: > 0 } selected
+            ? selected[0]
+            : ViewModel.ActiveTab.PageCount;
+        await ViewModel.InsertPdfFilesAtIndexAsync(insertAt, pdfFiles);
+        e.Handled = true;
+    }
+
+    private void CombinePanel_DragOver(object sender, DragEventArgs e)
+    {
+        bool hasPdfFiles = e.Data.GetDataPresent(DataFormats.FileDrop) &&
+            e.Data.GetData(DataFormats.FileDrop) is string[] paths &&
+            paths.Any(path => string.Equals(System.IO.Path.GetExtension(path), ".pdf", StringComparison.OrdinalIgnoreCase));
+        e.Effects = hasPdfFiles ? DragDropEffects.Copy : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    private void CombinePanel_Drop(object sender, DragEventArgs e)
+    {
+        if (!e.Data.GetDataPresent(DataFormats.FileDrop) || e.Data.GetData(DataFormats.FileDrop) is not string[] paths)
+            return;
+        ViewModel.AddPdfsToCombine(paths);
+        e.Handled = true;
+    }
+
     // File Drag-and-drop onto Window
     private void Window_DragOver(object sender, DragEventArgs e)
     {
