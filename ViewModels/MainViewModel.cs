@@ -1095,6 +1095,49 @@ public sealed class MainViewModel : ObservableObject
         });
     }
 
+    public async Task InsertPdfFilesAtIndexAsync(int insertAtIndex, IReadOnlyList<string> filePaths)
+    {
+        if (ActiveTab is null) return;
+        var validPaths = filePaths
+            .Where(path => !string.IsNullOrWhiteSpace(path) &&
+                           File.Exists(path) &&
+                           string.Equals(Path.GetExtension(path), ".pdf", StringComparison.OrdinalIgnoreCase))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        if (validPaths.Count == 0) return;
+
+        var tab = ActiveTab;
+        int insertAt = Math.Clamp(insertAtIndex, 0, tab.PageCount);
+        await RunBusyAsync("Inserting dropped PDF files...", async () =>
+        {
+            byte[] destination = BakeForExport(tab);
+            int insertedPageCount = 0;
+            foreach (string path in validPaths)
+            {
+                byte[] source = await File.ReadAllBytesAsync(path);
+                int sourceCount = await Task.Run(() => PdfRenderService.GetPageMetas(source).Count);
+                if (sourceCount == 0) continue;
+
+                destination = await Task.Run(() =>
+                    PdfEditorService.InsertPdfPages(destination, source, insertAt + insertedPageCount));
+                insertedPageCount += sourceCount;
+            }
+
+            if (insertedPageCount == 0)
+                throw new InvalidDataException("None of the dropped files contained readable PDF pages.");
+
+            PushUndoSnapshot();
+            tab.WorkingPdfBytes = destination;
+            foreach (var annotation in tab.Pages.SelectMany(page => page.Annotations)
+                         .Where(annotation => annotation.PageIndex >= insertAt))
+                annotation.PageIndex += insertedPageCount;
+
+            await ReloadTabPagesAsync(tab, preserveAnnotations: true);
+            tab.CurrentPageIndex = Math.Min(insertAt, tab.PageCount - 1);
+            StatusMessage = $"Inserted {insertedPageCount} page(s) from {validPaths.Count} dropped PDF file(s).";
+        });
+    }
+
     public async Task ReplaceCurrentPageFromPdfAsync()
     {
         if (ActiveTab is null) return;
