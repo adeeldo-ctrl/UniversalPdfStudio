@@ -310,7 +310,7 @@ public partial class MainWindow : Window
                 break;
 
             case "Export PDF":
-                AddWorkspaceCard("W", "PDF to Word — editable content", "Editable paragraphs and headings with source fonts, colors, reconstructed spacing, and separate positioned pictures.", "Export Word document", PdfToWord_Click);
+                AddWorkspaceCard("W", "PDF to Word — editable content", "Editable paragraphs and headings with matched font families, sizes, colors, reconstructed spacing, and separate positioned pictures.", "Export Word document", PdfToWord_Click);
                 AddWorkspaceCard("X", "PDF to Excel — editable / visual", "Choose editable cell extraction or high-resolution page-image worksheets to preserve the original appearance.", "Export to Excel", PdfToExcel_Click);
                 AddWorkspaceCard("P", "PDF to PowerPoint — editable content", "Slides contain editable text boxes and separately extracted picture objects with reconstructed page layout.", "Export editable slides", PdfToPowerPoint_Click);
                 AddWorkspaceCard("▧", "PDF to JPEG", "Render pages as high-quality JPEG images.", "Export JPEG", PdfToJpg_Click);
