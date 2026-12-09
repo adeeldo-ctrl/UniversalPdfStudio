@@ -896,13 +896,14 @@
                 </DockPanel>
             </Border>
             <Border x:Name="OrganizePagesPanel" Grid.Column="1" Visibility="Collapsed"
+                    AllowDrop="True" DragOver="OrganizerPanel_DragOver" Drop="OrganizerPanel_Drop"
                     Background="{DynamicResource BgPrimaryBrush}" Padding="26,22">
                 <DockPanel LastChildFill="True">
                     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,16">
                         <TextBlock Text="Organize Pages" FontSize="25" FontWeight="Bold"
                                    Foreground="{DynamicResource TextPrimaryBrush}"/>
-                        <TextBlock Text="Reorder pages by dragging thumbnails. Select a page to use the page actions."
-                                   Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,5,0,12"/>
+                        <TextBlock Text="Reorder pages by dragging thumbnails. Drop PDF files anywhere in this workspace to insert them at the selected position (or at the end)."
+                                   Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,5,0,12"/>
                         <WrapPanel>
                             <Button Content="↶ Rotate selected" Style="{StaticResource ToolbarButtonStyle}" Click="RotateSelectedPagesLeft_Click"/>
                             <Button Content="↷ Rotate selected" Style="{StaticResource ToolbarButtonStyle}" Click="RotateSelectedPagesRight_Click"/>
@@ -990,12 +991,13 @@
             </Border>
 
             <Border x:Name="CombineFilesPanel" Grid.Column="1" Visibility="Collapsed"
+                    AllowDrop="True" DragOver="CombinePanel_DragOver" Drop="CombinePanel_Drop"
                     Background="{DynamicResource BgPrimaryBrush}" Padding="28,24">
                 <DockPanel LastChildFill="True">
                     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,18">
                         <TextBlock Text="Combine Files" FontSize="26" FontWeight="Bold"
                                    Foreground="{DynamicResource TextPrimaryBrush}"/>
-                        <TextBlock Text="Add PDFs, arrange their order, remove unwanted files, then combine into a new document or append to the active PDF."
+                        <TextBlock Text="Add PDFs, arrange their order, remove unwanted files, then combine into a new document or append to the active PDF. You can also drag PDF files directly into this workspace."
                                    Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,5,0,14"/>
                         <WrapPanel>
                             <Button Content="＋ Add PDFs" Style="{StaticResource ToolbarButtonStyle}" Click="AddPdfsToCombine_Click"/>
