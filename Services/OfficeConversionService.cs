@@ -394,12 +394,23 @@ public static class OfficeConversionService
             // Infer column start X positions across the page
             var cellChunksPerRow = new List<List<(double X, string Text)>>();
             var lineHeights = new List<double>();
+            var lineFontSizes = new List<double>();
+            var lineHasBoldFont = new List<bool>();
             foreach (var line in lines)
             {
                 var ordered = line.OrderBy(w => w.BoundingBox.Left).ToList();
                 var chunks = new List<(double X, string Text)>();
                 if (ordered.Count == 0) continue;
                 lineHeights.Add(ordered.Average(w => w.BoundingBox.Height));
+                var lineLetters = ordered.SelectMany(word => word.Letters).ToList();
+                var detectedFontSizes = lineLetters.Select(letter => letter.PointSize).Where(size => size > 0).ToList();
+                lineFontSizes.Add(detectedFontSizes.Count > 0
+                    ? detectedFontSizes.Average()
+                    : ordered.Average(word => word.BoundingBox.Height));
+                lineHasBoldFont.Add(lineLetters.Any(letter =>
+                    letter.FontName.Contains("Bold", StringComparison.OrdinalIgnoreCase) ||
+                    letter.FontName.Contains("Demi", StringComparison.OrdinalIgnoreCase) ||
+                    letter.FontName.Contains("Semibold", StringComparison.OrdinalIgnoreCase)));
 
                 var sb = new StringBuilder(ordered[0].Text);
                 double chunkX = ordered[0].BoundingBox.Left;
@@ -434,6 +445,9 @@ public static class OfficeConversionService
             double typicalLineHeight = lineHeights.Count == 0
                 ? 10
                 : lineHeights.OrderBy(h => h).ElementAt(lineHeights.Count / 2);
+            double typicalFontSize = lineFontSizes.Count == 0
+                ? typicalLineHeight
+                : lineFontSizes.OrderBy(size => size).ElementAt(lineFontSizes.Count / 2);
 
             WorksheetPart wsPart;
             S.SheetData sheetData;
@@ -479,8 +493,18 @@ public static class OfficeConversionService
             foreach (var rowChunks in cellChunksPerRow)
             {
                 double lineHeight = outputLineIndex < lineHeights.Count ? lineHeights[outputLineIndex] : typicalLineHeight;
-                bool isHeadingRow = lineHeight >= typicalLineHeight * 1.25 &&
-                    rowChunks.Sum(chunk => chunk.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length) <= 18;
+                double lineFontSize = outputLineIndex < lineFontSizes.Count ? lineFontSizes[outputLineIndex] : lineHeight;
+                bool hasBoldFont = outputLineIndex < lineHasBoldFont.Count && lineHasBoldFont[outputLineIndex];
+                string rowTextForHeading = string.Join(" ", rowChunks.Select(chunk => chunk.Text)).Trim();
+                int headingWordCount = rowTextForHeading.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
+                bool allCapsHeading = headingWordCount is > 0 and <= 18 &&
+                    rowTextForHeading.Any(char.IsLetter) &&
+                    rowTextForHeading.Where(char.IsLetter).All(char.IsUpper);
+                bool isHeadingRow = headingWordCount <= 18 &&
+                    (lineHeight >= typicalLineHeight * 1.22 ||
+                     lineFontSize >= typicalFontSize * 1.18 ||
+                     hasBoldFont ||
+                     allCapsHeading);
                 outputLineIndex++;
                 var row = new S.Row { RowIndex = rowIndex };
                 var colValues = new Dictionary<int, string>();
