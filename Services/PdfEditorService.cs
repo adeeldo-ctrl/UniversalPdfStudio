@@ -265,6 +265,132 @@ public static class PdfEditorService
         return outMs.ToArray();
     }
 
+    public static List<string> SplitPdfAdvanced(
+        byte[] pdfBytes,
+        string outputDir,
+        string baseName,
+        int pagesPerSplit,
+        double maxFileSizeMb,
+        bool splitAtBookmarks)
+    {
+        if (pdfBytes is null || pdfBytes.Length == 0)
+            throw new InvalidDataException("The source PDF is empty.");
+        Directory.CreateDirectory(outputDir);
+
+        using var input = new MemoryStream(pdfBytes, writable: false);
+        using var source = PdfReader.Open(input, PdfDocumentOpenMode.Import);
+        if (source.PageCount == 0)
+            throw new InvalidDataException("The source PDF has no pages.");
+
+        List<List<int>> groups;
+        if (splitAtBookmarks)
+        {
+            var bookmarkStarts = source.Outlines
+                .Cast<PdfOutline>()
+                .Select(outline => FindPageIndex(source, outline.DestinationPage))
+                .Where(index => index >= 0)
+                .Distinct()
+                .Order()
+                .ToList();
+            if (bookmarkStarts.Count == 0)
+                throw new InvalidOperationException("No top-level PDF bookmarks with page destinations were found. Choose page-count or file-size splitting instead.");
+
+            var starts = new SortedSet<int> { 0 };
+            foreach (int index in bookmarkStarts)
+                starts.Add(index);
+            var orderedStarts = starts.ToList();
+            groups = new List<List<int>>();
+            for (int i = 0; i < orderedStarts.Count; i++)
+            {
+                int start = orderedStarts[i];
+                int end = i + 1 < orderedStarts.Count ? orderedStarts[i + 1] : source.PageCount;
+                if (end > start)
+                    groups.Add(Enumerable.Range(start, end - start).ToList());
+            }
+        }
+        else if (maxFileSizeMb > 0)
+        {
+            long maxBytes = checked((long)(maxFileSizeMb * 1024d * 1024d));
+            groups = [];
+            var current = new List<int>();
+            for (int pageIndex = 0; pageIndex < source.PageCount; pageIndex++)
+            {
+                var candidate = current.Append(pageIndex).ToList();
+                using var candidateDocument = new PdfDocument();
+                foreach (int index in candidate)
+                    candidateDocument.AddPage(source.Pages[index]);
+                using var candidateStream = new MemoryStream();
+                candidateDocument.Save(candidateStream, false);
+
+                if (current.Count > 0 && candidateStream.Length > maxBytes)
+                {
+                    groups.Add(current);
+                    current = [pageIndex];
+                }
+                else
+                {
+                    current = candidate;
+                }
+            }
+            if (current.Count > 0)
+                groups.Add(current);
+        }
+        else
+        {
+            int step = Math.Max(1, pagesPerSplit);
+            groups = Enumerable.Range(0, (source.PageCount + step - 1) / step)
+                .Select(part => Enumerable.Range(part * step, Math.Min(step, source.PageCount - part * step)).ToList())
+                .ToList();
+        }
+
+        var createdFiles = new List<string>();
+        int partNumber = 1;
+        foreach (var group in groups)
+        {
+            using var destination = new PdfDocument();
+            var pageMap = new Dictionary<int, PdfPage>();
+            foreach (int sourceIndex in group)
+                pageMap[sourceIndex] = destination.AddPage(source.Pages[sourceIndex]);
+
+            CopySplitBookmarks(source.Outlines, destination.Outlines, source, pageMap);
+            string path = Path.Combine(outputDir, $"{baseName}_part{partNumber++}.pdf");
+            destination.Save(path);
+            createdFiles.Add(path);
+        }
+
+        return createdFiles;
+    }
+
+    private static int FindPageIndex(PdfDocument document, PdfPage? page)
+    {
+        if (page is null) return -1;
+        for (int index = 0; index < document.PageCount; index++)
+            if (ReferenceEquals(document.Pages[index], page))
+                return index;
+        return -1;
+    }
+
+    private static void CopySplitBookmarks(
+        PdfOutlineCollection sourceOutlines,
+        PdfOutlineCollection destinationOutlines,
+        PdfDocument source,
+        IReadOnlyDictionary<int, PdfPage> pageMap)
+    {
+        foreach (PdfOutline outline in sourceOutlines)
+        {
+            int sourcePageIndex = FindPageIndex(source, outline.DestinationPage);
+            PdfOutlineCollection childDestination = destinationOutlines;
+            if (pageMap.TryGetValue(sourcePageIndex, out var destinationPage))
+            {
+                var copied = destinationOutlines.Add(outline.Title, destinationPage, outline.Opened);
+                childDestination = copied.Outlines;
+            }
+
+            if (outline.Outlines.Count > 0)
+                CopySplitBookmarks(outline.Outlines, childDestination, source, pageMap);
+        }
+    }
+
     public static List<string> SplitPdf(byte[] pdfBytes, string outputDir, string baseName, int pagesPerSplit, List<List<int>>? customGroups = null)
     {
         Directory.CreateDirectory(outputDir);
