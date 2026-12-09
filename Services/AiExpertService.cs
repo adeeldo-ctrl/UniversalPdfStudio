@@ -126,8 +126,9 @@ public sealed class AiExpertService : IDisposable
             throw new InvalidOperationException($"AI provider returned {(int)response.StatusCode}: {Trim(responseText, 700)}");
 
         using var envelope = JsonDocument.Parse(responseText);
-        var content = envelope.RootElement.GetProperty("choices")[0]
-            .GetProperty("message").GetProperty("content").GetString();
+        var messageContent = envelope.RootElement.GetProperty("choices")[0]
+            .GetProperty("message").GetProperty("content");
+        string? content = ReadMessageContent(messageContent);
         if (string.IsNullOrWhiteSpace(content))
             throw new InvalidOperationException("AI provider returned an empty response.");
 
@@ -170,6 +171,36 @@ public sealed class AiExpertService : IDisposable
         if (!AiToolRegistry.Validate(plan, out var validationError))
             throw new InvalidOperationException("AI tool request was rejected: " + validationError);
         return plan;
+    }
+
+    private static string? ReadMessageContent(JsonElement content)
+    {
+        if (content.ValueKind == JsonValueKind.String)
+            return content.GetString();
+
+        if (content.ValueKind != JsonValueKind.Array)
+            return null;
+
+        var parts = new List<string>();
+        foreach (var item in content.EnumerateArray())
+        {
+            if (item.ValueKind == JsonValueKind.String)
+            {
+                string? value = item.GetString();
+                if (!string.IsNullOrWhiteSpace(value)) parts.Add(value);
+                continue;
+            }
+
+            if (item.ValueKind == JsonValueKind.Object &&
+                item.TryGetProperty("text", out var textValue) &&
+                textValue.ValueKind == JsonValueKind.String)
+            {
+                string? value = textValue.GetString();
+                if (!string.IsNullOrWhiteSpace(value)) parts.Add(value);
+            }
+        }
+
+        return parts.Count == 0 ? null : string.Join("\n", parts);
     }
 
     private static List<object> BuildMessages(string system, IReadOnlyList<AiChatTurn>? history, string currentMessage)
