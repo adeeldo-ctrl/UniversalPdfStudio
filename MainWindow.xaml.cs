@@ -1204,7 +1204,7 @@ public partial class MainWindow : Window
                 return;
             }
 
-            bool mustConfirm = plan.RequiresConfirmation || plan.Tool == "delete_current_page";
+            bool mustConfirm = plan.RequiresConfirmation || AiToolRegistry.Find(plan.Tool)?.Destructive == true;
             if (mustConfirm && MessageBox.Show(
                     $"AI assistant wants to run: {plan.Tool.Replace('_', ' ')}. Continue?",
                     "Confirm AI action",
