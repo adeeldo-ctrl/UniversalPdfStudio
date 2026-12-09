@@ -1228,6 +1228,14 @@ public partial class MainWindow : Window
         }
     }
 
+    private int ResolveAiPageIndex(AiExpertPlan plan)
+    {
+        var tab = ViewModel.ActiveTab ?? throw new InvalidOperationException("Open a PDF first.");
+        if (!plan.Arguments.TryGetValue("pageNumber", out var pageValue)) return tab.CurrentPageIndex;
+        if (!pageValue.TryGetInt32(out int pageNumber) || pageNumber < 1 || pageNumber > tab.PageCount)
+            throw new InvalidOperationException("Page number must be between 1 and " + tab.PageCount + ".");
+        return pageNumber - 1;
+    }
     private async Task ExecuteAiToolAsync(AiExpertPlan plan)
     {
         switch (plan.Tool)
@@ -1251,16 +1259,16 @@ public partial class MainWindow : Window
                 await ViewModel.ConvertPdfToExcelAsync();
                 break;
             case "rotate_left":
-                await ViewModel.RotateCurrentPageAsync(-90);
+                await ViewModel.RotatePagesAsync(new[] { ResolveAiPageIndex(plan) }, -90);
                 break;
             case "rotate_right":
-                await ViewModel.RotateCurrentPageAsync(90);
+                await ViewModel.RotatePagesAsync(new[] { ResolveAiPageIndex(plan) }, 90);
                 break;
             case "insert_blank_page":
                 await ViewModel.InsertBlankPageAfterCurrentAsync();
                 break;
             case "delete_current_page":
-                await ViewModel.DeleteCurrentPageAsync();
+                await ViewModel.DeletePagesAsync(new[] { ResolveAiPageIndex(plan) });
                 break;
             case "move_page_up":
                 await ViewModel.MoveCurrentPageAsync(-1);
