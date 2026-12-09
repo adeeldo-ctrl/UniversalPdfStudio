@@ -7,7 +7,7 @@ namespace UniversalPdfStudio.Services;
 /// </summary>
 public static class AiCapabilityCatalog
 {
-    public const string Version = "1.0.0";
+    public const string Version = "1.1.0";
     public const string Knowledge = """
     PDF EDITOR CAPABILITY GUIDE
 
