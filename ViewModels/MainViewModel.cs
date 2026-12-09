@@ -995,8 +995,7 @@ public sealed class MainViewModel : ObservableObject
                 if (newIndexByOldIndex.TryGetValue(annotation.PageIndex, out int newIndex))
                     annotation.PageIndex = newIndex;
 
-            int currentPage = Math.Clamp(tab.CurrentPageIndex, 0, pageOrder.Count - 1);
-            int oldCurrentPage = pageOrder[currentPage];
+            int oldCurrentPage = Math.Clamp(tab.CurrentPageIndex, 0, tab.PageCount - 1);
             tab.CurrentPageIndex = newIndexByOldIndex[oldCurrentPage];
             await ReloadTabPagesAsync(tab, preserveAnnotations: true);
             StatusMessage = $"Moved {selected.Count} selected page(s) to position {insertionIndex + 1}.";
