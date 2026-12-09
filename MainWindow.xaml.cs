@@ -1366,11 +1366,8 @@ public partial class MainWindow : Window
         return _isPdfEditMode ? "Edit PDF" : "View PDF";
     }
 
-    private static bool AiToolRequiresDocument(string tool) => tool is not (
-        "create_blank_pdf" or "open_files" or "open_view_workspace" or "open_edit_workspace" or
-        "open_scan_ocr_workspace" or "open_combine_workspace" or "open_sign_workspace" or
-        "open_protect_workspace" or "open_forms_workspace" or "open_organize_workspace" or
-        "open_export_workspace");
+    private static bool AiToolRequiresDocument(string tool) =>
+        AiToolRegistry.Find(tool)?.RequiresDocument ?? true;
 
     private int ResolveAiPageIndex(AiToolCall action)
     {
