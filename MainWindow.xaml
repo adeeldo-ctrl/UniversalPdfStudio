@@ -708,6 +708,8 @@
                                         <PasswordBox x:Name="AiApiKeyBox" MinHeight="30" Margin="0,3,0,6"/>
                                         <Button Content="Save AI Settings" Style="{StaticResource SecondaryButtonStyle}"
                                                 Click="AiSettingsSave_Click"/>
+                                        <Button Content="Test AI Connection" Style="{StaticResource SecondaryButtonStyle}"
+                                                Click="AiTestConnection_Click" Margin="0,5,0,0"/>
                                         <Button Content="Clear Stored API Key" Style="{StaticResource SecondaryButtonStyle}"
                                                 Click="AiApiKeyClear_Click" Margin="0,5,0,0"/>
                                     </StackPanel>
