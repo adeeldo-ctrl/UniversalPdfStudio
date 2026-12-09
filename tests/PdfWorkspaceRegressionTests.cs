@@ -3,6 +3,7 @@ using PdfSharp;
 using PdfSharp.Pdf;
 using PdfSharp.Pdf.IO;
 using UniversalPdfStudio.Services;
+using UniversalPdfStudio.Models;
 using Xunit;
 
 namespace UniversalPdfStudio.Tests;
@@ -98,6 +99,42 @@ public sealed class PdfWorkspaceRegressionTests
         {
             Directory.Delete(folder, recursive: true);
         }
+    }
+
+    [Fact]
+    public void ProtectPdf_EncryptsDocumentAndAllowsOpeningWithUserPassword()
+    {
+        byte[] source = CreatePdf(100);
+        var options = new PdfProtectionOptions(
+            "user-password-123", "owner-password-456",
+            true, true, false, false, true, true, false);
+
+        byte[] protectedBytes = PdfSecurityService.Protect(source, options);
+
+        using var stream = new MemoryStream(protectedBytes);
+        using var opened = PdfReader.Open(stream, options.UserPassword, PdfDocumentOpenMode.Import);
+        Assert.Single(opened.Pages);
+    }
+
+    [Fact]
+    public void CompressPdf_PreservesPageCountAndProducesReadablePdf()
+    {
+        byte[] source = CreatePdf(100, 110);
+        byte[] compressed = PdfEditorService.CompressPdf(source, CompressionLevel.Low);
+
+        using var stream = new MemoryStream(compressed);
+        using var opened = PdfReader.Open(stream, PdfDocumentOpenMode.Import);
+        Assert.Equal(2, opened.PageCount);
+    }
+
+    [Fact]
+    public void FormsWorkspace_ReturnsEmptyFieldListForPdfWithoutAcroForm()
+    {
+        byte[] source = CreatePdf(100);
+
+        var fields = PdfFormService.ReadFields(source);
+
+        Assert.Empty(fields);
     }
 
     private static byte[] CreatePdf(params double[] pageWidths)
