@@ -89,7 +89,8 @@ public sealed class OfficeConversionTests
                 .Select(text => text.Value)
                 .ToList();
             Assert.Contains("INVOICE", editableText);
-            Assert.Contains("Total Due", editableText);
+            Assert.Contains(editableText, value => value.Contains("Total Due", StringComparison.Ordinal));
+            Assert.Contains(editableText, value => value.Contains("100", StringComparison.Ordinal));
             Assert.NotEmpty(slide.Descendants(presentation + "pic"));
         }
         finally
