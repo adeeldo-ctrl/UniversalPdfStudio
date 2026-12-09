@@ -33,6 +33,7 @@ public partial class MainWindow : Window
     private Point _combineQueueDragStart;
     private CombineFileItem? _draggedCombineFile;
     private Task _pendingCanvasChange = Task.CompletedTask;
+    private CancellationTokenSource? _aiRequestCts;
     private bool _isPdfEditMode;
     private bool _isPreparingPdfEdit;
     private bool _isLeftSidebarVisible = true;
@@ -1153,13 +1154,18 @@ public partial class MainWindow : Window
         return item;
     }
 
+    private void AiCancel_Click(object sender, RoutedEventArgs e) => _aiRequestCts?.Cancel();
+
     private async void AiSend_Click(object sender, RoutedEventArgs e)
     {
         string prompt = AiPromptBox.Text.Trim();
-        if (prompt.Length == 0) return;
+        if (prompt.Length == 0 || _aiRequestCts is not null) return;
         AiPromptBox.Clear();
         AddAiChatMessage("You", prompt);
-
+        var requestCts = new CancellationTokenSource();
+        _aiRequestCts = requestCts;
+        AiSendButton.IsEnabled = false;
+        AiCancelButton.IsEnabled = true;
         try
         {
             var tab = ViewModel.ActiveTab;
@@ -1173,15 +1179,12 @@ public partial class MainWindow : Window
                 ViewModel.ActiveTool.ToString(),
                 _isPdfEditMode,
                 tab?.IsDirty ?? false);
-
             using var assistant = new AiExpertService();
             var pendingMessage = AddAiChatMessage("Assistant", "Aapki request samajh raha hoon…");
-            var plan = await assistant.CreatePlanAsync(prompt, context);
+            var plan = await assistant.CreatePlanAsync(prompt, context, requestCts.Token);
             AiChatHistory.Children.Remove(pendingMessage);
-
-            if (!string.IsNullOrWhiteSpace(plan.Message))
-                AddAiChatMessage("Assistant", plan.Message);
-
+            AiCancelButton.IsEnabled = false;
+            if (!string.IsNullOrWhiteSpace(plan.Message)) AddAiChatMessage("Assistant", plan.Message);
             if (plan.Tool is null) return;
             if (!ReferenceEquals(tab, ViewModel.ActiveTab) || capturedPageNumber != (ViewModel.ActiveTab?.CurrentPageNumber ?? 0))
             {
@@ -1203,18 +1206,13 @@ public partial class MainWindow : Window
                 AddAiChatMessage("Assistant", "Is action ke liye pehle PDF open karein.");
                 return;
             }
-
             bool mustConfirm = plan.RequiresConfirmation || AiToolRegistry.Find(plan.Tool)?.Destructive == true;
-            if (mustConfirm && MessageBox.Show(
-                    $"AI assistant wants to run: {plan.Tool.Replace('_', ' ')}. Continue?",
-                    "Confirm AI action",
-                    MessageBoxButton.YesNo,
-                    MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            if (mustConfirm && MessageBox.Show($"AI assistant wants to run: {plan.Tool.Replace('_', ' ')}. Continue?",
+                    "Confirm AI action", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
             {
                 AddAiChatMessage("Assistant", "Action cancel kar di. PDF mein koi change nahi ki gayi.");
                 return;
             }
-
             await ExecuteAiToolAsync(plan);
         }
         catch (TaskCanceledException)
@@ -1226,8 +1224,14 @@ public partial class MainWindow : Window
             AddAiChatMessage("Assistant", $"AI service/action complete nahi ho saka: {ex.Message}");
             AddAiChatMessage("Assistant", "AI Provider Settings expand karke local Ollama ya OpenAI-compatible cloud endpoint, model aur optional API key configure karein. API key Windows Credential Manager mein store hoti hai.");
         }
+        finally
+        {
+            if (ReferenceEquals(_aiRequestCts, requestCts)) _aiRequestCts = null;
+            requestCts.Dispose();
+            AiSendButton.IsEnabled = true;
+            AiCancelButton.IsEnabled = false;
+        }
     }
-
     private int ResolveAiPageIndex(AiExpertPlan plan)
     {
         var tab = ViewModel.ActiveTab ?? throw new InvalidOperationException("Open a PDF first.");
