@@ -1,5 +1,6 @@
 using System.IO;
 using PdfSharp;
+using PdfSharp.Drawing;
 using PdfSharp.Pdf;
 using PdfSharp.Pdf.IO;
 using UniversalPdfStudio.Services;
