@@ -212,7 +212,7 @@ public static class OcrService
                             (int)Math.Floor(word.BoundingRect.X),
                             (int)Math.Floor(word.BoundingRect.Y),
                             Math.Max(1, (int)Math.Ceiling(word.BoundingRect.Width)),
-                            Math.Max(1, (int)Math.Ceiling(word.BoundingRect.Height)))))) > lineWords.Take(4).Count() / 2;
+                            Math.Max(1, (int)Math.Ceiling(word.BoundingRect.Height))))) > lineWords.Take(4).Count() / 2;
 
                 var styleKey = (heightBand, lineBold);
                 if (!matchedFamiliesByStyle.TryGetValue(styleKey, out string? matchedFontFamily))
