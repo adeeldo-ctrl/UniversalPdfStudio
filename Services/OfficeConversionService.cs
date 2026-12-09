@@ -156,17 +156,16 @@ public static class OfficeConversionService
             }
 
             if (pagePosition < targets.Count - 1)
-                body.Append(new W.Paragraph(new W.Run(new W.Break { Type = BreakValues.Page })));
+            {
+                // A Word section break preserves each source page's own dimensions,
+                // including mixed portrait/landscape documents.
+                var sectionBreak = new W.Paragraph(
+                    new W.ParagraphProperties(CreateWordSectionProperties(page, nextPage: true)));
+                body.Append(sectionBreak);
+            }
         }
 
-        var firstPage = pdf.GetPage(targets[0] + 1);
-        uint pageWidth = (uint)Math.Clamp(Math.Round(firstPage.Width * 20), 7200, 31680);
-        uint pageHeight = (uint)Math.Clamp(Math.Round(firstPage.Height * 20), 7200, 31680);
-        body.Append(new W.SectionProperties(
-            new W.PageSize { Width = pageWidth, Height = pageHeight },
-            // Use zero margins because each extracted paragraph is positioned from
-            // its original PDF page coordinates; adding document margins would shift it.
-            new W.PageMargin { Top = 0U, Bottom = 0U, Left = 0U, Right = 0U, Header = 0U, Footer = 0U, Gutter = 0U }));
+        body.Append(CreateWordSectionProperties(pdf.GetPage(targets[^1] + 1), nextPage: false));
         mainPart.Document.Save();
     }
 
@@ -1634,6 +1633,28 @@ public static class OfficeConversionService
             colNumber = (colNumber - mod) / 26;
         }
         return sb.ToString();
+    }
+
+    private static W.SectionProperties CreateWordSectionProperties(UglyToad.PdfPig.Content.Page page, bool nextPage)
+    {
+        uint pageWidth = (uint)Math.Clamp(Math.Round(page.Width * 20), 7200, 31680);
+        uint pageHeight = (uint)Math.Clamp(Math.Round(page.Height * 20), 7200, 31680);
+        var section = new W.SectionProperties();
+        if (nextPage)
+            section.Append(new W.SectionType { Val = W.SectionMarkValues.NextPage });
+        section.Append(new W.PageSize
+        {
+            Width = pageWidth,
+            Height = pageHeight,
+            Orient = page.Width > page.Height ? W.PageOrientationValues.Landscape : W.PageOrientationValues.Portrait
+        });
+        // Zero margins keep PDF point coordinates aligned with the source page.
+        section.Append(new W.PageMargin
+        {
+            Top = 0U, Bottom = 0U, Left = 0U, Right = 0U,
+            Header = 0U, Footer = 0U, Gutter = 0U
+        });
+        return section;
     }
 
     private static W.Paragraph CreateWordFloatingImageParagraph(
