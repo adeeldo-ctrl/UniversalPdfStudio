@@ -40,6 +40,36 @@ public sealed class AiPdfContextExtractorTests
     }
 
     [Fact]
+    public void IncludesQueryRelevantPagesOutsideTheCurrentPageWindow()
+    {
+        using var sourcePdf = new PdfDocument();
+        for (int pageNumber = 1; pageNumber <= 15; pageNumber++)
+        {
+            var page = sourcePdf.AddPage();
+            using var graphics = XGraphics.FromPdfPage(page);
+            string pageText = pageNumber == 2
+                ? "Invoice total amount 500"
+                : $"Document page {pageNumber}";
+            graphics.DrawString(pageText, new XFont("Arial", 12, XFontStyleEx.Regular),
+                XBrushes.Black, new XPoint(50, 80));
+        }
+
+        using var stream = new MemoryStream();
+        sourcePdf.Save(stream, false);
+
+        var result = AiPdfContextExtractor.Extract(
+            stream.ToArray(),
+            currentPageNumber: 15,
+            query: "What is the invoice total amount?",
+            maxPages: 5);
+
+        Assert.Contains(2, result.IncludedPages);
+        Assert.Contains("[PDF page 2]", result.Text);
+        Assert.Contains("Invoice total amount 500", result.Text);
+        Assert.Contains("Query-matched page(s): 2", result.Scope);
+    }
+
+    [Fact]
     public void BoundsLongPdfToFirstPageAndCurrentPageWindow()
     {
         using var sourcePdf = new PdfDocument();
