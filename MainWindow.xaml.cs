@@ -1396,7 +1396,7 @@ public partial class MainWindow : Window
     private async Task ExecuteAiToolAsync(AiToolCall action)
     {
         bool executed = await _aiToolExecutor.ExecuteAsync(action);
-        if (executed)
+        if (executed && action.Tool != "format_selected_text")
             AddAiChatMessage("Assistant", "Tool workflow run/open ho gaya. Result PDF par check karein; zaroorat par Undo use karein.");
     }
     private bool ApplyAiTextFormattingFromPlan(Dictionary<string, System.Text.Json.JsonElement> args)
