@@ -1038,13 +1038,23 @@ public sealed class MainViewModel : ObservableObject
         {
             byte[] destination = BakeForExport(tab);
             byte[] source = await File.ReadAllBytesAsync(dialog.FileName);
+            int insertedPageCount = await Task.Run(() => PdfRenderService.GetPageMetas(source).Count);
+            if (insertedPageCount == 0)
+                throw new InvalidDataException("The selected PDF does not contain any pages.");
+
             PushUndoSnapshot();
             tab.WorkingPdfBytes = await Task.Run(() =>
                 PdfEditorService.InsertPdfPages(destination, source, insertAt));
-            foreach (var page in tab.Pages) page.Annotations.Clear();
-            await ReloadTabPagesAsync(tab, preserveAnnotations: false);
+
+            // Keep annotations attached to their original pages after inserting
+            // another document in the middle of the page sequence.
+            foreach (var annotation in tab.Pages.SelectMany(page => page.Annotations)
+                         .Where(annotation => annotation.PageIndex >= insertAt))
+                annotation.PageIndex += insertedPageCount;
+
+            await ReloadTabPagesAsync(tab, preserveAnnotations: true);
             tab.CurrentPageIndex = Math.Min(insertAt, tab.PageCount - 1);
-            StatusMessage = $"Inserted all pages from {Path.GetFileName(dialog.FileName)} at position {insertAt + 1}.";
+            StatusMessage = $"Inserted {insertedPageCount} page(s) from {Path.GetFileName(dialog.FileName)} at position {insertAt + 1}.";
         });
     }
 
@@ -1067,8 +1077,10 @@ public sealed class MainViewModel : ObservableObject
             PushUndoSnapshot();
             tab.WorkingPdfBytes = await Task.Run(() =>
                 PdfEditorService.ReplacePageFromPdf(destination, source, targetIndex, 0));
-            foreach (var page in tab.Pages) page.Annotations.Clear();
-            await ReloadTabPagesAsync(tab, preserveAnnotations: false);
+            // Only annotations belonging to the replaced page are invalidated.
+            if (targetIndex >= 0 && targetIndex < tab.Pages.Count)
+                tab.Pages[targetIndex].Annotations.Clear();
+            await ReloadTabPagesAsync(tab, preserveAnnotations: true);
             tab.CurrentPageIndex = targetIndex;
             StatusMessage = $"Replaced page {targetIndex + 1} with the first page from {Path.GetFileName(dialog.FileName)}.";
         });
