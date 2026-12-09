@@ -30,7 +30,7 @@ jobs:
       - name: Restore dependencies
         run: dotnet restore tests/UniversalPdfStudio.Ai.Tests.csproj -p:Platform=x64
 
-      - name: Run offline AI and regression tests
+      - name: Run application regression tests
         run: dotnet test tests/UniversalPdfStudio.Ai.Tests.csproj --configuration Release --no-restore -p:Platform=x64 --logger "console;verbosity=normal"
 
       - name: Publish self-contained Windows x64 application
