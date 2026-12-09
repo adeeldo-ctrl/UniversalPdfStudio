@@ -1566,11 +1566,30 @@ public partial class MainWindow : Window
 
     private async void Thumb_Drop(object sender, DragEventArgs e)
     {
+        var targetItem = FindAncestor<ListBoxItem>((DependencyObject)e.OriginalSource);
+        int insertAt = targetItem?.DataContext is PdfPageViewModel targetPage
+            ? targetPage.PageIndex
+            : ViewModel.ActiveTab?.PageCount ?? 0;
+
+        if (e.Data.GetDataPresent(DataFormats.FileDrop) &&
+            e.Data.GetData(DataFormats.FileDrop) is string[] droppedFiles)
+        {
+            var pdfFiles = droppedFiles
+                .Where(path => string.Equals(System.IO.Path.GetExtension(path), ".pdf", StringComparison.OrdinalIgnoreCase))
+                .ToArray();
+            if (pdfFiles.Length > 0 && OrganizePagesPanel.Visibility == Visibility.Visible)
+            {
+                await ViewModel.InsertPdfFilesAtIndexAsync(insertAt, pdfFiles);
+                e.Handled = true;
+                return;
+            }
+        }
+
         if (!e.Data.GetDataPresent(typeof(int[]))) return;
         var sourceIndices = (int[])e.Data.GetData(typeof(int[]));
-        var targetItem = FindAncestor<ListBoxItem>((DependencyObject)e.OriginalSource);
-        if (targetItem?.DataContext is PdfPageViewModel targetPage)
-            await ViewModel.ReorderPagesAsync(sourceIndices, targetPage.PageIndex);
+        if (targetItem?.DataContext is PdfPageViewModel pageTarget)
+            await ViewModel.ReorderPagesAsync(sourceIndices, pageTarget.PageIndex);
+        e.Handled = true;
     }
 
     // File Drag-and-drop onto Window
