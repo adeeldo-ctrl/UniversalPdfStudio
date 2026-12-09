@@ -501,6 +501,7 @@
                                  AllowDrop="True"
                                  PreviewMouseLeftButtonDown="Thumb_MouseDown"
                                  PreviewMouseMove="Thumb_MouseMove"
+                                 DragOver="Thumb_DragOver"
                                  Drop="Thumb_Drop"
                                  SelectionChanged="ThumbnailList_SelectionChanged">
                             <ListBox.ContextMenu>
