@@ -1442,9 +1442,8 @@ public sealed class MainViewModel : ObservableObject
         var optDlg = new ToolOptionsDialog(ToolDialogKind.SplitPdf, ActiveTab.PageCount) { Owner = Application.Current.MainWindow };
         if (optDlg.ShowDialog() != true) return;
 
-        if (optDlg.SplitBySizeResult &&
-            (!double.TryParse(optDlg.SplitMaxSizeMbBox.Text, out double requestedSize) ||
-             requestedSize <= 0 || requestedSize > 2048))
+        double requestedSize = optDlg.SplitMaxSizeMbResult;
+        if (optDlg.SplitBySizeResult && !optDlg.IsSplitMaxSizeValid)
         {
             MessageBox.Show("Enter a target file size greater than 0 and no more than 2048 MB.",
                 "Invalid split size", MessageBoxButton.OK, MessageBoxImage.Warning);
