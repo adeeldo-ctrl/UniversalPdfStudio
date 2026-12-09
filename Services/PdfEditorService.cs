@@ -88,6 +88,24 @@ public static class PdfEditorService
         return outMs.ToArray();
     }
 
+    public static byte[] ReorderPages(byte[] pdfBytes, IReadOnlyList<int> pageOrder)
+    {
+        using var input = new MemoryStream(pdfBytes, writable: false);
+        using var source = PdfReader.Open(input, PdfDocumentOpenMode.Import);
+        if (pageOrder.Count != source.PageCount ||
+            pageOrder.Distinct().Count() != source.PageCount ||
+            pageOrder.Any(index => index < 0 || index >= source.PageCount))
+            throw new ArgumentException("Page order must contain every source page exactly once.", nameof(pageOrder));
+
+        using var output = new PdfDocument();
+        foreach (int index in pageOrder)
+            output.AddPage(source.Pages[index]);
+
+        using var outputStream = new MemoryStream();
+        output.Save(outputStream, false);
+        return outputStream.ToArray();
+    }
+
     public static byte[] DuplicatePage(byte[] pdfBytes, int sourceIndex)
     {
         using var input = new MemoryStream(pdfBytes, writable: false);
