@@ -172,3 +172,7 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 - [ ] Verify a multi-step plan executes in order, is limited to 8 steps, validates every tool/argument before starting, and stops after a declined confirmation.
 - [ ] Verify page-number navigation/rotation/deletion bounds and insert-before/insert-after behavior.
 - [ ] Verify AI file-open, edit-mode OCR, forms loading, protection, and save workflows await completion before the next planned action.
+
+- [x] Add a Windows-targeted AI test project covering registry presence, valid multi-step plans, unknown tools, unexpected arguments, wrong types, required arguments, numeric bounds, and destructive metadata.
+- [ ] Run the AI test project and resolve all compile/test failures after the remaining implementation is complete.
+- [ ] Add provider-mocking tests for JSON response parsing, provider errors, cancellation, remote-consent gates, stale context, and false-success prevention.
