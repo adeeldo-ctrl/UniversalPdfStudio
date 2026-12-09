@@ -1885,8 +1885,8 @@ public static class OfficeConversionService
 
     private static W.SectionProperties CreateWordSectionProperties(UglyToad.PdfPig.Content.Page page, bool nextPage)
     {
-        int pageWidth = (int)Math.Clamp(Math.Round(page.Width * 20), 7200, 31680);
-        int pageHeight = (int)Math.Clamp(Math.Round(page.Height * 20), 7200, 31680);
+        uint pageWidth = (uint)Math.Clamp(Math.Round(page.Width * 20), 7200, 31680);
+        uint pageHeight = (uint)Math.Clamp(Math.Round(page.Height * 20), 7200, 31680);
         var section = new W.SectionProperties();
         if (nextPage)
             section.Append(new W.SectionType { Val = W.SectionMarkValues.NextPage });
@@ -1899,8 +1899,8 @@ public static class OfficeConversionService
         // Zero margins keep PDF point coordinates aligned with the source page.
         section.Append(new W.PageMargin
         {
-            Top = 0U, Bottom = 0U, Left = 0U, Right = 0U,
-            Header = 0U, Footer = 0U, Gutter = 0U
+            Top = 0, Bottom = 0, Left = 0, Right = 0,
+            Header = 0, Footer = 0, Gutter = 0
         });
         return section;
     }
