@@ -1181,7 +1181,7 @@ public partial class MainWindow : Window
                 AddAiChatMessage("Assistant", plan.Message);
 
             if (plan.Tool is null) return;
-            if (!AiExpertService.AllowedTools.Contains(plan.Tool))
+            if (!AiToolRegistry.Contains(plan.Tool))
             {
                 AddAiChatMessage("Assistant", "Security check ne is action ko rok diya; koi PDF change nahi ki gayi.");
                 return;
