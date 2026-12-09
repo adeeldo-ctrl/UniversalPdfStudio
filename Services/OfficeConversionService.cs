@@ -408,9 +408,10 @@ public static class OfficeConversionService
                     ? detectedFontSizes.Average()
                     : ordered.Average(word => word.BoundingBox.Height));
                 lineHasBoldFont.Add(lineLetters.Any(letter =>
-                    letter.FontName.Contains("Bold", StringComparison.OrdinalIgnoreCase) ||
-                    letter.FontName.Contains("Demi", StringComparison.OrdinalIgnoreCase) ||
-                    letter.FontName.Contains("Semibold", StringComparison.OrdinalIgnoreCase)));
+                    !string.IsNullOrWhiteSpace(letter.FontName) &&
+                    (letter.FontName.Contains("Bold", StringComparison.OrdinalIgnoreCase) ||
+                     letter.FontName.Contains("Demi", StringComparison.OrdinalIgnoreCase) ||
+                     letter.FontName.Contains("Semibold", StringComparison.OrdinalIgnoreCase))));
 
                 var sb = new StringBuilder(ordered[0].Text);
                 double chunkX = ordered[0].BoundingBox.Left;
