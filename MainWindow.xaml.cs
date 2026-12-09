@@ -888,7 +888,7 @@ public partial class MainWindow : Window
                             var ocrResult = await ViewModel.RunAutomaticEditableOcrAsync(scannedPages, progress);
                             scanWindow.Complete(ocrResult.RecognizedWords);
                             if (ocrResult.UsedFallbackFont)
-                                ViewModel.StatusMessage += " Some font styles had no close installed match; the selected fallback font was used.";
+                                ViewModel.StatusMessage += " Custom font reconstruction is not available yet; unmatched styles used the closest selected installed fallback font.";
                         }
                         catch (Exception ex)
                         {
