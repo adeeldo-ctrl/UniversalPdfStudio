@@ -1118,7 +1118,7 @@ public partial class MainWindow : Window
             var settings = AppSettingsService.Load();
             settings.AiEndpoint = endpoint;
             settings.AiModel = model;
-            AppSettingsService.Save(settings);
+            if (!AppSettingsService.TrySave(settings)) throw new IOException("Could not write settings to the user profile.");
             if (!string.IsNullOrWhiteSpace(AiApiKeyBox.Password)) AiCredentialStore.Save(AiApiKeyBox.Password);
             AiApiKeyBox.Clear();
             AddAiChatMessage("Assistant", "AI settings save ho gayi hain. Local Ollama ke liye Ollama install/run karke model pull karein. Cloud provider ke liye compatible endpoint aur API key enter karein.");
@@ -1212,7 +1212,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             AddAiChatMessage("Assistant", $"AI service/action complete nahi ho saka: {ex.Message}");
-            AddAiChatMessage("Assistant", "Local Ollama ke liye PDF_EDITOR_AI_ENDPOINT (default http://localhost:11434/v1) aur PDF_EDITOR_AI_MODEL set karein. Cloud provider ke liye PDF_EDITOR_AI_ENDPOINT, PDF_EDITOR_AI_MODEL aur PDF_EDITOR_AI_API_KEY environment variables set karein. API key source code mein store nahi hoti.");
+            AddAiChatMessage("Assistant", "AI Provider Settings expand karke local Ollama ya OpenAI-compatible cloud endpoint, model aur optional API key configure karein. API key Windows Credential Manager mein store hoti hai.");
         }
     }
 
