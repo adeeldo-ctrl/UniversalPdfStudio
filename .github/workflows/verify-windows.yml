@@ -3,6 +3,11 @@ run-name: PDF EDITOR verification #${{ github.run_number }}
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/premium-hybrid-workspaces
+    paths:
+      - .github/workflows/verify-windows.yml
 
 permissions:
   contents: read
