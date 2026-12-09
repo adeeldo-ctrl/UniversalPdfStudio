@@ -31,8 +31,8 @@
                     <TextBlock Text="PDF EDITOR" FontWeight="Bold" FontSize="15" VerticalAlignment="Center" Margin="0,0,12,0"/>
                     <Menu VerticalAlignment="Center" Background="Transparent">
                         <MenuItem Header="File">
-                            <MenuItem Header="Open..." InputGestureText="Ctrl+O" Click="Open_Click"/>
                             <MenuItem Header="New Blank PDF" InputGestureText="Ctrl+N" Click="NewBlank_Click"/>
+                            <MenuItem Header="Open..." InputGestureText="Ctrl+O" Click="Open_Click"/>
                             <Separator/>
                             <MenuItem Header="Save" InputGestureText="Ctrl+S" Click="Save_Click"/>
                             <MenuItem Header="Save As..." InputGestureText="Ctrl+Shift+S" Click="SaveAs_Click"/>
@@ -43,11 +43,63 @@
                         <MenuItem Header="Edit">
                             <MenuItem Header="Undo" InputGestureText="Ctrl+Z" Click="Undo_Click" IsEnabled="{Binding CanUndo}"/>
                             <MenuItem Header="Redo" InputGestureText="Ctrl+Y" Click="Redo_Click" IsEnabled="{Binding CanRedo}"/>
+                            <Separator/>
+                            <MenuItem Header="Find in PDF" InputGestureText="Ctrl+F" Click="FocusSearch_Click"/>
+                            <MenuItem Header="Delete Selected Object" Click="DeleteSelectedAnnotation_Click"/>
+                        </MenuItem>
+                        <MenuItem Header="View">
+                            <MenuItem Header="Fit Page" Click="FitPage_Click"/>
+                            <MenuItem Header="Fit Width" Click="FitWidth_Click"/>
+                            <MenuItem Header="Zoom In" Click="ZoomIn_Click"/>
+                            <MenuItem Header="Zoom Out" Click="ZoomOut_Click"/>
+                            <Separator/>
+                            <MenuItem Header="Show / Hide Left Sidebar" Click="ToggleLeftSidebar_Click"/>
+                            <MenuItem Header="Show / Hide Properties" Click="ToggleInspector_Click"/>
+                        </MenuItem>
+                        <MenuItem Header="Document">
+                            <MenuItem Header="Edit PDF" Click="EditPdfEntry_Click"/>
+                            <MenuItem Header="Watermarks..." Click="Watermark_Click"/>
+                            <MenuItem Header="Page Numbers..." Click="PageNumbers_Click"/>
+                            <MenuItem Header="OCR / Make Searchable..." Click="Ocr_Click"/>
+                        </MenuItem>
+                        <MenuItem Header="Organize">
+                            <MenuItem Header="Rotate Left" Click="RotateLeft_Click"/>
+                            <MenuItem Header="Rotate Right" Click="RotateRight_Click"/>
+                            <MenuItem Header="Move Page Up" Click="MoveUp_Click"/>
+                            <MenuItem Header="Move Page Down" Click="MoveDown_Click"/>
+                            <MenuItem Header="Insert Blank Page" Click="InsertPage_Click"/>
+                            <MenuItem Header="Delete Page" Click="DeletePage_Click"/>
+                            <Separator/>
+                            <MenuItem Header="Extract Pages..." Click="ExtractPages_Click"/>
+                            <MenuItem Header="Combine PDFs..." Click="MergePdfs_Click"/>
+                            <MenuItem Header="Split PDF..." Click="SplitPdf_Click"/>
+                        </MenuItem>
+                        <MenuItem Header="Convert">
+                            <MenuItem Header="PDF to Word..." Click="PdfToWord_Click"/>
+                            <MenuItem Header="PDF to Excel..." Click="PdfToExcel_Click"/>
+                            <MenuItem Header="PDF to PowerPoint..." Click="PdfToPowerPoint_Click"/>
+                            <MenuItem Header="PDF to PNG..." Click="PdfToPng_Click"/>
+                            <MenuItem Header="PDF to JPEG..." Click="PdfToJpg_Click"/>
+                            <Separator/>
+                            <MenuItem Header="Word to PDF..." Click="WordToPdf_Click"/>
+                            <MenuItem Header="Excel to PDF..." Click="ExcelToPdf_Click"/>
+                            <MenuItem Header="PowerPoint to PDF..." Click="PowerPointToPdf_Click"/>
+                            <MenuItem Header="Images to PDF..." Click="ImagesToPdf_Click"/>
+                        </MenuItem>
+                        <MenuItem Header="Tools">
+                            <MenuItem Header="Compress PDF..." Click="Compress_Click"/>
+                            <MenuItem Header="Digital Signature..." Click="SignatureTool_Click"/>
+                            <MenuItem Header="Protect PDF..." Click="ProtectPdf_Click"/>
+                            <MenuItem Header="Search and OCR..." Click="Ocr_Click"/>
+                        </MenuItem>
+                        <MenuItem Header="Window">
+                            <MenuItem Header="New Document Tab" Click="NewBlank_Click"/>
+                            <MenuItem Header="Close Current Tab" Click="CloseActiveTabMenu_Click"/>
                         </MenuItem>
                         <MenuItem Header="Help">
                             <MenuItem Header="About PDF EDITOR" Click="About_Click"/>
                         </MenuItem>
-                    </Menu>
+                    </Menu>             </Menu>
                 </StackPanel>
 
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
@@ -680,60 +732,6 @@
                                    Text="• Drag &amp; drop PDF, Word, Excel, or image files onto the window.&#x0a;• Use 'Edit Content' to click &amp; edit existing PDF text or images.&#x0a;• Double-click added text to edit inline.&#x0a;• Drag thumbnails to reorder pages.&#x0a;• Ctrl + Mouse Wheel zooms smoothly."/>
                     </StackPanel>
                         </ScrollViewer>
-                    </TabItem>
-                    <TabItem Header="Virtual AI">
-                        <DockPanel Margin="2">
-                            <StackPanel DockPanel.Dock="Top" Margin="4,6,4,10">
-                                <TextBlock Text="PDF Virtual Assistant" FontSize="15" FontWeight="Bold"
-                                           Foreground="{DynamicResource TextPrimaryBrush}"/>
-                                <TextBlock Text="Built-in offline AI • English / Urdu / Roman Urdu • No internet or server"
-                                           FontSize="10.5" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,3,0,0"/>
-                            </StackPanel>
-                            <StackPanel DockPanel.Dock="Bottom" Margin="4,8,4,4">
-                                <TextBox x:Name="AiPromptBox" MinHeight="72" MaxHeight="120" AcceptsReturn="True"
-                                         TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
-                                         ToolTip="Example: font size 18 kar do, watermark laga do, page rotate kar do"
-                                         KeyDown="AiPromptBox_KeyDown"/>
-                                <Button x:Name="AiSendButton" Content="Ask AI Expert" Style="{StaticResource AccentButtonStyle}"
-                                        Click="AiSend_Click" Margin="0,7,0,0"/>
-                                <Button x:Name="AiCancelButton" Content="Cancel AI Request" Style="{StaticResource SecondaryButtonStyle}"
-                                        Click="AiCancel_Click" Margin="0,4,0,0" IsEnabled="False"/>
-                                <Expander Header="Offline AI Settings" Margin="0,8,0,0">
-                                    <StackPanel Margin="2,6,2,2">
-                                        <TextBlock Text="Offline model (bundled with PDF EDITOR)" FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}"/>
-                                        <TextBox x:Name="AiEndpointBox" MinHeight="30" Margin="0,3,0,6"
-                                                 ToolTip="Bundled Qwen 1.5B GGUF model; no endpoint required" Visibility="Collapsed"/>
-                                        <TextBlock Text="Model status" FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}"/>
-                                        <TextBox x:Name="AiModelBox" MinHeight="30" Margin="0,3,0,6" Visibility="Collapsed"/>
-                                        <TextBlock Text="External API keys are not used" FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}"/>
-                                        <PasswordBox x:Name="AiApiKeyBox" MinHeight="30" Margin="0,3,0,6" Visibility="Collapsed"/>
-                                        <CheckBox x:Name="AiIncludePdfTextContextCheckBox" Margin="0,3,0,7"
-                                                  Foreground="{DynamicResource TextPrimaryBrush}"
-                                                  FontSize="10" VerticalContentAlignment="Center">
-                                            <TextBlock Text="Include PDF text context (up to 12 pages / 24k characters)"
-                                                       TextWrapping="Wrap"/>
-                                        </CheckBox>
-                                        <TextBlock Text="PDF text stays on this PC and is added to the local model prompt only when enabled. Scanned pages need OCR first."
-                                                   FontSize="9.5" TextWrapping="Wrap"
-                                                   Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,7"/>
-                                        <Button Content="Save Offline AI Preferences" Style="{StaticResource SecondaryButtonStyle}"
-                                                Click="AiSettingsSave_Click"/>
-                                        <Button Content="Test Offline AI Model" Style="{StaticResource SecondaryButtonStyle}"
-                                                Click="AiTestConnection_Click" Margin="0,5,0,0"/>
-                                        <Button Content="Clear Old API Key (unused)" Style="{StaticResource SecondaryButtonStyle}"
-                                                Click="AiApiKeyClear_Click" Margin="0,5,0,0"/>
-                                    </StackPanel>
-                                </Expander>
-                                <TextBlock Text="All AI inference runs locally on this PC. Prompts and optional PDF text are not sent to a server. Review proposed PDF actions before applying."
-                                           FontSize="10" TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}" Margin="0,7,0,0"/>
-                            </StackPanel>
-                            <ScrollViewer x:Name="AiChatScroll" VerticalScrollBarVisibility="Auto">
-                                <StackPanel x:Name="AiChatHistory" Margin="4,2,4,8">
-                                    <TextBlock Text="Assistant: Salam! PDF khol kar apna command English, Urdu ya Roman Urdu mein likhein."
-                                               TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,10"/>
-                                </StackPanel>
-                            </ScrollViewer>
-                        </DockPanel>
                     </TabItem>
                 </TabControl>
             </Border>
