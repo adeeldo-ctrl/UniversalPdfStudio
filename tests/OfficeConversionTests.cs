@@ -7,6 +7,7 @@ using PdfSharp;
 using PdfSharp.Drawing;
 using WordTable = DocumentFormat.OpenXml.Wordprocessing.Table;
 using WordText = DocumentFormat.OpenXml.Wordprocessing.Text;
+using WordPageSize = DocumentFormat.OpenXml.Wordprocessing.PageSize;
 using PdfSharp.Pdf;
 using SkiaSharp;
 using UniversalPdfStudio.Services;
@@ -43,7 +44,7 @@ public sealed class OfficeConversionTests
             using var word = WordprocessingDocument.Open(outputPath, false);
             var sections = word.MainDocumentPart!.Document!.Body!.Descendants<SectionProperties>().ToList();
             Assert.Equal(2, sections.Count);
-            Assert.NotEqual(sections[0].GetFirstChild<PageSize>()!.Width?.Value,
+            Assert.NotEqual(sections[0].GetFirstChild<WordPageSize>()!.Width?.Value,
                 sections[1].GetFirstChild<PageSize>()!.Width?.Value);
         }
         finally
