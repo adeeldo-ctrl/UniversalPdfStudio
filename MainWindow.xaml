@@ -214,6 +214,12 @@
                 </TabItem>
                 <TabItem Header="View">
                     <WrapPanel VerticalAlignment="Center" Margin="0,5,0,0">
+                        <Button Content="◧ Fit Page" Style="{StaticResource ToolbarButtonStyle}" Click="FitPage_Click" ToolTip="Fit the current page inside the document workspace"/>
+                        <Button Content="↔ Fit Width" Style="{StaticResource ToolbarButtonStyle}" Click="FitWidth_Click" ToolTip="Fit the current page to the available width"/>
+                        <Button Content="− Zoom Out" Style="{StaticResource ToolbarButtonStyle}" Click="ZoomOut_Click"/>
+                        <Button Content="＋ Zoom In" Style="{StaticResource ToolbarButtonStyle}" Click="ZoomIn_Click"/>
+                        <Button Content="‹ Previous Page" Style="{StaticResource ToolbarButtonStyle}" Click="PrevPage_Click"/>
+                        <Button Content="Next Page ›" Style="{StaticResource ToolbarButtonStyle}" Click="NextPage_Click"/>
                         <Button Content="Print" Style="{StaticResource ToolbarButtonStyle}" Click="Print_Click" ToolTip="Advanced Print &amp; Preview (Ctrl+P)"/>
                         <Button Content="About PDF EDITOR" Style="{StaticResource ToolbarButtonStyle}" Click="About_Click"/>
                         <Button x:Name="ToggleLeftSidebarNormalButton" Content="◧ Hide Thumbnails" Style="{StaticResource ToolbarButtonStyle}"
