@@ -48,14 +48,24 @@ public static class PdfFontHelper
         IEnumerable<(string Text, double WidthPt, double HeightPt)> samples,
         string preferredFamily,
         bool bold = false,
-        bool italic = false)
+        bool italic = false) =>
+        FindClosestInstalledFamily(graphics, samples, preferredFamily, bold, italic, out _);
+
+    public static string FindClosestInstalledFamily(
+        XGraphics graphics,
+        IEnumerable<(string Text, double WidthPt, double HeightPt)> samples,
+        string preferredFamily,
+        bool bold,
+        bool italic,
+        out bool usedPreferredFallback)
     {
+        usedPreferredFallback = false;
         ArgumentNullException.ThrowIfNull(graphics);
         var sampleSet = samples
             .Where(sample => !string.IsNullOrWhiteSpace(sample.Text) && sample.WidthPt > 0 && sample.HeightPt > 0)
             .Take(16)
             .ToList();
-        if (sampleSet.Count == 0) return preferredFamily;
+        if (sampleSet.Count == 0) { usedPreferredFallback = true; return preferredFamily; }
 
         string[] candidates;
         try
@@ -71,6 +81,7 @@ public static class PdfFontHelper
         }
         catch
         {
+            usedPreferredFallback = true;
             return preferredFamily;
         }
 
@@ -116,7 +127,8 @@ public static class PdfFontHelper
 
         // If every installed candidate is a poor metric match, prefer the
         // user's chosen fallback instead of silently substituting an unrelated face.
-        return bestScore > 0.45 ? preferredFamily : bestFamily;
+        usedPreferredFallback = bestScore > 0.45 || double.IsPositiveInfinity(bestScore);
+        return usedPreferredFallback ? preferredFamily : bestFamily;
     }
 
     private sealed class WindowsFallbackFontResolver : IFontResolver
