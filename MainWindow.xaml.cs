@@ -1117,7 +1117,7 @@ public partial class MainWindow : Window
         AiCancelButton.IsEnabled = true;
         try
         {
-            string model = AiModelBox.Text.Trim();
+            string model = Environment.GetEnvironmentVariable("PDF_EDITOR_AI_MODEL") ?? AiModelBox.Text.Trim();
             string? key = !string.IsNullOrWhiteSpace(AiApiKeyBox.Password)
                 ? AiApiKeyBox.Password
                 : Environment.GetEnvironmentVariable("PDF_EDITOR_AI_API_KEY") ?? AiCredentialStore.Read();
