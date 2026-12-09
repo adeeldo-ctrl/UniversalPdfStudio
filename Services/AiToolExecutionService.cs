@@ -19,7 +19,7 @@ public sealed class AiToolExecutionService
     private readonly Action _comparePdfs;
     private readonly Func<Task> _savePdf;
     private readonly Func<Task> _saveAsPdf;
-    private readonly Action<Dictionary<string, JsonElement>> _formatSelectedText;
+    private readonly Func<Dictionary<string, JsonElement>, bool> _formatSelectedText;
     private readonly Action _showDocumentWorkspace;
 
     public AiToolExecutionService(
@@ -31,7 +31,7 @@ public sealed class AiToolExecutionService
         Action comparePdfs,
         Func<Task> savePdf,
         Func<Task> saveAsPdf,
-        Action<Dictionary<string, JsonElement>> formatSelectedText,
+        Func<Dictionary<string, JsonElement>, bool> formatSelectedText,
         Action showDocumentWorkspace)
     {
         _viewModel = viewModel;
@@ -46,7 +46,7 @@ public sealed class AiToolExecutionService
         _showDocumentWorkspace = showDocumentWorkspace;
     }
 
-    public async Task ExecuteAsync(AiToolCall action)
+    public async Task<bool> ExecuteAsync(AiToolCall action)
     {
         switch (action.Tool)
         {
@@ -117,8 +117,9 @@ public sealed class AiToolExecutionService
                 }
                 break;
             case "clear_search": _viewModel.ClearSearch(); break;
-            case "format_selected_text": _formatSelectedText(action.Arguments); break;
+            case "format_selected_text": return _formatSelectedText(action.Arguments);
             default: throw new InvalidOperationException("AI tool is not implemented by the execution service: " + action.Tool);
         }
+        return true;
     }
 }
