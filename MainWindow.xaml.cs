@@ -400,9 +400,9 @@ public partial class MainWindow : Window
         var card = new Border
         {
             Width = 264,
-            MinHeight = 176,
+            MinHeight = 210,
             Margin = new Thickness(0, 0, 16, 16),
-            Padding = new Thickness(18),
+            Padding = new Thickness(16),
             Background = (Brush)FindResource("BgSecondaryBrush"),
             BorderBrush = (Brush)FindResource("BorderBrush"),
             BorderThickness = new Thickness(1),
@@ -433,7 +433,7 @@ public partial class MainWindow : Window
             FontSize = 11.5,
             TextWrapping = TextWrapping.Wrap,
             Foreground = (Brush)FindResource("TextSecondaryBrush"),
-            MinHeight = 38,
+            MinHeight = 44,
             Margin = new Thickness(0, 0, 0, 12)
         });
 
