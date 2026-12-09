@@ -965,6 +965,44 @@ public sealed class MainViewModel : ObservableObject
         StatusMessage = $"Reordered page {fromIndex + 1} → {toIndex + 1}.";
     }
 
+    public async Task ReorderPagesAsync(IReadOnlyCollection<int> pageIndices, int targetIndex)
+    {
+        if (ActiveTab is null) return;
+        var tab = ActiveTab;
+        var selected = pageIndices.Distinct()
+            .Where(index => index >= 0 && index < tab.PageCount)
+            .Order().ToList();
+        if (selected.Count == 0 || targetIndex < 0 || targetIndex >= tab.PageCount ||
+            selected.Contains(targetIndex))
+            return;
+
+        var pageOrder = Enumerable.Range(0, tab.PageCount)
+            .Where(index => !selected.Contains(index)).ToList();
+        int insertionIndex = targetIndex - selected.Count(index => index < targetIndex);
+        pageOrder.InsertRange(Math.Clamp(insertionIndex, 0, pageOrder.Count), selected);
+        if (pageOrder.SequenceEqual(Enumerable.Range(0, tab.PageCount))) return;
+
+        await RunBusyAsync("Reordering selected pages...", async () =>
+        {
+            PushUndoSnapshot();
+            tab.WorkingPdfBytes = await Task.Run(() =>
+                PdfEditorService.ReorderPages(tab.WorkingPdfBytes, pageOrder));
+
+            var newIndexByOldIndex = pageOrder
+                .Select((oldIndex, newIndex) => (oldIndex, newIndex))
+                .ToDictionary(pair => pair.oldIndex, pair => pair.newIndex);
+            foreach (var annotation in tab.Pages.SelectMany(page => page.Annotations))
+                if (newIndexByOldIndex.TryGetValue(annotation.PageIndex, out int newIndex))
+                    annotation.PageIndex = newIndex;
+
+            int currentPage = Math.Clamp(tab.CurrentPageIndex, 0, pageOrder.Count - 1);
+            int oldCurrentPage = pageOrder[currentPage];
+            tab.CurrentPageIndex = newIndexByOldIndex[oldCurrentPage];
+            await ReloadTabPagesAsync(tab, preserveAnnotations: true);
+            StatusMessage = $"Moved {selected.Count} selected page(s) to position {insertionIndex + 1}.";
+        });
+    }
+
     public async Task InsertBlankPageAfterCurrentAsync()
     {
         if (ActiveTab is null) return;
