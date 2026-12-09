@@ -38,6 +38,7 @@ public static class AiToolRegistry
             ["navigate_to_page"] = new AiToolDefinition("navigate_to_page", "Navigate to the specified page number.", new Dictionary<string, AiToolParameter> { ["pageNumber"] = new(AiArgumentType.Number, Required: true, Minimum: 1, Maximum: 99999) }),
             ["duplicate_current_page"] = Tool("Duplicate the current page."),
             ["insert_pdf_pages"] = Tool("Open a PDF picker and insert all pages after the current page."),
+            ["insert_pdf_pages_before"] = new AiToolDefinition("insert_pdf_pages_before", "Open a PDF picker and insert all pages before the requested/current page.", new Dictionary<string, AiToolParameter> { ["pageNumber"] = new(AiArgumentType.Number, Minimum: 1, Maximum: 99999) }),
             ["replace_current_page"] = Tool("Open a PDF picker and replace the current page with its first page.", destructive: true),
             ["extract_pages"] = Tool("Open page extraction options and save selected pages as a new PDF."),
             ["merge_pdfs"] = Tool("Open the PDF merge workflow."),
