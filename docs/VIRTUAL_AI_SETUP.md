@@ -1,38 +1,33 @@
-# Virtual AI Expert setup
+# PDF EDITOR Virtual AI — Offline mode
 
-## Local model (Ollama-compatible)
+## How it works
 
-1. Install Ollama for Windows and download a model supported by its OpenAI-compatible API.
-2. Start Ollama so its local API is available.
-3. In PDF EDITOR, open **Virtual AI → AI Provider Settings**.
-4. Set endpoint to `http://localhost:11434/v1`.
-5. Enter the exact model name installed in Ollama (the default is `qwen2.5:7b`).
-6. Leave the API key blank for a local Ollama endpoint.
-7. Select **Save AI Settings**, then **Test AI Connection**.
+PDF EDITOR includes an in-process local inference runtime powered by LLamaSharp and a bundled Qwen2.5-1.5B-Instruct GGUF model (Q4_K_M). The model is loaded directly by the Windows application. It does not require Ollama, a localhost server, an API key, an internet connection, or a cloud provider.
 
-The model must already be installed locally. Model speed and quality depend on the PC's memory, processor and GPU.
+The release workflow obtains the model from the official Qwen Hugging Face model repository during packaging. The model is included in the published application under `Models/`; after the package has been downloaded and extracted, inference works offline. The GGUF model is Apache-2.0 licensed; its license is included beside the model.
 
-## Cloud model
+## Using Virtual AI
 
-1. Open **Virtual AI → AI Provider Settings**.
-2. Enter the provider's OpenAI-compatible API base URL (normally ending in `/v1`) and exact model identifier.
-3. Enter the provider API key and select **Save AI Settings**.
-4. Select **Test AI Connection**.
+1. Extract the complete PDF EDITOR Windows x64 package.
+2. Open PDF EDITOR and select the **Virtual AI** tab.
+3. Open **Offline AI Settings** and select **Test Offline AI Model** once.
+4. Type a question or command in English, Urdu, or Roman Urdu.
+5. For commands, keep the relevant PDF open. The assistant creates a plan from the registered application tools; the application validates it and asks for confirmation for destructive operations.
 
-Before a request to a non-local endpoint, PDF EDITOR asks permission and discloses what will be sent. Requests include up to 12 recent chat turns plus the file name, page count, current page, workspace, selected-object indicator and active tool. The **Include PDF text context** setting is off by default. When enabled, the app extracts up to 12 pages / 24,000 characters (page 1, pages near the current page, and query-relevant pages where found) and sends that text excerpt to the configured provider. Long documents are searched for query terms across up to 300 pages to choose relevant excerpts. Page images are never sent. Scanned pages need OCR before their text can be included.
+The model runs on CPU for compatibility. Response speed depends on the PC's CPU, available RAM, and prompt size. The first request loads the model into memory and may take longer than later requests.
 
-API keys entered in the settings panel are stored in the current Windows user's Credential Manager, not in `settings.json` or source code. **Clear Stored API Key** removes the saved credential. Environment variables `PDF_EDITOR_AI_ENDPOINT`, `PDF_EDITOR_AI_MODEL`, and `PDF_EDITOR_AI_API_KEY` override saved settings.
+## PDF content privacy
 
-## Current implementation boundaries
+By default, the model receives document metadata only. The **Include PDF text context** option is off by default. If enabled, PDF text extracted by the app is passed directly to the local model in memory; it is not uploaded. Scanned pages need OCR before their text can be included. Page images are not interpreted by this text-only model.
 
-- The model produces structured action plans; PDF EDITOR validates every action against the typed registry before execution.
-- A plan may contain up to 8 ordered actions. Registered destructive actions require confirmation.
-- The current registry exposes 64 PDF/workspace actions, including page operations, conversions, forms, OCR, protection, search, compare, printing, and navigation.
-- By default, the model receives document metadata only. If the user explicitly enables Include PDF text context, it can answer questions from a bounded, page-labeled text excerpt. It does not receive page images or visually inspect page layout; scanned pages need OCR first.
-- Conversion fidelity, OCR recognition and font reconstruction still depend on the source PDF and installed engines/fonts; the AI does not remove those limitations.
-- Runtime/provider tests and final release verification remain required. This setup document does not indicate that the AI integration has been runtime-verified.
+## Limitations
 
+- This is a compact 1.5B-parameter model intended to run on ordinary Windows PCs. It is less capable than large cloud models and may misunderstand complex or ambiguous instructions.
+- The model proposes actions; only the existing allow-listed PDF EDITOR tool registry can execute them. It cannot run arbitrary shell commands or generated code.
+- The model is text-only. It cannot visually inspect PDF page images.
+- If the model file is missing, reinstall or re-extract the complete release package. Do not install Ollama or configure an endpoint.
+- Do not remove the `Models` folder from the extracted application package.
 
-## Verification status — 2026-12-09
+## Verification
 
-The current branch passed its Windows x64 compile/test workflow with **40/40 automated tests** (run #48260992491). This verifies provider-adapter behavior and deterministic service/registry tests; it does not verify a live provider connection or interactive WPF execution. Configure a local Ollama-compatible model or a cloud provider in the application and use **Test AI Connection** before relying on live model responses. The application has not been manually accepted end-to-end yet.
+Automated compile and test results are recorded by the Windows verification workflow. A successful compile alone does not prove model inference works; the release workflow also checks that the full model file is present in the published package. Runtime acceptance requires launching the packaged application and running **Test Offline AI Model** on a Windows PC.
