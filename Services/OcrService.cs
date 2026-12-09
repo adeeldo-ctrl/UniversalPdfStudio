@@ -127,7 +127,6 @@ public static class OcrService
 
         var orderedPages = pageIndices.Distinct().OrderBy(x => x).ToList();
         int completedScannedPages = 0;
-        string? documentMatchedFontFamily = null;
         foreach (int pageIdx in orderedPages)
         {
             if (pageIdx < 0 || pageIdx >= doc.PageCount) continue;
@@ -189,24 +188,48 @@ public static class OcrService
             PdfEditorService.ApplyVisualTransform(gfx, page);
             var invisibleBrush = new XSolidBrush(XColor.FromArgb(1, 0, 0, 0));
             string selectedFontFamily = string.IsNullOrWhiteSpace(fontFamily) ? "Arial" : fontFamily.Trim();
-            if (visibleEditableText && documentMatchedFontFamily is null)
-            {
-                var fontSamples = ocrResult.Lines.SelectMany(line => line.Words)
-                    .Where(word => !string.IsNullOrWhiteSpace(word.Text))
-                    .Select(word => (
-                        word.Text,
-                        Math.Max(2, word.BoundingRect.Width * ptPerPixel),
-                        Math.Max(6, word.BoundingRect.Height * ptPerPixel)))
-                    .ToList();
-                if (fontSamples.Count > 0)
-                    documentMatchedFontFamily = PdfFontHelper.FindClosestInstalledFamily(
-                        gfx, fontSamples, selectedFontFamily);
-            }
-            string matchedFontFamily = documentMatchedFontFamily ?? selectedFontFamily;
+            // Match fonts per visual line/size band instead of forcing one family on the
+            // entire document. This helps keep headings, captions, and body text distinct.
+            var matchedFamiliesByStyle = new Dictionary<(int HeightBand, bool Bold), string>();
 
             foreach (var line in ocrResult.Lines)
             {
-                foreach (var word in line.Words)
+                var lineWords = line.Words
+                    .Where(word => !string.IsNullOrWhiteSpace(word.Text))
+                    .ToList();
+                if (lineWords.Count == 0) continue;
+
+                double lineHeightPt = lineWords.Average(word => Math.Max(6, word.BoundingRect.Height * ptPerPixel));
+                int heightBand = (int)Math.Round(lineHeightPt / 2.0);
+                bool lineBold = visibleEditableText && sourceBitmap is not null &&
+                    lineWords.Take(4).Count(word => EstimateBold(
+                        sourceBitmap,
+                        (int)Math.Floor(word.BoundingRect.X),
+                        (int)Math.Floor(word.BoundingRect.Y),
+                        Math.Max(1, (int)Math.Ceiling(word.BoundingRect.Width)),
+                        Math.Max(1, (int)Math.Ceiling(word.BoundingRect.Height)),
+                        SampleBorderColor(sourceBitmap,
+                            (int)Math.Floor(word.BoundingRect.X),
+                            (int)Math.Floor(word.BoundingRect.Y),
+                            Math.Max(1, (int)Math.Ceiling(word.BoundingRect.Width)),
+                            Math.Max(1, (int)Math.Ceiling(word.BoundingRect.Height))))).Count > lineWords.Take(4).Count() / 2;
+
+                var styleKey = (heightBand, lineBold);
+                if (!matchedFamiliesByStyle.TryGetValue(styleKey, out string? matchedFontFamily))
+                {
+                    var fontSamples = lineWords.Take(8)
+                        .Select(word => (
+                            word.Text,
+                            Math.Max(2, word.BoundingRect.Width * ptPerPixel),
+                            Math.Max(6, word.BoundingRect.Height * ptPerPixel)))
+                        .ToList();
+                    matchedFontFamily = visibleEditableText
+                        ? PdfFontHelper.FindClosestInstalledFamily(gfx, fontSamples, selectedFontFamily, lineBold)
+                        : selectedFontFamily;
+                    matchedFamiliesByStyle[styleKey] = matchedFontFamily;
+                }
+
+                foreach (var word in lineWords)
                 {
                     if (string.IsNullOrWhiteSpace(word.Text)) continue;
                     totalWords++;
