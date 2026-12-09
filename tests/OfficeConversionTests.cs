@@ -1,0 +1,60 @@
+using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Wordprocessing;
+using PdfSharp.Drawing;
+using PdfSharp.Pdf;
+using UniversalPdfStudio.Services;
+using Xunit;
+
+namespace UniversalPdfStudio.Ai.Tests;
+
+public sealed class OfficeConversionTests
+{
+    [Fact]
+    public void PdfToWordCreatesDefinedHeadingStylesAndEditableTableStructure()
+    {
+        using var sourcePdf = new PdfDocument();
+        var page = sourcePdf.AddPage();
+        page.Width = 595;
+        page.Height = 842;
+
+        using (var graphics = XGraphics.FromPdfPage(page))
+        {
+            var headingFont = new XFont("Arial", 20, XFontStyleEx.Bold);
+            var bodyFont = new XFont("Arial", 12, XFontStyleEx.Regular);
+            graphics.DrawString("INVOICE", headingFont, XBrushes.Black, new XPoint(50, 60));
+            graphics.DrawString("Item", bodyFont, XBrushes.Black, new XPoint(50, 120));
+            graphics.DrawString("Amount", bodyFont, XBrushes.Black, new XPoint(220, 120));
+            graphics.DrawString("Paper", bodyFont, XBrushes.Black, new XPoint(50, 150));
+            graphics.DrawString("100", bodyFont, XBrushes.Black, new XPoint(220, 150));
+        }
+
+        using var pdfStream = new MemoryStream();
+        sourcePdf.Save(pdfStream, closeStream: false);
+        string outputPath = Path.Combine(Path.GetTempPath(), $"PdfEditor_WordTable_{Guid.NewGuid():N}.docx");
+
+        try
+        {
+            OfficeConversionService.PdfToWord(pdfStream.ToArray(), outputPath);
+
+            using var wordDocument = WordprocessingDocument.Open(outputPath, false);
+            var mainPart = wordDocument.MainDocumentPart;
+            Assert.NotNull(mainPart);
+            Assert.NotNull(mainPart!.StyleDefinitionsPart);
+
+            var styles = mainPart.StyleDefinitionsPart!.Styles!;
+            Assert.Contains(styles.Elements<Style>(), style => style.StyleId?.Value == "Title");
+            Assert.Contains(styles.Elements<Style>(), style => style.StyleId?.Value == "Heading1");
+
+            var body = mainPart.Document!.Body!;
+            Assert.Contains(body.Descendants<Table>());
+            Assert.Contains(body.Descendants<Paragraph>()
+                .SelectMany(paragraph => paragraph.Descendants<Text>())
+                .Select(text => text.Text),
+                text => text == "INVOICE");
+        }
+        finally
+        {
+            if (File.Exists(outputPath)) File.Delete(outputPath);
+        }
+    }
+}
