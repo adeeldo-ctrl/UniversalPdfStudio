@@ -3,18 +3,6 @@ using System.Text;
 
 namespace UniversalPdfStudio.Services;
 
-public sealed record AiExpertOptions(string Endpoint, string Model, string? ApiKey)
-{
-    public static AiExpertOptions FromEnvironment()
-    {
-        var settings = AppSettingsService.Load();
-        return new(
-            Environment.GetEnvironmentVariable("PDF_EDITOR_AI_ENDPOINT") ?? settings.AiEndpoint,
-            Environment.GetEnvironmentVariable("PDF_EDITOR_AI_MODEL") ?? settings.AiModel,
-            Environment.GetEnvironmentVariable("PDF_EDITOR_AI_API_KEY") ?? AiCredentialStore.Read());
-    }
-}
-
 public sealed record AiChatTurn(string Role, string Content);
 
 public sealed record AiDocumentContext(
@@ -48,12 +36,6 @@ public sealed record AiExpertPlan(
 /// </summary>
 public sealed class AiExpertService : IDisposable
 {
-    public AiExpertService(AiExpertOptions? options = null, HttpClient? httpClient = null)
-    {
-        // Kept as a source-compatible constructor for existing callers. Offline mode
-        // intentionally ignores legacy endpoint/model/API-key settings.
-    }
-
     public async Task<AiExpertPlan> CreatePlanAsync(
         string userMessage,
         AiDocumentContext context,
