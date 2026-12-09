@@ -1610,7 +1610,7 @@ public sealed class MainViewModel : ObservableObject
         return OcrService.DetectScannedPagesAsync(snapshot);
     }
 
-    public async Task<int> RunAutomaticEditableOcrAsync(
+    public async Task<(int RecognizedWords, bool UsedFallbackFont)> RunAutomaticEditableOcrAsync(
         IReadOnlyList<int> scannedPageIndices,
         IProgress<OcrProgressUpdate> progress)
     {
@@ -1636,7 +1636,7 @@ public sealed class MainViewModel : ObservableObject
         StatusMessage = result.RecognizedWordCount > 0
             ? $"Automatic OCR complete — rebuilt {result.RecognizedWordCount} words on {scannedPageIndices.Count} scanned page(s). Review the reconstructed text before saving."
             : "The selected pages were scanned, but no readable text was recognized. The original page content is retained.";
-        return result.RecognizedWordCount;
+        return (result.RecognizedWordCount, result.UsedFallbackFont);
     }
 
     // OCR & Compression
