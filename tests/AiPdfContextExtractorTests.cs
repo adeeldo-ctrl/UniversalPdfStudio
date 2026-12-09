@@ -69,6 +69,36 @@ public sealed class AiPdfContextExtractorTests
         Assert.Contains("Query-matched page(s): 2", result.Scope);
     }
 
+    [Theory]
+    [InlineData("page 7")]
+    [InlineData("page number 7")]
+    [InlineData("safha 7")]
+    public void IncludesExplicitlyRequestedPage(string request)
+    {
+        using var sourcePdf = new PdfDocument();
+        for (int pageNumber = 1; pageNumber <= 15; pageNumber++)
+        {
+            var page = sourcePdf.AddPage();
+            using var graphics = XGraphics.FromPdfPage(page);
+            graphics.DrawString($"Unique content for page {pageNumber}", new XFont("Arial", 12, XFontStyleEx.Regular),
+                XBrushes.Black, new XPoint(50, 80));
+        }
+
+        using var stream = new MemoryStream();
+        sourcePdf.Save(stream, false);
+
+        var result = AiPdfContextExtractor.Extract(
+            stream.ToArray(),
+            currentPageNumber: 2,
+            query: request,
+            maxPages: 4);
+
+        Assert.Contains(7, result.IncludedPages);
+        Assert.Contains("[PDF page 7]", result.Text);
+        Assert.Contains("Unique content for page 7", result.Text);
+        Assert.Contains("Explicitly requested page(s): 7", result.Scope);
+    }
+
     [Fact]
     public void BoundsLongPdfToFirstPageAndCurrentPageWindow()
     {
