@@ -19,5 +19,9 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\UniversalPdfStudio.csproj" />
+    <Content Include="..\\Models\\qwen2.5-1.5b-instruct-q4_k_m.gguf" Condition="Exists('..\\Models\\qwen2.5-1.5b-instruct-q4_k_m.gguf')">
+      <Link>Models\\qwen2.5-1.5b-instruct-q4_k_m.gguf</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
   </ItemGroup>
 </Project>
