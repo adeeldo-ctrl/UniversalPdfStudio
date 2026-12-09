@@ -1132,7 +1132,7 @@ public partial class MainWindow : Window
         string q = prompt.ToLowerInvariant();
         try
         {
-            if (q.Contains("watermark") || q.Contains("واٹر مارک") || q.Contains("water mark"))
+            if (q.Contains("watermark") || q.Contains("واٹر مارک") || q.Contains("واٹرمارک") || q.Contains("water mark"))
             {
                 AddAiChatMessage("Assistant", "Watermark tool khol raha hoon. Text, colour, opacity aur pages select karke Apply karein.");
                 await ViewModel.OpenWatermarkManagerAsync();
@@ -1162,17 +1162,17 @@ public partial class MainWindow : Window
                 AddAiChatMessage("Assistant", "PDF to Excel export options khol raha hoon.");
                 await ViewModel.ConvertPdfToExcelAsync();
             }
-            else if (q.Contains("rotate") || q.Contains("ghuma") || q.Contains("گھما"))
+            else if (q.Contains("rotate") || q.Contains("ghuma") || q.Contains("گھما") || q.Contains("صفحہ گھم"))
             {
                 AddAiChatMessage("Assistant", "Current page ko right rotate kar raha hoon.");
                 RotateRight_Click(this, new RoutedEventArgs());
             }
-            else if (q.Contains("save") || q.Contains("محفوظ"))
+            else if (q.Contains("save") || q.Contains("محفوظ") || q.Contains("محفوظ کرو"))
             {
                 AddAiChatMessage("Assistant", "PDF save kar raha hoon.");
                 await SaveAfterInlineCommitAsync();
             }
-            else if (q.Contains("font") || q.Contains("fount") || q.Contains("size") || q.Contains("bold") || q.Contains("italic") || q.Contains("colour") || q.Contains("color") || q.Contains("rang"))
+            else if (q.Contains("font") || q.Contains("fount") || q.Contains("size") || q.Contains("فونٹ") || q.Contains("سائز") || q.Contains("bold") || q.Contains("موٹا") || q.Contains("italic") || q.Contains("ترچھا") || q.Contains("colour") || q.Contains("color") || q.Contains("رنگ") || q.Contains("rang"))
             {
                 ApplyAiTextFormatting(q);
             }
@@ -1197,7 +1197,7 @@ public partial class MainWindow : Window
         }
 
         var sizeMatch = Regex.Match(command, @"(?:font\s*)?(?:size|sized|s\s*ize)?\s*(\d{1,3})(?:\s*(?:pt|points))?");
-        bool wantsSize = command.Contains("font") || command.Contains("fount") || command.Contains("size");
+        bool wantsSize = command.Contains("font") || command.Contains("fount") || command.Contains("size") || command.Contains("فونٹ") || command.Contains("سائز");
         if (wantsSize && !sizeMatch.Success)
         {
             AddAiChatMessage("Assistant", "Font size kitna rakhna hai? Misal: font size 18 kar do.");
@@ -1207,15 +1207,15 @@ public partial class MainWindow : Window
         ViewModel.PushUndoSnapshot();
         if (wantsSize && double.TryParse(sizeMatch.Groups[1].Value, NumberStyles.Number, CultureInfo.InvariantCulture, out double size))
             selected.FontSize = Math.Clamp(size, 6, 144);
-        if (command.Contains("bold")) selected.IsBold = true;
-        if (command.Contains("italic")) selected.IsItalic = true;
+        if (command.Contains("bold") || command.Contains("موٹا")) selected.IsBold = true;
+        if (command.Contains("italic") || command.Contains("ترچھا")) selected.IsItalic = true;
 
         var colorMatch = Regex.Match(command, @"#([0-9a-f]{6})", RegexOptions.IgnoreCase);
         if (colorMatch.Success) selected.ColorHex = "#" + colorMatch.Groups[1].Value.ToUpperInvariant();
-        else if (command.Contains("red") || command.Contains("laal")) selected.ColorHex = "#DC2626";
-        else if (command.Contains("blue") || command.Contains("neela")) selected.ColorHex = "#2563EB";
-        else if (command.Contains("black") || command.Contains("kala")) selected.ColorHex = "#111827";
-        else if (command.Contains("green") || command.Contains("hara")) selected.ColorHex = "#059669";
+        else if (command.Contains("red") || command.Contains("laal") || command.Contains("لال")) selected.ColorHex = "#DC2626";
+        else if (command.Contains("blue") || command.Contains("neela") || command.Contains("نیلا")) selected.ColorHex = "#2563EB";
+        else if (command.Contains("black") || command.Contains("kala") || command.Contains("کالا")) selected.ColorHex = "#111827";
+        else if (command.Contains("green") || command.Contains("hara") || command.Contains("سبز")) selected.ColorHex = "#059669";
 
         ViewModel.ActiveTab!.IsDirty = true;
         AddAiChatMessage("Assistant", "Selected text ki formatting update kar di. PDF par result check karein; zaroorat ho to Undo use karein.");
