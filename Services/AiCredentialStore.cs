@@ -69,7 +69,14 @@ public static class AiCredentialStore
         finally
         {
             Array.Clear(bytes);
-            Marshal.ZeroFreeHGlobal(blob);
+            if (blob != IntPtr.Zero)
+            {
+                // CredentialBlob is allocated with AllocHGlobal, so wipe it explicitly
+                // before releasing it rather than using a zero-free API for another allocator.
+                for (int index = 0; index < bytes.Length; index++)
+                    Marshal.WriteByte(blob, index, 0);
+                Marshal.FreeHGlobal(blob);
+            }
             Marshal.FreeHGlobal(target);
             Marshal.FreeHGlobal(user);
         }
