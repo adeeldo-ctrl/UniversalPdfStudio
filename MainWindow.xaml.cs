@@ -1661,8 +1661,8 @@ public partial class MainWindow : Window
                 .ToArray();
             if (pdfFiles.Length > 0 && OrganizePagesPanel.Visibility == Visibility.Visible)
             {
-                await ViewModel.InsertPdfFilesAtIndexAsync(insertAt, pdfFiles);
                 e.Handled = true;
+                await ViewModel.InsertPdfFilesAtIndexAsync(insertAt, pdfFiles);
                 return;
             }
         }
@@ -1692,8 +1692,8 @@ public partial class MainWindow : Window
         int insertAt = GetOrganizerSelectedPageIndices() is { Count: > 0 } selected
             ? selected[0]
             : ViewModel.ActiveTab.PageCount;
-        await ViewModel.InsertPdfFilesAtIndexAsync(insertAt, pdfFiles);
         e.Handled = true;
+        await ViewModel.InsertPdfFilesAtIndexAsync(insertAt, pdfFiles);
     }
 
     private void CombinePanel_DragOver(object sender, DragEventArgs e)
