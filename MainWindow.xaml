@@ -707,18 +707,37 @@
                                 </ListBox.ItemContainerStyle>
                                 <ListBox.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Width="176" Padding="10" CornerRadius="9"
-                                                Background="{DynamicResource BgSurfaceBrush}"
-                                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
-                                            <StackPanel>
-                                                <Border Background="White" CornerRadius="4" Padding="4">
-                                                    <Image Source="{Binding ThumbnailImage}" Height="190" Stretch="Uniform"/>
-                                                </Border>
-                                                <TextBlock Text="{Binding PageNumber, StringFormat='Page {0}'}"
-                                                           HorizontalAlignment="Center" FontWeight="SemiBold"
-                                                           Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,8,0,0"/>
-                                            </StackPanel>
-                                        </Border>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="30"/>
+                                                <ColumnDefinition Width="176"/>
+                                                <ColumnDefinition Width="30"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Button Grid.Column="0" Content="+" Width="26" Height="38"
+                                                    Padding="0" VerticalAlignment="Center"
+                                                    Style="{StaticResource ToolbarButtonStyle}"
+                                                    ToolTip="Insert all pages from another PDF before this page"
+                                                    Tag="{Binding PageIndex}"
+                                                    Click="InsertPdfBeforePage_Click"/>
+                                            <Border Grid.Column="1" Padding="10" CornerRadius="9"
+                                                    Background="{DynamicResource BgSurfaceBrush}"
+                                                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+                                                <StackPanel>
+                                                    <Border Background="White" CornerRadius="4" Padding="4">
+                                                        <Image Source="{Binding ThumbnailImage}" Height="190" Stretch="Uniform"/>
+                                                    </Border>
+                                                    <TextBlock Text="{Binding PageNumber, StringFormat='Page {0}'}"
+                                                               HorizontalAlignment="Center" FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,8,0,0"/>
+                                                </StackPanel>
+                                            </Border>
+                                            <Button Grid.Column="2" Content="+" Width="26" Height="38"
+                                                    Padding="0" VerticalAlignment="Center"
+                                                    Style="{StaticResource ToolbarButtonStyle}"
+                                                    ToolTip="Insert all pages from another PDF after this page"
+                                                    Tag="{Binding PageIndex}"
+                                                    Click="InsertPdfAfterPage_Click"/>
+                                        </Grid>
                                     </DataTemplate>
                                 </ListBox.ItemTemplate>
                             </ListBox>
