@@ -7,10 +7,14 @@ namespace UniversalPdfStudio.Services;
 
 public sealed record AiExpertOptions(string Endpoint, string Model, string? ApiKey)
 {
-    public static AiExpertOptions FromEnvironment() => new(
-        Environment.GetEnvironmentVariable("PDF_EDITOR_AI_ENDPOINT") ?? "http://localhost:11434/v1",
-        Environment.GetEnvironmentVariable("PDF_EDITOR_AI_MODEL") ?? "qwen2.5:7b",
-        Environment.GetEnvironmentVariable("PDF_EDITOR_AI_API_KEY"));
+    public static AiExpertOptions FromEnvironment()
+    {
+        var settings = AppSettingsService.Load();
+        return new(
+            Environment.GetEnvironmentVariable("PDF_EDITOR_AI_ENDPOINT") ?? settings.AiEndpoint,
+            Environment.GetEnvironmentVariable("PDF_EDITOR_AI_MODEL") ?? settings.AiModel,
+            Environment.GetEnvironmentVariable("PDF_EDITOR_AI_API_KEY") ?? AiCredentialStore.Read());
+    }
 }
 
 public sealed record AiDocumentContext(
