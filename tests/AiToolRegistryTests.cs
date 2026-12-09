@@ -32,7 +32,7 @@ public sealed class AiToolRegistryTests
     [Fact]
     public void RegistryContainsNamedAndImplementedTools()
     {
-        Assert.Equal(57, AiToolRegistry.All.Count);
+        Assert.Equal(64, AiToolRegistry.All.Count);
         Assert.All(AiToolRegistry.All, tool => Assert.False(string.IsNullOrWhiteSpace(tool.Name)));
         Assert.All(AiToolRegistry.All, tool => Assert.False(string.IsNullOrWhiteSpace(tool.Description)));
         Assert.All(AiToolRegistry.All, tool => Assert.NotEmpty(tool.Aliases!));
