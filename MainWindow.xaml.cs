@@ -1241,6 +1241,7 @@ public partial class MainWindow : Window
         bool wantsSize = command.Contains("font") || command.Contains("fount") || command.Contains("size") || command.Contains("فونٹ") || command.Contains("سائز");
         var familyMatch = Regex.Match(command, @"(?:font\s*(?:family|name)?|fount\s*(?:family|name)?)\s+([a-z][a-z0-9 ]{1,30})", RegexOptions.IgnoreCase);
         string requestedFamily = familyMatch.Success ? familyMatch.Groups[1].Value.Trim() : string.Empty;
+        requestedFamily = Regex.Replace(requestedFamily, @"\s+(?:kar\s+do|set\s+it|change\s+it|please)$", string.Empty, RegexOptions.IgnoreCase).Trim();
         if (requestedFamily.Equals("size", StringComparison.OrdinalIgnoreCase) ||
             requestedFamily.Equals("bold", StringComparison.OrdinalIgnoreCase) ||
             requestedFamily.Equals("italic", StringComparison.OrdinalIgnoreCase))
