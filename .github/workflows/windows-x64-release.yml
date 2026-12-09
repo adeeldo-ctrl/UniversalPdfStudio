@@ -33,19 +33,19 @@ jobs:
       - name: Run application regression tests
         run: dotnet test tests/UniversalPdfStudio.Tests.csproj --configuration Release --no-restore -p:Platform=x64 --logger "console;verbosity=normal"
 
-      - name: Publish self-contained Windows x64 application
-        run: dotnet publish UniversalPdfStudio.csproj --configuration Release --runtime win-x64 --self-contained true -p:Platform=x64 -p:PublishReadyToRun=false --output artifacts/publish
+      - name: Publish lightweight framework-dependent Windows x64 application
+        run: dotnet publish UniversalPdfStudio.csproj --configuration Release --runtime win-x64 --self-contained false -p:Platform=x64 -p:PublishReadyToRun=false -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true --output artifacts/publish
 
       - name: Verify application publish output
         shell: pwsh
         run: |
           if (!(Test-Path 'artifacts/publish/UniversalPdfStudio.exe')) { throw 'Publish output is missing UniversalPdfStudio.exe' }
 
-      - name: Upload self-contained Windows x64 package
+      - name: Upload lightweight Windows x64 package
         uses: actions/upload-artifact@v4
         with:
           name: PDF-EDITOR-Windows-x64
           path: artifacts/publish/**
           if-no-files-found: error
-          compression-level: 0
+          compression-level: 6
           retention-days: 30
