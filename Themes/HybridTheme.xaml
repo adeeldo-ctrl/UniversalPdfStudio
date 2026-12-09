@@ -21,12 +21,12 @@
     <Color x:Key="SuccessColor">#059669</Color>
     <Color x:Key="WarningColor">#D97706</Color>
 
-    <Color x:Key="SidebarBackgroundColor">#10243D</Color>
-    <Color x:Key="SidebarElevatedColor">#183451</Color>
-    <Color x:Key="SidebarHoverColor">#214364</Color>
-    <Color x:Key="SidebarSelectedColor">#245B91</Color>
-    <Color x:Key="SidebarTextColor">#F5F8FC</Color>
-    <Color x:Key="SidebarMutedColor">#B4C3D5</Color>
+    <Color x:Key="SidebarBackgroundColor">#EAF0F6</Color>
+    <Color x:Key="SidebarElevatedColor">#DCE6F0</Color>
+    <Color x:Key="SidebarHoverColor">#D1DEEB</Color>
+    <Color x:Key="SidebarSelectedColor">#C4D9ED</Color>
+    <Color x:Key="SidebarTextColor">#172B42</Color>
+    <Color x:Key="SidebarMutedColor">#52677D</Color>
 
     <SolidColorBrush x:Key="BgPrimaryBrush" Color="{StaticResource BgPrimaryColor}"/>
     <SolidColorBrush x:Key="BgSecondaryBrush" Color="{StaticResource BgSecondaryColor}"/>
