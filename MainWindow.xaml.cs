@@ -1164,8 +1164,48 @@ public partial class MainWindow : Window
             }
             else if (q.Contains("rotate") || q.Contains("ghuma") || q.Contains("گھما") || q.Contains("صفحہ گھم"))
             {
-                AddAiChatMessage("Assistant", "Current page ko right rotate kar raha hoon.");
-                RotateRight_Click(this, new RoutedEventArgs());
+                bool left = q.Contains("left") || q.Contains("baen") || q.Contains("بائیں");
+                AddAiChatMessage("Assistant", left ? "Current page ko left rotate kar raha hoon." : "Current page ko right rotate kar raha hoon.");
+                if (left) RotateLeft_Click(this, new RoutedEventArgs());
+                else RotateRight_Click(this, new RoutedEventArgs());
+            }
+            else if (q.Contains("delete page") || q.Contains("page delete") || q.Contains("صفحہ حذف"))
+            {
+                AddAiChatMessage("Assistant", "Delete Page tool khol raha hoon. Confirmation ke baad selected page delete hoga.");
+                DeletePage_Click(this, new RoutedEventArgs());
+            }
+            else if (q.Contains("insert page") || q.Contains("add page") || q.Contains("صفحہ شامل"))
+            {
+                AddAiChatMessage("Assistant", "Insert Page tool khol raha hoon.");
+                InsertPage_Click(this, new RoutedEventArgs());
+            }
+            else if (q.Contains("move page up") || q.Contains("page up"))
+            {
+                MoveUp_Click(this, new RoutedEventArgs());
+                AddAiChatMessage("Assistant", "Selected page ko upar move kar diya.");
+            }
+            else if (q.Contains("move page down") || q.Contains("page down"))
+            {
+                MoveDown_Click(this, new RoutedEventArgs());
+                AddAiChatMessage("Assistant", "Selected page ko neeche move kar diya.");
+            }
+            else if (q.Contains("highlight") || q.Contains("رنگ نمایاں"))
+            {
+                ViewModel.ActiveTool = ToolMode.Highlight;
+                ShowDocumentWorkspace();
+                AddAiChatMessage("Assistant", "Highlight tool select ho gaya. Ab PDF par jis text ko highlight karna hai usay drag karein.");
+            }
+            else if (q.Contains("edit content") || q.Contains("text edit") || q.Contains("متن تبدیل"))
+            {
+                ViewModel.ActiveTool = ToolMode.EditContent;
+                ShowDocumentWorkspace();
+                AddAiChatMessage("Assistant", "Edit Content tool select ho gaya. PDF mein text par click karein, phir formatting command dein.");
+            }
+            else if (q.Contains("add text") || q.Contains("text add") || q.Contains("متن شامل"))
+            {
+                ViewModel.ActiveTool = ToolMode.AddText;
+                ShowDocumentWorkspace();
+                AddAiChatMessage("Assistant", "Add Text tool select ho gaya. PDF page par click karke text place karein.");
             }
             else if (q.Contains("save") || q.Contains("محفوظ") || q.Contains("محفوظ کرو"))
             {
@@ -1201,6 +1241,16 @@ public partial class MainWindow : Window
         if (wantsSize && !sizeMatch.Success)
         {
             AddAiChatMessage("Assistant", "Font size kitna rakhna hai? Misal: font size 18 kar do.");
+            return;
+        }
+
+        if (MessageBox.Show(
+                "Apply the requested formatting to the selected PDF text?",
+                "Virtual AI — Confirm Formatting",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Question) != MessageBoxResult.Yes)
+        {
+            AddAiChatMessage("Assistant", "Formatting cancel kar di.");
             return;
         }
 
