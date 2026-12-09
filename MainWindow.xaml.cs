@@ -1769,28 +1769,33 @@ public partial class MainWindow : Window
         if (ViewModel.ActiveTab is not null) ViewModel.ActiveTab.Zoom -= 0.15;
     }
 
-    private void PdfPageCanvas_Loaded(object sender, RoutedEventArgs e)
+    private void PdfPageCanvas_Loaded(object sender, RoutedEventArgs e) =>
+        Dispatcher.BeginInvoke(new Action(TryAutoFitActiveDocument));
+
+    private void PageScrollViewer_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (ViewModel.ActiveTab is { } tab && !_autoFitDocumentIds.Contains(tab.Id))
+            Dispatcher.BeginInvoke(new Action(TryAutoFitActiveDocument));
+    }
+
+    private void TryAutoFitActiveDocument()
     {
         if (ViewModel.ActiveTab is not { Pages.Count: > 0 } tab || _autoFitDocumentIds.Contains(tab.Id))
             return;
 
-        Dispatcher.BeginInvoke(new Action(() =>
-        {
-            if (ViewModel.ActiveTab != tab || tab.Pages.Count == 0) return;
-            var firstPage = tab.Pages[0];
-            double availableWidth = PageScrollViewer.ViewportWidth - 64;
-            double availableHeight = PageScrollViewer.ViewportHeight - 64;
-            if (availableWidth <= 0 || availableHeight <= 0 ||
-                firstPage.WidthPt <= 0 || firstPage.HeightPt <= 0)
-                return;
+        var firstPage = tab.Pages[0];
+        double availableWidth = PageScrollViewer.ViewportWidth - 64;
+        double availableHeight = PageScrollViewer.ViewportHeight - 64;
+        if (availableWidth <= 0 || availableHeight <= 0 ||
+            firstPage.WidthPt <= 0 || firstPage.HeightPt <= 0)
+            return;
 
-            double fitScale = Math.Min(
-                availableWidth / firstPage.WidthPt,
-                availableHeight / firstPage.HeightPt);
-            if (!double.IsFinite(fitScale) || fitScale <= 0) return;
-            tab.Zoom = Math.Clamp(fitScale, 0.05, 3.0);
-            _autoFitDocumentIds.Add(tab.Id);
-        }));
+        double fitScale = Math.Min(
+            availableWidth / firstPage.WidthPt,
+            availableHeight / firstPage.HeightPt);
+        if (!double.IsFinite(fitScale) || fitScale <= 0) return;
+        tab.Zoom = Math.Clamp(fitScale, 0.05, 3.0);
+        _autoFitDocumentIds.Add(tab.Id);
     }
 
     private void FitPage_Click(object sender, RoutedEventArgs e)
