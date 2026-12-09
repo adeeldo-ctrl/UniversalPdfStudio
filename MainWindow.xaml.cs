@@ -1222,12 +1222,26 @@ public partial class MainWindow : Window
         return item;
     }
 
+    private IReadOnlyList<AiChatTurn> GetAiConversationHistory()
+    {
+        var turns = new List<AiChatTurn>();
+        foreach (var item in AiChatHistory.Children.OfType<TextBlock>())
+        {
+            if (item.Text.StartsWith("You: ", StringComparison.Ordinal))
+                turns.Add(new AiChatTurn("user", item.Text[5..]));
+            else if (item.Text.StartsWith("Assistant: ", StringComparison.Ordinal))
+                turns.Add(new AiChatTurn("assistant", item.Text[11..]));
+        }
+        return turns.TakeLast(12).ToArray();
+    }
+
     private void AiCancel_Click(object sender, RoutedEventArgs e) => _aiRequestCts?.Cancel();
 
     private async void AiSend_Click(object sender, RoutedEventArgs e)
     {
         string prompt = AiPromptBox.Text.Trim();
         if (prompt.Length == 0 || _aiRequestCts is not null) return;
+        var conversationHistory = GetAiConversationHistory();
         AiPromptBox.Clear();
         AddAiChatMessage("You", prompt);
         var requestCts = new CancellationTokenSource();
@@ -1241,7 +1255,7 @@ public partial class MainWindow : Window
             if (Uri.TryCreate(configuredEndpoint, UriKind.Absolute, out var aiUri) && !aiUri.IsLoopback)
             {
                 var cloudConsent = MessageBox.Show(
-                    "This AI endpoint is outside this PC. Your prompt and PDF metadata (file name, page count, current page, workspace and selected-object status) will be sent to that provider. PDF page contents are not sent. Continue?",
+                    "This AI endpoint is outside this PC. Your prompt, recent chat history and app metadata (file name, page count, current page, workspace and selected-object status) will be sent to that provider. PDF page contents are not sent. Continue?",
                     "Allow Cloud AI Request", MessageBoxButton.YesNo, MessageBoxImage.Information);
                 if (cloudConsent != MessageBoxResult.Yes) { AddAiChatMessage("Assistant", "Cloud AI request cancel kar di; koi data send nahi hua."); return; }
             }
@@ -1260,7 +1274,7 @@ public partial class MainWindow : Window
                 tab?.IsDirty ?? false);
             using var assistant = new AiExpertService();
             pendingMessage = AddAiChatMessage("Assistant", "Aapki request samajh raha hoon…");
-            var plan = await assistant.CreatePlanAsync(prompt, context, requestCts.Token);
+            var plan = await assistant.CreatePlanAsync(prompt, context, requestCts.Token, conversationHistory);
             if (pendingMessage is not null) { AiChatHistory.Children.Remove(pendingMessage); pendingMessage = null; }
             AiCancelButton.IsEnabled = false;
             if (!string.IsNullOrWhiteSpace(plan.Message)) AddAiChatMessage("Assistant", plan.Message);
