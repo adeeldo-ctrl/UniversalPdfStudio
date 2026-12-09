@@ -22,7 +22,8 @@ public static class AiCapabilityCatalog
       changes and supports save, discard, or continue editing.
     - Scanned pages are detected when entering Edit PDF. OCR is optional and must be approved.
       OCR quality, font matching and reconstructed layout depend on scan quality and installed
-      Windows OCR language packs/fonts.
+      Windows OCR language packs/fonts. Custom font synthesis/embedding is not implemented yet;
+      when no close installed font is available, the selected installed fallback is reported.
 
     ORGANIZE PAGES
     - Reorder, rotate, duplicate, insert blank pages, insert pages from another PDF, replace
