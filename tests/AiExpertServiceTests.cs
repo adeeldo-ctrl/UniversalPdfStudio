@@ -68,6 +68,37 @@ public sealed class AiExpertServiceTests
     }
 
     [Fact]
+    public async Task SendsOnlyTheMostRecentTwelveConversationTurns()
+    {
+        string requestBody = string.Empty;
+        string planJson = JsonSerializer.Serialize(new { message = "History received", actions = Array.Empty<object>() });
+        var handler = new DelegateHandler(async (request, cancellationToken) =>
+        {
+            requestBody = await request.Content!.ReadAsStringAsync(cancellationToken);
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(ProviderEnvelope(planJson), Encoding.UTF8, "application/json")
+            };
+        });
+        using var client = new HttpClient(handler);
+        using var service = new AiExpertService(
+            new AiExpertOptions("http://localhost:11434/v1", "test-model", null),
+            client);
+        var history = Enumerable.Range(1, 15)
+            .Select(index => new AiChatTurn(index % 2 == 0 ? "assistant" : "user", $"turn-{index}"))
+            .ToArray();
+
+        await service.CreatePlanAsync("current request", EmptyContext, history: history);
+
+        using var requestJson = JsonDocument.Parse(requestBody);
+        var messages = requestJson.RootElement.GetProperty("messages").EnumerateArray().ToList();
+        Assert.Equal(14, messages.Count);
+        Assert.Equal("turn-4", messages[1].GetProperty("content").GetString());
+        Assert.Equal("turn-15", messages[12].GetProperty("content").GetString());
+        Assert.Equal("current request", messages[13].GetProperty("content").GetString());
+    }
+
+    [Fact]
     public async Task ParsesStructuredTextPartsFromProviderMessageContent()
     {
         string planJson = JsonSerializer.Serialize(new
