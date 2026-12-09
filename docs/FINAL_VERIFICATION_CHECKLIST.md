@@ -163,3 +163,12 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 - [ ] Add automated tests for the registry/schema and AI plan validation; complete Urdu-script, English, and Roman Urdu scenario tests.
 - [ ] Expand the registry/capability catalogue to cover every implemented app feature not yet exposed to AI.
 - [ ] Do not mark Virtual AI Expert complete until the above tests pass and the model provider is configured and verified.
+
+- [ ] Verify AI Provider Settings persist endpoint/model and support local Ollama without a key.
+- [ ] Verify Test AI Connection works with local and cloud providers, including unsaved field values.
+- [ ] Verify cloud consent appears before each remote request and accurately lists prompt/app metadata; verify no PDF text or page bytes are sent.
+- [ ] Verify the API key is stored/read/cleared through Windows Credential Manager and never appears in settings.json or logs.
+- [ ] Verify remote HTTP endpoints are rejected and local loopback HTTP remains allowed.
+- [ ] Verify a multi-step plan executes in order, is limited to 8 steps, validates every tool/argument before starting, and stops after a declined confirmation.
+- [ ] Verify page-number navigation/rotation/deletion bounds and insert-before/insert-after behavior.
+- [ ] Verify AI file-open, edit-mode OCR, forms loading, protection, and save workflows await completion before the next planned action.
