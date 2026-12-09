@@ -256,7 +256,6 @@ public partial class MainWindow : Window
             case "Home":
                 AddWorkspaceCard("↗", "Open a document", "Open PDF, Word, Excel, PowerPoint, or image files.", "Open files", Open_Click);
                 AddWorkspaceCard("＋", "Create a PDF", "Start with a clean blank PDF document.", "New blank PDF", NewBlank_Click);
-                AddWorkspaceCard("⇧", "Export PDF", "Convert PDF pages into Office documents or images.", "Explore export", (_, _) => NavExportPdf.IsChecked = true);
                 AddWorkspaceCard("▦", "Organize pages", "Reorder, rotate, insert, extract, or remove pages.", "Organize pages", (_, _) => NavOrganizePages.IsChecked = true);
                 AddWorkspaceCard("▧", "Combine PDFs", "Choose multiple PDF files, then arrange and merge them into one document.", "Combine files", (_, _) => NavCombineFiles.IsChecked = true);
                 AddWorkspaceCard("⌕", "Scan & OCR", "Make scanned PDF documents searchable.", "Open OCR tools", (_, _) => NavScanOcr.IsChecked = true);
@@ -535,7 +534,7 @@ public partial class MainWindow : Window
         AppNavigationSidebar.Width = _isAppNavigationCollapsed ? 76 : 214;
         foreach (var item in new[]
         {
-            NavHome, NavViewPdf, NavEditPdf, NavOrganizePages, NavExportPdf, NavCreatePdf,
+            NavHome, NavViewPdf, NavEditPdf, NavOrganizePages, NavCreatePdf,
             NavCombineFiles, NavScanOcr, NavSignPdf, NavProtectPdf, NavForms, NavSettings,
             SideToolSelect, SideToolEditText, SideToolMove, SideToolText, SideToolImage,
             SideToolHighlight, SideToolRectangle, SideToolCircle, SideToolLine, SideToolArrow
