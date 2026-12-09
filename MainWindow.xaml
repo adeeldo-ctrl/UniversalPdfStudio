@@ -685,7 +685,7 @@
                             <StackPanel DockPanel.Dock="Top" Margin="4,6,4,10">
                                 <TextBlock Text="PDF Virtual Assistant" FontSize="15" FontWeight="Bold"
                                            Foreground="{DynamicResource TextPrimaryBrush}"/>
-                                <TextBlock Text="English / Urdu / Roman Urdu • Local tool assistant"
+                                <TextBlock Text="Model-backed expert • English / Urdu / Roman Urdu • Cloud or local AI"
                                            FontSize="10.5" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,3,0,0"/>
                             </StackPanel>
                             <StackPanel DockPanel.Dock="Bottom" Margin="4,8,4,4">
@@ -693,9 +693,22 @@
                                          TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
                                          ToolTip="Example: font size 18 kar do, watermark laga do, page rotate kar do"
                                          KeyDown="AiPromptBox_KeyDown"/>
-                                <Button Content="Send to Assistant" Style="{StaticResource AccentButtonStyle}"
+                                <Button Content="Ask AI Expert" Style="{StaticResource AccentButtonStyle}"
                                         Click="AiSend_Click" Margin="0,7,0,0"/>
-                                <TextBlock Text="The assistant uses built-in PDF tools. Review changes and use Undo if needed."
+                                <Expander Header="AI Provider Settings" Margin="0,8,0,0">
+                                    <StackPanel Margin="2,6,2,2">
+                                        <TextBlock Text="OpenAI-compatible endpoint" FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                        <TextBox x:Name="AiEndpointBox" MinHeight="30" Margin="0,3,0,6"
+                                                 ToolTip="Local Ollama: http://localhost:11434/v1"/>
+                                        <TextBlock Text="Model name" FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                        <TextBox x:Name="AiModelBox" MinHeight="30" Margin="0,3,0,6"/>
+                                        <TextBlock Text="Cloud API key (optional for local models)" FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                        <PasswordBox x:Name="AiApiKeyBox" MinHeight="30" Margin="0,3,0,6"/>
+                                        <Button Content="Save AI Settings" Style="{StaticResource SecondaryButtonStyle}"
+                                                Click="AiSettingsSave_Click"/>
+                                    </StackPanel>
+                                </Expander>
+                                <TextBlock Text="AI sends your prompt and PDF metadata only; document content is not uploaded. Review actions before applying. Cloud provider terms and limits apply."
                                            FontSize="10" TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}" Margin="0,7,0,0"/>
                             </StackPanel>
                             <ScrollViewer x:Name="AiChatScroll" VerticalScrollBarVisibility="Auto">
