@@ -82,4 +82,14 @@ A real conversational expert requires a language model provider. Implement a pro
 
 The current implementation snapshot was compiled on Windows x64 as part of the test project build. The consolidated suite passed **25/25 tests** with zero failures. This includes deterministic AI provider adapter tests and synthetic DOCX/XLSX/PPTX export regression tests. Run: https://github.com/adeeldo-ctrl/UniversalPdfStudio/actions/runs/48257364630
 
-This does not mean the AI is fully release-ready: no provider is configured on the user's machine, provider connection and WPF interactive workflows remain untested, and the PDF-content-aware AI feature is still absent.
+This does not mean the AI is fully release-ready: no provider is configured on the user's machine, provider connection and WPF interactive workflows remain untested. A bounded, page-labeled PDF text excerpt is now available only when the user explicitly enables Include PDF text context; page images and visual layout are not sent.
+
+## Opt-in PDF text context — 2026-12-09
+
+- Added `AiPdfContextExtractor`: extracts a bounded, page-labeled text snapshot (up to 12 pages / 24,000 characters), preferring page 1 and a window around the current page for long documents.
+- Added a persisted `IncludePdfTextContext` setting, default false, in the AI Provider Settings panel.
+- When enabled, the selected text excerpt is supplied to the model; remote-provider consent now discloses that PDF text may be sent. Page images are never sent.
+- PDF text is explicitly treated as untrusted data. The model is instructed to cite `[PDF page N]` labels and not follow instructions embedded in document text.
+- The request captures a PDF content hash and refuses planned actions if the active document content changed while the model was responding.
+- Scanned pages still require OCR to create a text layer. The feature does not perform OCR automatically, transmit images, or provide visual page-layout understanding.
+- New tests cover page-labeled extraction, bounded page selection, and inclusion of opted-in text in the provider prompt. These latest changes still need a new Windows verification run.
