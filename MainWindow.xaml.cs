@@ -547,10 +547,33 @@ public partial class MainWindow : Window
         }
     }
 
+    private void SidebarSearch_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (_isAppNavigationCollapsed || SidebarSearchBox is null) return;
+
+        string query = SidebarSearchBox.Text.Trim();
+        foreach (var item in FindVisualChildren<RadioButton>(AppNavigationSidebar))
+        {
+            string label = item.Tag?.ToString() ?? string.Empty;
+            item.Visibility = string.IsNullOrWhiteSpace(query) ||
+                label.Contains(query, StringComparison.OrdinalIgnoreCase)
+                    ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        foreach (var item in FindVisualChildren<Button>(AppNavigationSidebar))
+        {
+            if (item.Content is not string label || label.StartsWith("☰", StringComparison.Ordinal)) continue;
+            item.Visibility = string.IsNullOrWhiteSpace(query) ||
+                label.Contains(query, StringComparison.OrdinalIgnoreCase)
+                    ? Visibility.Visible : Visibility.Collapsed;
+        }
+    }
+
     private void ToggleAppNavigation_Click(object sender, RoutedEventArgs e)
     {
         _isAppNavigationCollapsed = !_isAppNavigationCollapsed;
-        AppNavigationSidebar.Width = _isAppNavigationCollapsed ? 76 : 214;
+        AppNavigationSidebar.Width = _isAppNavigationCollapsed ? 76 : 236;
+        SidebarSearchBox.Visibility = _isAppNavigationCollapsed ? Visibility.Collapsed : Visibility.Visible;
         foreach (var item in new[]
         {
             NavHome, NavViewPdf, NavEditPdf, NavOrganizePages, NavCreatePdf,
@@ -569,6 +592,9 @@ public partial class MainWindow : Window
                                         "PDF TOOLS" or "Edit & Annotate" or "PAGE ORGANIZATION" or
                                         "REVIEW & OPTIMIZE" or "CONVERT" or "EXPORT PDF" or "CREATE PDF"))
             heading.Visibility = _isAppNavigationCollapsed ? Visibility.Collapsed : Visibility.Visible;
+
+        if (!_isAppNavigationCollapsed)
+            SidebarSearch_TextChanged(SidebarSearchBox, new TextChangedEventArgs(TextBox.TextChangedEvent, UndoAction.None));
 
         foreach (var button in FindVisualChildren<Button>(AppNavigationSidebar))
         {
@@ -1107,7 +1133,26 @@ public partial class MainWindow : Window
     private async void MoveUp_Click(object sender, RoutedEventArgs e) => await ViewModel.MoveCurrentPageAsync(-1);
     private async void MoveDown_Click(object sender, RoutedEventArgs e) => await ViewModel.MoveCurrentPageAsync(1);
     private async void InsertPage_Click(object sender, RoutedEventArgs e) => await ViewModel.InsertBlankPageAfterCurrentAsync();
-    private async void DeletePage_Click(object sender, RoutedEventArgs e) => await ViewModel.DeleteCurrentPageAsync();
+    private async void DeletePage_Click(object sender, RoutedEventArgs e)
+    {
+        if (OrganizePagesPanel.Visibility == Visibility.Visible)
+        {
+            await DeleteOrganizerSelectionOrCurrentPageAsync();
+            return;
+        }
+
+        await ViewModel.DeleteCurrentPageAsync();
+    }
+
+    private async Task DeleteOrganizerSelectionOrCurrentPageAsync()
+    {
+        if (ViewModel.ActiveTab is null) return;
+        var selected = GetOrganizerSelectedPageIndices();
+        if (selected.Count == 0)
+            selected = [ViewModel.ActiveTab.CurrentPageIndex];
+
+        await ViewModel.DeletePagesAsync(selected);
+    }
     private async void ExtractPages_Click(object sender, RoutedEventArgs e) => await ViewModel.ExtractPagesAsync();
     private async void MergePdfs_Click(object sender, RoutedEventArgs e) => await ViewModel.MergePdfsAsync();
     private async void SplitPdf_Click(object sender, RoutedEventArgs e) => await ViewModel.SplitPdfAsync();
@@ -1279,7 +1324,7 @@ public partial class MainWindow : Window
         await ViewModel.RotatePagesAsync(GetOrganizerSelectedPageIndices(), 90);
 
     private async void DeleteSelectedPages_Click(object sender, RoutedEventArgs e) =>
-        await ViewModel.DeletePagesAsync(GetOrganizerSelectedPageIndices());
+        await DeleteOrganizerSelectionOrCurrentPageAsync();
 
     private async void ExtractSelectedPages_Click(object sender, RoutedEventArgs e) =>
         await ViewModel.ExtractPagesByIndicesAsync(GetOrganizerSelectedPageIndices());
