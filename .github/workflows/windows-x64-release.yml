@@ -7,7 +7,13 @@ on:
       - feature/premium-hybrid-workspaces
     paths:
       - '.github/workflows/windows-x64-release.yml'
-      - '.github/workflows/windows-x64-release.yml'
+      - '**/*.cs'
+      - '**/*.xaml'
+      - '**/*.csproj'
+      - '**/*.props'
+      - '**/*.targets'
+      - 'Assets/**'
+      - 'Themes/**'
   workflow_dispatch:
 
 permissions:
