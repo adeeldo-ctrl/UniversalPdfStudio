@@ -176,3 +176,21 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 - [x] Add a Windows-targeted AI test project covering registry presence, valid multi-step plans, unknown tools, unexpected arguments, wrong types, required arguments, numeric bounds, and destructive metadata.
 - [ ] Run the AI test project and resolve all compile/test failures after the remaining implementation is complete.
 - [ ] Add provider-mocking tests for JSON response parsing, provider errors, cancellation, remote-consent gates, stale context, and false-success prevention.
+
+## Continued implementation updates — 2026-12-09
+
+The following code changes are present on `feature/premium-hybrid-workspaces`; their runtime acceptance checks below remain unchecked until the Windows verification workflow can be run and the application can be exercised:
+
+- Fixed the interpolated raw-string prompt syntax in `AiExpertService`. The earlier automatic run #152 failed during publish compilation at `Services/AiExpertService.cs(84,83)` with CS1073; that run used an older commit and is not a valid result for the current branch.
+- Added injectable HTTP transport to the AI provider adapter and deterministic tests for valid multi-step JSON, unregistered tools, HTTP failures, remote plain-HTTP rejection, and cancellation propagation.
+- Changed AI text-formatting execution to return an explicit result. Missing selection, unavailable font, invalid color/size, or declined formatting no longer receives the generic workflow-started message.
+- Changed Escape handling so the first Escape cancels an active inline text edit; a subsequent Escape requests exit from Edit PDF.
+- PDF-to-Word now defines actual `Normal`, `Title`, and `Heading1` styles and improves heading detection using font size, bold metadata, and all-caps heading candidates.
+- PDF-to-Word now detects consecutive aligned multi-column rows and emits native editable Word tables. Added a synthetic PDF-to-DOCX test for heading styles and table structure.
+
+Verification still required:
+- [ ] Run the Windows x64 verification workflow and resolve all compile/test failures.
+- [ ] Open the generated DOCX in Microsoft Word and compare headings, tables, images, mixed page sizes, columns, and positioning against source PDFs.
+- [ ] Verify Escape cancellation and Edit PDF exit behavior interactively.
+- [ ] Verify AI provider parsing, cancellation, and execution feedback in the running WPF application.
+- [ ] Re-run the full project acceptance checklist before any final Release publish.
