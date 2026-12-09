@@ -1124,108 +1124,192 @@ public partial class MainWindow : Window
         AiPromptBox.Clear();
         AddAiChatMessage("You", prompt);
 
-        if (ViewModel.ActiveTab is null)
-        {
-            AddAiChatMessage("Assistant", "Pehle PDF open karein. Phir main us par available tools chala sakta hoon.");
-            return;
-        }
-
-        string q = prompt.ToLowerInvariant();
         try
         {
-            if (q.Contains("watermark") || q.Contains("واٹر مارک") || q.Contains("واٹرمارک") || q.Contains("water mark"))
+            var tab = ViewModel.ActiveTab;
+            var context = new AiDocumentContext(
+                tab?.FilePath is string path ? Path.GetFileName(path) : null,
+                tab?.PageCount ?? 0,
+                tab?.CurrentPageNumber ?? 0,
+                tab?.SelectedAnnotation is { } selected ? selected.Text : null,
+                ViewModel.ActiveTool.ToString(),
+                _isPdfEditMode,
+                tab?.IsDirty ?? false);
+
+            using var assistant = new AiExpertService();
+            AddAiChatMessage("Assistant", "Aapki request samajh raha hoon…");
+            var plan = await assistant.CreatePlanAsync(prompt, context);
+            AiChatHistory.Children.RemoveAt(AiChatHistory.Children.Count - 1);
+
+            if (!string.IsNullOrWhiteSpace(plan.Message))
+                AddAiChatMessage("Assistant", plan.Message);
+
+            if (plan.Tool is null) return;
+            if (!AiExpertService.AllowedTools.Contains(plan.Tool))
             {
-                AddAiChatMessage("Assistant", "Watermark tool khol raha hoon. Text, colour, opacity aur pages select karke Apply karein.");
-                await ViewModel.OpenWatermarkManagerAsync();
+                AddAiChatMessage("Assistant", "Security check ne is action ko rok diya; koi PDF change nahi ki gayi.");
+                return;
             }
-            else if (q.Contains("ocr") || q.Contains("scan") || q.Contains("scanned") || q.Contains("اسکین"))
+            if (ViewModel.ActiveTab is null && plan.Tool != "open_watermark")
             {
-                AddAiChatMessage("Assistant", "OCR tool khol raha hoon. Scanned pages detect honge aur permission/options aap se confirm honge.");
-                await ViewModel.RunOcrAsync();
+                AddAiChatMessage("Assistant", "Is action ke liye pehle PDF open karein.");
+                return;
             }
-            else if (q.Contains("compress") || q.Contains("size kam") || q.Contains("file choti"))
+
+            bool mustConfirm = plan.RequiresConfirmation || plan.Tool == "delete_current_page";
+            if (mustConfirm && MessageBox.Show(
+                    $"AI assistant wants to run: {plan.Tool.Replace('_', ' ')}. Continue?",
+                    "Confirm AI action",
+                    MessageBoxButton.YesNo,
+                    MessageBoxImage.Warning) != MessageBoxResult.Yes)
             {
-                AddAiChatMessage("Assistant", "Compress PDF tool khol raha hoon. Compression level confirm karein.");
-                await ViewModel.CompressPdfAsync();
+                AddAiChatMessage("Assistant", "Action cancel kar di. PDF mein koi change nahi ki gayi.");
+                return;
             }
-            else if (q.Contains("word") && (q.Contains("convert") || q.Contains("export") || q.Contains("pdf se")))
-            {
-                AddAiChatMessage("Assistant", "PDF to Word export options khol raha hoon.");
-                await ViewModel.ConvertPdfToWordAsync();
-            }
-            else if ((q.Contains("powerpoint") || q.Contains("ppt")) && (q.Contains("convert") || q.Contains("export")))
-            {
-                AddAiChatMessage("Assistant", "PDF to PowerPoint export options khol raha hoon.");
-                await ViewModel.ConvertPdfToPowerPointAsync();
-            }
-            else if (q.Contains("excel") && (q.Contains("convert") || q.Contains("export")))
-            {
-                AddAiChatMessage("Assistant", "PDF to Excel export options khol raha hoon.");
-                await ViewModel.ConvertPdfToExcelAsync();
-            }
-            else if (q.Contains("rotate") || q.Contains("ghuma") || q.Contains("گھما") || q.Contains("صفحہ گھم"))
-            {
-                bool left = q.Contains("left") || q.Contains("baen") || q.Contains("بائیں");
-                AddAiChatMessage("Assistant", left ? "Current page ko left rotate kar raha hoon." : "Current page ko right rotate kar raha hoon.");
-                if (left) RotateLeft_Click(this, new RoutedEventArgs());
-                else RotateRight_Click(this, new RoutedEventArgs());
-            }
-            else if (q.Contains("delete page") || q.Contains("page delete") || q.Contains("صفحہ حذف"))
-            {
-                AddAiChatMessage("Assistant", "Delete Page tool khol raha hoon. Confirmation ke baad selected page delete hoga.");
-                DeletePage_Click(this, new RoutedEventArgs());
-            }
-            else if (q.Contains("insert page") || q.Contains("add page") || q.Contains("صفحہ شامل"))
-            {
-                AddAiChatMessage("Assistant", "Insert Page tool khol raha hoon.");
-                InsertPage_Click(this, new RoutedEventArgs());
-            }
-            else if (q.Contains("move page up") || q.Contains("page up"))
-            {
-                MoveUp_Click(this, new RoutedEventArgs());
-                AddAiChatMessage("Assistant", "Selected page ko upar move kar diya.");
-            }
-            else if (q.Contains("move page down") || q.Contains("page down"))
-            {
-                MoveDown_Click(this, new RoutedEventArgs());
-                AddAiChatMessage("Assistant", "Selected page ko neeche move kar diya.");
-            }
-            else if (q.Contains("highlight") || q.Contains("رنگ نمایاں"))
-            {
-                ViewModel.ActiveTool = ToolMode.Highlight;
-                ShowDocumentWorkspace();
-                AddAiChatMessage("Assistant", "Highlight tool select ho gaya. Ab PDF par jis text ko highlight karna hai usay drag karein.");
-            }
-            else if (q.Contains("edit content") || q.Contains("text edit") || q.Contains("متن تبدیل"))
-            {
-                ViewModel.ActiveTool = ToolMode.EditContent;
-                ShowDocumentWorkspace();
-                AddAiChatMessage("Assistant", "Edit Content tool select ho gaya. PDF mein text par click karein, phir formatting command dein.");
-            }
-            else if (q.Contains("add text") || q.Contains("text add") || q.Contains("متن شامل"))
-            {
-                ViewModel.ActiveTool = ToolMode.AddText;
-                ShowDocumentWorkspace();
-                AddAiChatMessage("Assistant", "Add Text tool select ho gaya. PDF page par click karke text place karein.");
-            }
-            else if (q.Contains("save") || q.Contains("محفوظ") || q.Contains("محفوظ کرو"))
-            {
-                AddAiChatMessage("Assistant", "PDF save kar raha hoon.");
-                await SaveAfterInlineCommitAsync();
-            }
-            else if (q.Contains("font") || q.Contains("fount") || q.Contains("size") || q.Contains("فونٹ") || q.Contains("سائز") || q.Contains("bold") || q.Contains("موٹا") || q.Contains("italic") || q.Contains("ترچھا") || q.Contains("colour") || q.Contains("color") || q.Contains("red") || q.Contains("blue") || q.Contains("green") || q.Contains("black") || q.Contains("neela") || q.Contains("laal") || q.Contains("hara") || q.Contains("kala") || q.Contains("نیلا") || q.Contains("لال") || q.Contains("سبز") || q.Contains("کالا") || q.Contains("رنگ") || q.Contains("rang"))
-            {
-                ApplyAiTextFormatting(q);
-            }
-            else
-            {
-                AddAiChatMessage("Assistant", "Is command ko abhi local assistant samajh nahi saka. Filhal watermark, OCR, compress, rotate, save, Word/Excel/PowerPoint export aur selected text formatting supported hain. English ya Roman Urdu mein seedha command dein.");
-            }
+
+            await ExecuteAiToolAsync(plan);
+        }
+        catch (TaskCanceledException)
+        {
+            AddAiChatMessage("Assistant", "AI request cancel ya timeout ho gayi. Local PDF ko change nahi kiya gaya.");
         }
         catch (Exception ex)
         {
-            AddAiChatMessage("Assistant", $"Command complete nahi ho saka: {ex.Message}");
+            AddAiChatMessage("Assistant", $"AI service/action complete nahi ho saka: {ex.Message}");
+            AddAiChatMessage("Assistant", "Local Ollama ke liye PDF_EDITOR_AI_ENDPOINT (default http://localhost:11434/v1) aur PDF_EDITOR_AI_MODEL set karein. Cloud provider ke liye PDF_EDITOR_AI_ENDPOINT, PDF_EDITOR_AI_MODEL aur PDF_EDITOR_AI_API_KEY environment variables set karein. API key source code mein store nahi hoti.");
         }
+    }
+
+    private async Task ExecuteAiToolAsync(AiExpertPlan plan)
+    {
+        switch (plan.Tool)
+        {
+            case "open_watermark":
+                await ViewModel.OpenWatermarkManagerAsync();
+                break;
+            case "run_ocr":
+                await ViewModel.RunOcrAsync();
+                break;
+            case "compress_pdf":
+                await ViewModel.CompressPdfAsync();
+                break;
+            case "export_word":
+                await ViewModel.ConvertPdfToWordAsync();
+                break;
+            case "export_powerpoint":
+                await ViewModel.ConvertPdfToPowerPointAsync();
+                break;
+            case "export_excel":
+                await ViewModel.ConvertPdfToExcelAsync();
+                break;
+            case "rotate_left":
+                await ViewModel.RotateCurrentPageAsync(-90);
+                break;
+            case "rotate_right":
+                await ViewModel.RotateCurrentPageAsync(90);
+                break;
+            case "insert_blank_page":
+                await ViewModel.InsertBlankPageAfterCurrentAsync();
+                break;
+            case "delete_current_page":
+                await ViewModel.DeleteCurrentPageAsync();
+                break;
+            case "move_page_up":
+                await ViewModel.MoveCurrentPageAsync(-1);
+                break;
+            case "move_page_down":
+                await ViewModel.MoveCurrentPageAsync(1);
+                break;
+            case "select_highlight_tool":
+                ViewModel.ActiveTool = ToolMode.Highlight;
+                ShowDocumentWorkspace();
+                break;
+            case "select_edit_text_tool":
+                ViewModel.ActiveTool = ToolMode.EditContent;
+                ShowDocumentWorkspace();
+                break;
+            case "select_add_text_tool":
+                ViewModel.ActiveTool = ToolMode.AddText;
+                ShowDocumentWorkspace();
+                break;
+            case "save_pdf":
+                await SaveAfterInlineCommitAsync();
+                break;
+            case "format_selected_text":
+                ApplyAiTextFormattingFromPlan(plan.Arguments);
+                break;
+            default:
+                AddAiChatMessage("Assistant", "Yeh action is version ke registered tool set mein nahi hai; koi action perform nahi hua.");
+                return;
+        }
+        AddAiChatMessage("Assistant", "Tool action dispatch ho gaya. PDF par result check karein; zaroorat par Undo use karein.");
+    }
+
+    private void ApplyAiTextFormattingFromPlan(Dictionary<string, System.Text.Json.JsonElement> args)
+    {
+        var selected = ViewModel.ActiveTab?.SelectedAnnotation;
+        if (selected is null || !selected.IsTextType)
+        {
+            AddAiChatMessage("Assistant", "Pehle Edit Content tool mein PDF ka text select karein. Phir formatting request dobara dein.");
+            return;
+        }
+
+        string? family = args.TryGetValue("fontFamily", out var familyValue) && familyValue.ValueKind == System.Text.Json.JsonValueKind.String
+            ? familyValue.GetString() : null;
+        if (!string.IsNullOrWhiteSpace(family))
+        {
+            var installed = Fonts.SystemFontFamilies.Select(font => font.Source)
+                .FirstOrDefault(name => name.Equals(family, StringComparison.OrdinalIgnoreCase));
+            if (installed is null)
+            {
+                AddAiChatMessage("Assistant", $"'{family}' font is not installed on this PC. No formatting was applied.");
+                return;
+            }
+            family = installed;
+        }
+
+        double? size = null;
+        if (args.TryGetValue("size", out var sizeValue) && sizeValue.ValueKind == System.Text.Json.JsonValueKind.Number)
+        {
+            size = sizeValue.GetDouble();
+            if (size is < 6 or > 144)
+            {
+                AddAiChatMessage("Assistant", "Font size 6 se 144 points ke darmiyan honi chahiye.");
+                return;
+            }
+        }
+
+        string? color = args.TryGetValue("color", out var colorValue) && colorValue.ValueKind == System.Text.Json.JsonValueKind.String
+            ? colorValue.GetString() : null;
+        if (!string.IsNullOrWhiteSpace(color) && !Regex.IsMatch(color, "^#[0-9a-fA-F]{6}$"))
+        {
+            AddAiChatMessage("Assistant", "Color valid #RRGGBB hex format mein nahi tha; formatting apply nahi hui.");
+            return;
+        }
+
+        bool bold = args.TryGetValue("bold", out var boldValue) && boldValue.ValueKind == System.Text.Json.JsonValueKind.True;
+        bool italic = args.TryGetValue("italic", out var italicValue) && italicValue.ValueKind == System.Text.Json.JsonValueKind.True;
+        if (family is null && size is null && color is null &&
+            !args.ContainsKey("bold") && !args.ContainsKey("italic"))
+        {
+            AddAiChatMessage("Assistant", "Formatting ke liye fontFamily, size, bold, italic ya color mein se koi property specify nahi hui.");
+            return;
+        }
+
+        if (MessageBox.Show("Selected PDF text par AI ki suggested formatting apply karein?",
+                "Confirm text formatting", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        {
+            AddAiChatMessage("Assistant", "Formatting cancel kar di.");
+            return;
+        }
+
+        ViewModel.PushUndoSnapshot();
+        if (family is not null) selected.FontFamily = family;
+        if (size.HasValue) selected.FontSize = size.Value;
+        if (args.ContainsKey("bold")) selected.IsBold = bold;
+        if (args.ContainsKey("italic")) selected.IsItalic = italic;
+        if (color is not null) selected.ColorHex = color.ToUpperInvariant();
+        ViewModel.ActiveTab!.IsDirty = true;
     }
 
     private void ApplyAiTextFormatting(string command)
