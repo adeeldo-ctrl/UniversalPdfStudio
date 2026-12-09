@@ -1212,7 +1212,7 @@ public partial class MainWindow : Window
                 AddAiChatMessage("Assistant", "PDF save kar raha hoon.");
                 await SaveAfterInlineCommitAsync();
             }
-            else if (q.Contains("font") || q.Contains("fount") || q.Contains("size") || q.Contains("فونٹ") || q.Contains("سائز") || q.Contains("bold") || q.Contains("موٹا") || q.Contains("italic") || q.Contains("ترچھا") || q.Contains("colour") || q.Contains("color") || q.Contains("رنگ") || q.Contains("rang"))
+            else if (q.Contains("font") || q.Contains("fount") || q.Contains("size") || q.Contains("فونٹ") || q.Contains("سائز") || q.Contains("bold") || q.Contains("موٹا") || q.Contains("italic") || q.Contains("ترچھا") || q.Contains("colour") || q.Contains("color") || q.Contains("red") || q.Contains("blue") || q.Contains("green") || q.Contains("black") || q.Contains("neela") || q.Contains("laal") || q.Contains("hara") || q.Contains("kala") || q.Contains("نیلا") || q.Contains("لال") || q.Contains("سبز") || q.Contains("کالا") || q.Contains("رنگ") || q.Contains("rang"))
             {
                 ApplyAiTextFormatting(q);
             }
@@ -1236,7 +1236,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        var sizeMatch = Regex.Match(command, @"(?:font\s*)?(?:size|sized|s\s*ize)?\s*(\d{1,3})(?:\s*(?:pt|points))?");
+        var sizeMatch = Regex.Match(command, @"(?:font\s*(?:size)?|size|فونٹ\s*سائز|سائز)\s*(\d{1,3})");
         bool wantsSize = command.Contains("font") || command.Contains("fount") || command.Contains("size") || command.Contains("فونٹ") || command.Contains("سائز");
         if (wantsSize && !sizeMatch.Success)
         {
