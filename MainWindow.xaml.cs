@@ -1175,7 +1175,7 @@ public partial class MainWindow : Window
                 var cloudConsent = MessageBox.Show(
                     "This AI endpoint is outside this PC. Your prompt and PDF metadata (file name, page count, current page, workspace and selected-object status) will be sent to that provider. PDF page contents are not sent. Continue?",
                     "Allow Cloud AI Request", MessageBoxButton.YesNo, MessageBoxImage.Information);
-                if (cloudConsent != MessageBoxResult.Yes) return;
+                if (cloudConsent != MessageBoxResult.Yes) { AddAiChatMessage("Assistant", "Cloud AI request cancel kar di; koi data send nahi hua."); return; }
             }
 
             var tab = ViewModel.ActiveTab;
@@ -1193,7 +1193,7 @@ public partial class MainWindow : Window
             using var assistant = new AiExpertService();
             pendingMessage = AddAiChatMessage("Assistant", "Aapki request samajh raha hoon…");
             var plan = await assistant.CreatePlanAsync(prompt, context, requestCts.Token);
-            AiChatHistory.Children.Remove(pendingMessage);
+            if (pendingMessage is not null) { AiChatHistory.Children.Remove(pendingMessage); pendingMessage = null; }
             AiCancelButton.IsEnabled = false;
             if (!string.IsNullOrWhiteSpace(plan.Message)) AddAiChatMessage("Assistant", plan.Message);
             if (plan.Actions.Count == 0) return;
@@ -1248,6 +1248,18 @@ public partial class MainWindow : Window
             AiCancelButton.IsEnabled = false;
         }
     }
+    private async Task OpenFilesForAiAsync()
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Multiselect = true,
+            Filter = "Supported Files|*.pdf;*.docx;*.xlsx;*.pptx;*.png;*.jpg;*.jpeg;*.bmp;*.webp",
+            Title = "Open documents in PDF EDITOR"
+        };
+        if (dialog.ShowDialog(this) == true)
+            await ViewModel.OpenExternalFilesAsync(dialog.FileNames);
+    }
+
     private string GetAiWorkspaceContext()
     {
         if (FormsWorkspacePanel.Visibility == Visibility.Visible) return "Forms";
@@ -1349,7 +1361,7 @@ public partial class MainWindow : Window
             case "undo": ViewModel.Undo(); break;
             case "redo": ViewModel.Redo(); break;
             case "create_blank_pdf": ViewModel.CreateNewBlankTab(); break;
-            case "open_files": ViewModel.OpenFilesDialog(); break;
+            case "open_files": await OpenFilesForAiAsync(); break;
             case "close_active_pdf": ViewModel.CloseTab(ViewModel.ActiveTab!); break;
             case "insert_first_page_from_pdf": await ViewModel.InsertFirstPageFromPdfAsync(); break;
             case "convert_word_to_pdf": await ViewModel.ConvertWordToPdfAsync(); break;
