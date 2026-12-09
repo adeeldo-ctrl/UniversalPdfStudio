@@ -19,7 +19,7 @@ The model must already be installed locally. Model speed and quality depend on t
 3. Enter the provider API key and select **Save AI Settings**.
 4. Select **Test AI Connection**.
 
-Cloud requests use HTTPS when an API key is present. Before a request to a non-local endpoint, PDF EDITOR asks permission and discloses that the prompt and app metadata are sent. The current integration sends the file name, page count, current page, workspace, selected-object indicator and active tool. It does not send PDF page contents.
+Cloud requests use HTTPS when an API key is present. Before a request to a non-local endpoint, PDF EDITOR asks permission and discloses that the prompt, recent chat history and app metadata are sent. The current integration sends up to 12 recent chat turns plus the file name, page count, current page, workspace, selected-object indicator and active tool. It does not send PDF page contents.
 
 API keys entered in the settings panel are stored in the current Windows user's Credential Manager, not in `settings.json` or source code. **Clear Stored API Key** removes the saved credential. Environment variables `PDF_EDITOR_AI_ENDPOINT`, `PDF_EDITOR_AI_MODEL`, and `PDF_EDITOR_AI_API_KEY` override saved settings.
 
