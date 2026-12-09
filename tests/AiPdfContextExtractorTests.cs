@@ -73,6 +73,8 @@ public sealed class AiPdfContextExtractorTests
     [InlineData("page 7")]
     [InlineData("page number 7")]
     [InlineData("safha 7")]
+    [InlineData("صفحہ 7")]
+    [InlineData("صفحہ نمبر 7")]
     public void IncludesExplicitlyRequestedPage(string request)
     {
         using var sourcePdf = new PdfDocument();
