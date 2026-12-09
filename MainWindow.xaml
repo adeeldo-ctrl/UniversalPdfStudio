@@ -458,7 +458,8 @@
                                 InlineTextEditorFocused="PageCanvas_InlineTextEditorFocused"
                                 ImagePlacementRequested="PageCanvas_ImagePlacementRequested"
                                 SignaturePlacementRequested="PageCanvas_SignaturePlacementRequested"
-                                PageFocused="PageCanvas_PageFocused"/>
+                                PageFocused="PageCanvas_PageFocused"
+                                Loaded="PdfPageCanvas_Loaded"/>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
@@ -965,6 +966,7 @@
                     <Slider Minimum="0.25" Maximum="3.0" Value="{Binding ActiveTab.Zoom}" Width="110" VerticalAlignment="Center" Margin="4,0"/>
                     <Button Content="+" Style="{StaticResource ToolbarButtonStyle}" Click="ZoomIn_Click"/>
                     <TextBlock Text="{Binding ActiveTab.ZoomPercentText}" Width="44" TextAlignment="Center" VerticalAlignment="Center"/>
+                    <Button Content="Fit Page" Style="{StaticResource ToolbarButtonStyle}" Click="FitPage_Click"/>
                     <Button Content="Fit Width" Style="{StaticResource ToolbarButtonStyle}" Click="FitWidth_Click"/>
                 </StackPanel>
             </DockPanel>
