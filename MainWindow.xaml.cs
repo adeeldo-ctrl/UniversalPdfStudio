@@ -29,7 +29,7 @@ public partial class MainWindow : Window
     public ICommand DeleteSelectedAnnotationCommand { get; }
 
     private Point _thumbDragStart;
-    private PdfPageViewModel? _draggedPage;
+    private List<int> _draggedPageIndices = [];
     private Point _combineQueueDragStart;
     private CombineFileItem? _draggedCombineFile;
     private Task _pendingCanvasChange = Task.CompletedTask;
@@ -1533,29 +1533,44 @@ public partial class MainWindow : Window
     private void Thumb_MouseDown(object sender, MouseButtonEventArgs e)
     {
         _thumbDragStart = e.GetPosition(null);
+        var list = sender as ListBox;
         var item = FindAncestor<ListBoxItem>((DependencyObject)e.OriginalSource);
-        _draggedPage = item?.DataContext as PdfPageViewModel;
+        if (item?.DataContext is not PdfPageViewModel page || list is null)
+        {
+            _draggedPageIndices = [];
+            return;
+        }
+
+        // Preserve an existing multi-selection when dragging one of its members.
+        if (!list.SelectedItems.Contains(page))
+        {
+            list.SelectedItems.Clear();
+            list.SelectedItem = page;
+        }
+
+        _draggedPageIndices = list.SelectedItems.Cast<PdfPageViewModel>()
+            .Select(selectedPage => selectedPage.PageIndex).Distinct().Order().ToList();
     }
 
     private void Thumb_MouseMove(object sender, MouseEventArgs e)
     {
-        if (e.LeftButton != MouseButtonState.Pressed || _draggedPage is null) return;
+        if (e.LeftButton != MouseButtonState.Pressed || _draggedPageIndices.Count == 0) return;
         var diff = _thumbDragStart - e.GetPosition(null);
         if (Math.Abs(diff.Y) > SystemParameters.MinimumVerticalDragDistance)
         {
             var sourceList = sender as UIElement ?? ThumbnailList;
-            DragDrop.DoDragDrop(sourceList, _draggedPage, DragDropEffects.Move);
-            _draggedPage = null;
+            DragDrop.DoDragDrop(sourceList, _draggedPageIndices.ToArray(), DragDropEffects.Move);
+            _draggedPageIndices = [];
         }
     }
 
     private async void Thumb_Drop(object sender, DragEventArgs e)
     {
-        if (!e.Data.GetDataPresent(typeof(PdfPageViewModel))) return;
-        var sourcePage = (PdfPageViewModel)e.Data.GetData(typeof(PdfPageViewModel));
+        if (!e.Data.GetDataPresent(typeof(int[]))) return;
+        var sourceIndices = (int[])e.Data.GetData(typeof(int[]));
         var targetItem = FindAncestor<ListBoxItem>((DependencyObject)e.OriginalSource);
-        if (targetItem?.DataContext is PdfPageViewModel targetPage && sourcePage.PageIndex != targetPage.PageIndex)
-            await ViewModel.ReorderPageAsync(sourcePage.PageIndex, targetPage.PageIndex);
+        if (targetItem?.DataContext is PdfPageViewModel targetPage)
+            await ViewModel.ReorderPagesAsync(sourceIndices, targetPage.PageIndex);
     }
 
     // File Drag-and-drop onto Window
