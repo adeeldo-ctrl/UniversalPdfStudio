@@ -5,7 +5,16 @@ namespace UniversalPdfStudio.Services;
 public enum AiArgumentType { String, Number, Boolean }
 
 public sealed record AiToolParameter(AiArgumentType Type, bool Required = false, double? Minimum = null, double? Maximum = null);
-public sealed record AiToolDefinition(string Name, string Description, IReadOnlyDictionary<string, AiToolParameter> Parameters, bool Destructive = false);
+public sealed record AiToolDefinition(
+    string Name,
+    string Description,
+    IReadOnlyDictionary<string, AiToolParameter> Parameters,
+    bool Destructive = false,
+    IReadOnlyList<string>? Aliases = null,
+    bool RequiresDocument = true,
+    string? Prerequisites = null,
+    string? ExpectedResult = null,
+    string? RecoveryGuidance = null);
 
 /// <summary>
 /// Central allow-list and argument contract for every action the Virtual AI can invoke.
@@ -89,9 +98,88 @@ public static class AiToolRegistry
                 })
         };
 
-    public static IReadOnlyCollection<AiToolDefinition> All => Definitions.Select(pair => pair.Value with { Name = pair.Key }).ToArray();
+    private static readonly HashSet<string> DocumentIndependentTools = new(StringComparer.Ordinal)
+    {
+        "create_blank_pdf", "open_files", "open_view_workspace", "open_edit_workspace",
+        "open_scan_ocr_workspace", "open_combine_workspace", "open_sign_workspace",
+        "open_protect_workspace", "open_forms_workspace", "open_organize_workspace",
+        "open_export_workspace"
+    };
+
+    private static readonly IReadOnlyDictionary<string, string[]> NaturalLanguageAliases =
+        new Dictionary<string, string[]>(StringComparer.Ordinal)
+        {
+            ["save_pdf"] = ["save PDF", "save document", "PDF save kar do", "file save karo", "فائل محفوظ کرو"],
+            ["save_as_pdf"] = ["save as", "new filename", "naye naam se save", "نئے نام سے محفوظ کرو"],
+            ["open_files"] = ["open PDF", "open document", "PDF kholo", "file open karo", "فائل کھولو"],
+            ["run_ocr"] = ["OCR", "scan text recognize", "scanned PDF editable", "scan se text nikalo", "اسکین کا متن پہچانو"],
+            ["rotate_left"] = ["rotate left", "left rotate", "baen taraf ghumao", "بائیں گھماؤ"],
+            ["rotate_right"] = ["rotate right", "right rotate", "daen taraf ghumao", "دائیں گھماؤ"],
+            ["export_word"] = ["PDF to Word", "Word export", "Word mein convert karo", "ورڈ میں تبدیل کرو"],
+            ["export_excel"] = ["PDF to Excel", "Excel export", "Excel mein convert karo", "ایکسل میں تبدیل کرو"],
+            ["export_powerpoint"] = ["PDF to PowerPoint", "PowerPoint export", "slides banao", "پاورپوائنٹ میں تبدیل کرو"],
+            ["compare_pdfs"] = ["compare two PDFs", "PDF comparison", "do PDF compare karo", "دو پی ڈی ایف کا موازنہ"],
+            ["compress_pdf"] = ["compress PDF", "reduce PDF size", "PDF ka size kam karo", "پی ڈی ایف کا سائز کم کرو"],
+            ["delete_current_page"] = ["delete page", "remove page", "page hatao", "صفحہ حذف کرو"],
+            ["insert_pdf_pages"] = ["insert PDF pages", "add pages from PDF", "PDF ke pages shamil karo", "صفحات شامل کرو"],
+            ["search_pdf"] = ["find text", "search in PDF", "PDF mein dhoondo", "متن تلاش کرو"],
+            ["format_selected_text"] = ["format selected text", "bold selected text", "font size change", "selected text format karo", "منتخب متن کی فارمیٹنگ"]
+        };
+
+    public static IReadOnlyCollection<AiToolDefinition> All =>
+        Definitions.Select(pair => Enrich(pair.Key, pair.Value)).ToArray();
+
     public static bool Contains(string name) => Definitions.ContainsKey(name);
-    public static AiToolDefinition? Find(string name) => Definitions.TryGetValue(name, out var item) ? item with { Name = name } : null;
+
+    public static AiToolDefinition? Find(string name) =>
+        Definitions.TryGetValue(name, out var item) ? Enrich(name, item) : null;
+
+    private static AiToolDefinition Enrich(string name, AiToolDefinition definition)
+    {
+        string prerequisite = name switch
+        {
+            "run_ocr" => "An active PDF and at least one installed Windows OCR language pack; the application asks permission before automatic OCR.",
+            "format_selected_text" => "An active PDF in Edit PDF mode with a text object selected; the user confirms the formatting change.",
+            "search_pdf" => "An active PDF and a non-empty query string.",
+            "export_word" or "export_excel" or "export_powerpoint" or "export_jpeg" or "export_png" =>
+                "An active PDF, a valid page range, and a user-selected output path.",
+            "navigate_to_page" or "rotate_left" or "rotate_right" or "delete_current_page" =>
+                "An active PDF; an optional page number must be within the document's page count.",
+            "insert_pdf_pages" or "insert_pdf_pages_before" or "replace_current_page" =>
+                "An active PDF and a source PDF selected in the file picker.",
+            _ when DocumentIndependentTools.Contains(name) => "No active PDF is required to open this workspace or create/open a document.",
+            _ => "An active PDF is required."
+        };
+
+        string expected = name switch
+        {
+            "format_selected_text" => "The selected text object is updated and an Undo snapshot is created.",
+            "run_ocr" => "The approved scanned pages receive recognized text; the source scan remains recoverable.",
+            "export_word" => "A DOCX containing editable text, inferred headings/tables, and separate extracted images is created.",
+            "export_excel" => "An XLSX workbook is created in editable-cell or visual-page mode.",
+            "export_powerpoint" => "A PPTX is created with editable text boxes and separate extracted image objects.",
+            _ when definition.Destructive => "The requested destructive workflow opens only after explicit user confirmation.",
+            _ => "The registered application workflow runs or opens; the application reports its own result."
+        };
+
+        string recovery = name switch
+        {
+            "format_selected_text" => "If the text is not selected or a font is unavailable, select a supported text object or choose an installed font and retry; use Undo to revert an applied change.",
+            "run_ocr" => "If OCR fails, retain the original scan and retry from Scan & OCR after checking installed Windows language packs.",
+            _ when definition.Destructive => "Decline the confirmation to leave the document unchanged; use Undo where the underlying operation supports it.",
+            _ => "Check the application's status/error message, confirm prerequisites, and retry. Do not claim success until the application reports it."
+        };
+
+        return definition with
+        {
+            Name = name,
+            Aliases = NaturalLanguageAliases.TryGetValue(name, out var aliases) ? aliases : Array.Empty<string>(),
+            RequiresDocument = !DocumentIndependentTools.Contains(name),
+            Prerequisites = prerequisite,
+            ExpectedResult = expected,
+            RecoveryGuidance = recovery
+        };
+    }
 
     public static bool Validate(AiExpertPlan plan, out string error)
     {
@@ -161,7 +249,14 @@ public static class AiToolRegistry
         {
             name = tool.Name,
             description = tool.Description,
+            aliases = tool.Aliases,
+            requiresDocument = tool.RequiresDocument,
+            prerequisites = tool.Prerequisites,
+            expectedResult = tool.ExpectedResult,
+            recoveryGuidance = tool.RecoveryGuidance,
             destructive = tool.Destructive,
+            riskLevel = tool.Destructive ? "confirmation-required" : "standard",
+            reversible = !tool.Destructive,
             arguments = tool.Parameters.Select(parameter => new
             {
                 name = parameter.Key,
