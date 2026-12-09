@@ -546,8 +546,27 @@ public partial class MainWindow : Window
             item.ToolTip = item.Tag?.ToString();
         }
         foreach (var heading in FindVisualChildren<TextBlock>(AppNavigationSidebar)
-                     .Where(t => t.Text is "WORKSPACE" or "CONVERT & CREATE" or "ADVANCED TOOLS"))
+                     .Where(t => t.Text is "WORKSPACE" or "CONVERT & CREATE" or "ADVANCED TOOLS" or
+                                        "PDF TOOLS" or "Edit & Annotate" or "PAGE ORGANIZATION" or
+                                        "REVIEW & OPTIMIZE" or "CONVERT"))
             heading.Visibility = _isAppNavigationCollapsed ? Visibility.Collapsed : Visibility.Visible;
+
+        foreach (var button in FindVisualChildren<Button>(AppNavigationSidebar))
+        {
+            if (button.Content is not string label || label == "☰  Collapse menu") continue;
+            if (button.Tag is not string originalLabel)
+            {
+                originalLabel = label;
+                button.Tag = originalLabel;
+            }
+            button.Content = _isAppNavigationCollapsed
+                ? originalLabel.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? originalLabel
+                : originalLabel;
+            button.HorizontalContentAlignment = _isAppNavigationCollapsed
+                ? HorizontalAlignment.Center
+                : HorizontalAlignment.Left;
+            button.ToolTip = _isAppNavigationCollapsed ? originalLabel : null;
+        }
 
         if (sender is Button toggleButton)
         {
