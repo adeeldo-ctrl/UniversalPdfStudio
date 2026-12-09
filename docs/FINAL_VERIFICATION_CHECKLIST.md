@@ -133,3 +133,6 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 - [ ] Verify Urdu-script phrases for watermark, page rotation, save, bold/italic, font size, and common colors are recognized.
 - [ ] Verify left/right page rotation commands choose the requested direction; page insert/delete/move commands call the corresponding existing tools.
 - [ ] Verify font-size parsing uses the number after the font-size phrase (e.g. "page 2 font size 18"), not an earlier page number.
+
+- [ ] Verify the Virtual AI chat automatically scrolls to the latest user and assistant messages.
+- [ ] Verify "font family Arial kar do" and equivalent commands accept installed Windows font families and reject unavailable families without modifying the PDF.
