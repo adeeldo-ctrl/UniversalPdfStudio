@@ -82,6 +82,20 @@ public static class OfficeConversionService
                         Line = Math.Max(120, fontHalfPoints * 10).ToString(CultureInfo.InvariantCulture),
                         LineRule = W.LineSpacingRuleValues.Auto
                     });
+                double lineLeft = ordered[0].BoundingBox.Left;
+                double lineRight = ordered[^1].BoundingBox.Right;
+                double lineCenter = (lineLeft + lineRight) / 2d;
+                bool centeredLine = lineText.Length < 180 &&
+                    Math.Abs(lineCenter - page.Width / 2d) <= page.Width * 0.075 &&
+                    lineRight - lineLeft <= page.Width * 0.86;
+                bool rightAlignedLine = !centeredLine &&
+                    page.Width - lineRight <= page.Width * 0.07 &&
+                    lineLeft >= page.Width * 0.35;
+                if (centeredLine)
+                    paragraphProperties.Append(new W.Justification { Val = W.JustificationValues.Center });
+                else if (rightAlignedLine)
+                    paragraphProperties.Append(new W.Justification { Val = W.JustificationValues.Right });
+
                 if (heading)
                     paragraphProperties.Append(new W.ParagraphStyleId { Val = title ? "Title" : "Heading1" });
 
@@ -115,7 +129,7 @@ public static class OfficeConversionService
                     paragraph.Append(new W.Run(runProperties,
                         new W.Text(word.Text) { Space = SpaceProcessingModeValues.Preserve }));
                     if (wordIndex < ordered.Count - 1)
-                        paragraph.Append(new W.Run(new W.Text(" ")));
+                        paragraph.Append(new W.Run(new W.Text(" ") { Space = SpaceProcessingModeValues.Preserve }));
                 }
 
                 body.Append(paragraph);
@@ -1463,21 +1477,49 @@ public static class OfficeConversionService
 
     private static List<List<Word>> GroupWordsIntoLines(List<Word> words)
     {
-        var lines = new List<List<Word>>();
-        foreach (var w in words.OrderByDescending(w => w.BoundingBox.Bottom).ThenBy(w => w.BoundingBox.Left))
+        var visualLines = new List<List<Word>>();
+        foreach (var word in words.OrderByDescending(word => word.BoundingBox.Bottom)
+                                  .ThenBy(word => word.BoundingBox.Left))
         {
-            var matched = lines.FirstOrDefault(g =>
-                Math.Abs(g[0].BoundingBox.Bottom - w.BoundingBox.Bottom) <= Math.Max(3.0, g[0].BoundingBox.Height * 0.45));
+            var matched = visualLines.FirstOrDefault(line =>
+                Math.Abs(line[0].BoundingBox.Bottom - word.BoundingBox.Bottom) <=
+                Math.Max(3.0, line[0].BoundingBox.Height * 0.45));
             if (matched is not null)
-                matched.Add(w);
+                matched.Add(word);
             else
-                lines.Add([w]);
+                visualLines.Add([word]);
         }
 
-        foreach (var line in lines)
-            line.Sort((a, b) => a.BoundingBox.Left.CompareTo(b.BoundingBox.Left));
+        // Split a visual baseline into separate text blocks when a large horizontal
+        // gap indicates columns or table cells. This prevents two columns being
+        // concatenated into one long paragraph during Word export.
+        var paragraphs = new List<List<Word>>();
+        foreach (var visualLine in visualLines)
+        {
+            var ordered = visualLine.OrderBy(word => word.BoundingBox.Left).ToList();
+            var segment = new List<Word>();
+            foreach (var word in ordered)
+            {
+                if (segment.Count > 0)
+                {
+                    var previous = segment[^1];
+                    double gap = word.BoundingBox.Left - previous.BoundingBox.Right;
+                    double typicalHeight = Math.Max(previous.BoundingBox.Height, word.BoundingBox.Height);
+                    double columnGapThreshold = Math.Max(18, typicalHeight * 2.6);
+                    if (gap > columnGapThreshold)
+                    {
+                        paragraphs.Add(segment);
+                        segment = [];
+                    }
+                }
+                segment.Add(word);
+            }
 
-        return lines;
+            if (segment.Count > 0)
+                paragraphs.Add(segment);
+        }
+
+        return paragraphs;
     }
 
     private static List<string> WrapText(XGraphics gfx, string text, XFont font, double maxWidth)
