@@ -1360,6 +1360,7 @@ public partial class MainWindow : Window
             case "navigate_to_page": ViewModel.ActiveTab!.CurrentPageIndex = ResolveAiPageIndex(plan); break;
             case "duplicate_current_page": await ViewModel.DuplicateCurrentPageAsync(); break;
             case "insert_pdf_pages": await ViewModel.InsertPdfAtIndexAsync(ViewModel.ActiveTab!.CurrentPageIndex + 1); break;
+            case "insert_pdf_pages_before": await ViewModel.InsertPdfAtIndexAsync(plan.Arguments.ContainsKey("pageNumber") ? ResolveAiPageIndex(plan) : ViewModel.ActiveTab!.CurrentPageIndex); break;
             case "replace_current_page": await ViewModel.ReplaceCurrentPageFromPdfAsync(); break;
             case "extract_pages": await ViewModel.ExtractPagesAsync(); break;
             case "merge_pdfs": await ViewModel.MergePdfsAsync(); break;
