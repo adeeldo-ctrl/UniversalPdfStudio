@@ -95,7 +95,7 @@ public static class OcrService
         return inkRatio >= 0.0002 || colorRatio >= 0.0005;
     }
 
-    public static async Task<(byte[] SearchablePdfBytes, string ExtractedText, int RecognizedWordCount)> RunOcrAsync(
+    public static async Task<(byte[] SearchablePdfBytes, string ExtractedText, int RecognizedWordCount, bool UsedFallbackFont)> RunOcrAsync(
         byte[] pdfBytes,
         IReadOnlyList<int> pageIndices,
         string? languageTag = null,
@@ -127,6 +127,7 @@ public static class OcrService
 
         var orderedPages = pageIndices.Distinct().OrderBy(x => x).ToList();
         int completedScannedPages = 0;
+        bool documentUsedFallbackFont = false;
         foreach (int pageIdx in orderedPages)
         {
             if (pageIdx < 0 || pageIdx >= doc.PageCount) continue;
@@ -295,6 +296,7 @@ public static class OcrService
                 }
             }
 
+            documentUsedFallbackFont |= usedFontFallback;
             completedScannedPages++;
             progress?.Report(new OcrProgressUpdate(
                 pageIdx + 1,
@@ -309,7 +311,7 @@ public static class OcrService
 
         using var outMs = new MemoryStream();
         doc.Save(outMs, false);
-        return (outMs.ToArray(), sb.ToString().Trim(), totalWords);
+        return (outMs.ToArray(), sb.ToString().Trim(), totalWords, documentUsedFallbackFont);
     }
 
     private static byte[] EnhanceForOcr(byte[] sourcePng)
