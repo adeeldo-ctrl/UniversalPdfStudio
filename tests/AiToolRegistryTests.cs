@@ -100,8 +100,8 @@ public sealed class AiToolRegistryTests
     [Fact]
     public void DestructiveActionsAreMarkedForConfirmation()
     {
-        Assert.True(AiToolRegistry.Find("delete_current_page")?.Destructive);
-        Assert.True(AiToolRegistry.Find("replace_current_page")?.Destructive);
-        Assert.True(AiToolRegistry.Find("close_active_pdf")?.Destructive);
+        Assert.True(AiToolRegistry.Find("delete_current_page")?.Destructive == true);
+        Assert.True(AiToolRegistry.Find("replace_current_page")?.Destructive == true);
+        Assert.True(AiToolRegistry.Find("close_active_pdf")?.Destructive == true);
     }
 }
