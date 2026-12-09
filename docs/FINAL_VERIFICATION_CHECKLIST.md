@@ -154,7 +154,7 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 - Model-backed OpenAI-compatible chat planner added for local Ollama-compatible and remote endpoints.
 - Provider endpoint/model preferences are stored in app settings; optional API key is stored through Windows Credential Manager.
 - Remote-provider requests display a consent prompt and disclose that the prompt and PDF metadata are sent; page contents are not sent by this integration.
-- Typed tool registry currently contains 39 registered PDF/workspace actions with argument validation; destructive registry actions require confirmation.
+- Typed tool registry currently contains 57 registered PDF/workspace actions with argument validation; destructive registry actions require confirmation.
 - Active-document/page context is captured and stale document/page/selection actions are rejected; model requests can be cancelled.
 - Capability catalogue documents implemented workflows and known conversion/OCR limitations.
 - [ ] Configure and connect at least one real local model and one cloud provider; verify both request/response formats.
