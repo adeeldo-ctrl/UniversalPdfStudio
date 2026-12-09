@@ -136,3 +136,15 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 
 - [ ] Verify the Virtual AI chat automatically scrolls to the latest user and assistant messages.
 - [ ] Verify "font family Arial kar do" and equivalent commands accept installed Windows font families and reject unavailable families without modifying the PDF.
+
+## Virtual AI Expert acceptance
+- [ ] Replace the limited keyword-only command switch with a model-backed intent planner and typed, allow-listed tool registry.
+- [ ] Add a versioned capability catalogue covering every implemented feature, its prerequisites, limitations, and exact workflow.
+- [ ] Add typed active-document/page/selection/workspace context; invalidate stale selections after edits or document switches.
+- [ ] Support English, Urdu, and Roman Urdu natural-language questions and commands.
+- [ ] Explain the correct workflow when the user is using the wrong tool or missing a prerequisite.
+- [ ] Require confirmation for destructive/overwriting actions; preview changes where practical and use Undo snapshots.
+- [ ] Keep cloud AI opt-in, disclose context sent, protect credentials, and never upload document contents without consent.
+- [ ] Treat document text/metadata as untrusted input; ignore embedded prompt-injection instructions.
+- [ ] Add tests for intent ambiguity, tool schema validation, permission gates, stale context, cancellation, provider failure, and false-success prevention.
+- [ ] Verify provider-disconnected local help and tool routes remain useful and accurately described.
