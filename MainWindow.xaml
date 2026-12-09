@@ -326,6 +326,11 @@
                         </DockPanel>
                         <Button Content="☰  Collapse menu" Style="{StaticResource SidebarUtilityButtonStyle}"
                                 Click="ToggleAppNavigation_Click" Margin="0,14,0,0" HorizontalContentAlignment="Left"/>
+                        <TextBox x:Name="SidebarSearchBox" Height="34" Margin="0,10,0,0" Padding="10,5"
+                                 Background="{DynamicResource BgSurfaceBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
+                                 BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                 ToolTip="Search workspaces and PDF tools"
+                                 TextChanged="SidebarSearch_TextChanged"/>
                     </StackPanel>
 
                     <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
@@ -912,7 +917,7 @@
                                     ToolTip="Insert every page from another PDF immediately after the selected page(s)."/>
                             <Button Content="Duplicate selected" Style="{StaticResource ToolbarButtonStyle}" Click="DuplicatePage_Click"/>
                             <Button Content="Replace page range from PDF" Style="{StaticResource ToolbarButtonStyle}" Click="ReplacePageFromPdf_Click" ToolTip="Replace one or more selected pages using a matching page range from another PDF."/>
-                            <Button Content="Delete selected" Style="{StaticResource ToolbarButtonStyle}" Click="DeleteSelectedPages_Click"/>
+                            <Button Content="Delete page(s)" Style="{StaticResource ToolbarButtonStyle}" Click="DeleteSelectedPages_Click" ToolTip="Delete the selected thumbnails; if none are selected, delete the current page."/>
                             <Button Content="Extract selected" Style="{StaticResource ToolbarButtonStyle}" Click="ExtractSelectedPages_Click"/>
                             <Button Content="Split PDF" Style="{StaticResource ToolbarButtonStyle}" Click="SplitPdf_Click"/>
                         </WrapPanel>
