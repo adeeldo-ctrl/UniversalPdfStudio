@@ -1199,7 +1199,7 @@ public static class OfficeConversionService
     private static byte[] MaskPdfTextAndImagesForPowerPoint(
         byte[] pagePng,
         IReadOnlyList<PowerPointTextItem> textItems,
-        IReadOnlyList<PowerPointImageItem> imageItems,
+        IReadOnlyList<PdfImageItem> imageItems,
         double renderScale)
     {
         using var bitmap = SKBitmap.Decode(pagePng)
@@ -1573,7 +1573,7 @@ public static class OfficeConversionService
             DistanceFromLeft = 0U,
             DistanceFromRight = 0U,
             SimplePos = false,
-            RelativeHeight = id * 1024U,
+            RelativeHeight = id,
             BehindDoc = true,
             Locked = false,
             LayoutInCell = true,
