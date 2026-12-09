@@ -3,6 +3,7 @@ using System.Xml.Linq;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 using DocumentFormat.OpenXml.Spreadsheet;
+using PdfSharp;
 using PdfSharp.Drawing;
 using WordTable = DocumentFormat.OpenXml.Wordprocessing.Table;
 using WordText = DocumentFormat.OpenXml.Wordprocessing.Text;
