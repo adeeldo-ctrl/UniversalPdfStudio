@@ -1284,6 +1284,15 @@ public partial class MainWindow : Window
             case "open_forms_workspace": ShowWorkspace("Forms"); break;
             case "open_organize_workspace": ShowWorkspace("Organize Pages"); break;
             case "open_export_workspace": ShowWorkspace("Export PDF"); break;
+            case "open_view_workspace": ShowWorkspace("View PDF"); break;
+            case "open_edit_workspace": ShowWorkspace("Edit PDF"); break;
+            case "open_scan_ocr_workspace": ShowWorkspace("Scan & OCR"); break;
+            case "open_combine_workspace": ShowWorkspace("Combine Files"); break;
+            case "open_sign_workspace": ShowWorkspace("Sign PDF"); break;
+            case "open_protect_workspace": ShowWorkspace("Protect PDF"); break;
+            case "save_as_pdf": await SaveAfterInlineCommitAsync(forceSaveAs: true); break;
+            case "undo": ViewModel.Undo(); break;
+            case "redo": ViewModel.Redo(); break;
             case "format_selected_text":
                 ApplyAiTextFormattingFromPlan(plan.Arguments);
                 break;
