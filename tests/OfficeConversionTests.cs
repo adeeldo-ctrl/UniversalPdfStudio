@@ -52,6 +52,53 @@ public sealed class OfficeConversionTests
     }
 
     [Fact]
+    public void PdfToPowerPointCreatesEditableTextShapesAlongsidePageArtwork()
+    {
+        using var sourcePdf = new PdfDocument();
+        var page = sourcePdf.AddPage();
+        page.Width = 595;
+        page.Height = 842;
+
+        using (var graphics = XGraphics.FromPdfPage(page))
+        {
+            var headingFont = new XFont("Arial", 20, XFontStyleEx.Bold);
+            var bodyFont = new XFont("Arial", 12, XFontStyleEx.Regular);
+            graphics.DrawString("INVOICE", headingFont, XBrushes.Black, new XPoint(50, 60));
+            graphics.DrawString("Total Due", bodyFont, XBrushes.Black, new XPoint(50, 120));
+            graphics.DrawString("100", bodyFont, XBrushes.Black, new XPoint(220, 120));
+        }
+
+        using var pdfStream = new MemoryStream();
+        sourcePdf.Save(pdfStream, false);
+        string outputPath = Path.Combine(Path.GetTempPath(), $"PdfEditor_PowerPointText_{Guid.NewGuid():N}.pptx");
+
+        try
+        {
+            OfficeConversionService.PdfToPowerPoint(pdfStream.ToArray(), outputPath, new[] { 0 }, dpi: 72);
+
+            using var archive = System.IO.Compression.ZipFile.OpenRead(outputPath);
+            var slideEntry = archive.GetEntry("ppt/slides/slide1.xml");
+            Assert.NotNull(slideEntry);
+            using var slideStream = slideEntry!.Open();
+            var slide = System.Xml.Linq.XDocument.Load(slideStream);
+            XNamespace presentation = "http://schemas.openxmlformats.org/presentationml/2006/main";
+            XNamespace drawing = "http://schemas.openxmlformats.org/drawingml/2006/main";
+
+            var editableText = slide.Descendants(presentation + "sp")
+                .SelectMany(shape => shape.Descendants(drawing + "t"))
+                .Select(text => text.Value)
+                .ToList();
+            Assert.Contains("INVOICE", editableText);
+            Assert.Contains("Total Due", editableText);
+            Assert.NotEmpty(slide.Descendants(presentation + "pic"));
+        }
+        finally
+        {
+            if (File.Exists(outputPath)) File.Delete(outputPath);
+        }
+    }
+
+    [Fact]
     public void PdfToWordCreatesDefinedHeadingStylesAndEditableTableStructure()
     {
         using var sourcePdf = new PdfDocument();
