@@ -57,8 +57,9 @@ A real conversational expert requires a language model provider. Implement a pro
 - Added an OpenAI-compatible provider adapter for local Ollama-compatible endpoints and remote providers.
 - Added a typed registry with 57 registered PDF/workspace actions, argument type/range checks, required-argument checks, and destructive-action metadata.
 - Added bounded multi-step action plans (maximum 8 actions); every action is validated before the sequence can execute.
-- Added active document/page/selection/workspace metadata, stale-context checks, request cancellation, remote-provider consent, HTTPS enforcement for non-local endpoints, and Windows Credential Manager storage for API keys.
+- Added active document/page/selection/workspace metadata, the last 12 conversation turns, stale-context checks, request cancellation, remote-provider consent, HTTPS enforcement for non-local endpoints, and Windows Credential Manager storage for API keys.
 - Added a versioned feature knowledge catalogue and local/cloud provider settings with a connection-test action.
 - Current context intentionally excludes PDF text and page images. Therefore the AI can operate supported tools and explain workflows, but cannot yet answer content-specific questions about the actual open PDF.
 - Tool execution now lives in a dedicated service and receives narrow callbacks only for UI-owned workflows. Richer per-tool prerequisites, language aliases, and structured success/error results remain to be added.
+- Added a Windows-targeted xUnit project for registry/schema validation; it has not yet been run.
 - This source implementation has not yet been compiled or runtime-tested. Provider setup, schema tests, end-to-end actions, language coverage, and manual UI verification remain release gates.
