@@ -113,8 +113,19 @@ public static class OfficeConversionService
             double? previousLineTop = null;
             double previousLineHeight = 0;
 
-            foreach (var line in lines)
+            for (int lineIndex = 0; lineIndex < lines.Count;)
             {
+                if (TryCreateWordTable(lines, lineIndex, page.Width, out var detectedTable, out int consumedLines))
+                {
+                    body.Append(detectedTable);
+                    var lastTableLine = lines[lineIndex + consumedLines - 1];
+                    previousLineTop = page.Height - lastTableLine.Max(word => word.BoundingBox.Top);
+                    previousLineHeight = lastTableLine.Average(word => word.BoundingBox.Height);
+                    lineIndex += consumedLines;
+                    continue;
+                }
+
+                var line = lines[lineIndex++];
                 var ordered = line.OrderBy(word => word.BoundingBox.Left).ToList();
                 if (ordered.Count == 0) continue;
                 string lineText = string.Join(" ", ordered.Select(word => word.Text)).Trim();
@@ -244,6 +255,155 @@ public static class OfficeConversionService
 
         body.Append(CreateWordSectionProperties(pdf.GetPage(targets[^1] + 1), nextPage: false));
         mainPart.Document.Save();
+    }
+
+    private static bool TryCreateWordTable(
+        IReadOnlyList<List<Word>> lines,
+        int startIndex,
+        double pageWidth,
+        out W.Table table,
+        out int consumedLines)
+    {
+        table = new W.Table();
+        consumedLines = 0;
+        var detectedRows = new List<List<List<Word>>>();
+        var columnAnchors = new List<double>();
+        double previousTop = 0;
+        double previousHeight = 0;
+
+        for (int lineIndex = startIndex; lineIndex < lines.Count; lineIndex++)
+        {
+            var cells = SplitLineIntoWordCells(lines[lineIndex]);
+            if (cells.Count < 2) break;
+
+            var anchors = cells.Select(cell => cell[0].BoundingBox.Left).ToList();
+            var ordered = lines[lineIndex].OrderBy(word => word.BoundingBox.Left).ToList();
+            double lineTop = ordered.Max(word => word.BoundingBox.Top);
+            double lineHeight = ordered.Average(word => word.BoundingBox.Height);
+
+            if (detectedRows.Count == 0)
+            {
+                columnAnchors = anchors;
+            }
+            else
+            {
+                if (anchors.Count != columnAnchors.Count) break;
+                double verticalGap = previousTop - lineTop - previousHeight;
+                if (verticalGap > Math.Max(18, previousHeight * 2.5)) break;
+
+                double alignmentTolerance = Math.Max(16, pageWidth * 0.025);
+                if (anchors.Where((anchor, index) =>
+                        Math.Abs(anchor - columnAnchors[index]) > alignmentTolerance).Any())
+                    break;
+            }
+
+            detectedRows.Add(cells);
+            previousTop = lineTop;
+            previousHeight = lineHeight;
+        }
+
+        // Two or more consecutive rows with aligned, separated columns are required.
+        // This avoids converting ordinary single-line paragraphs into tables.
+        if (detectedRows.Count < 2) return false;
+
+        int columnCount = columnAnchors.Count;
+        int tableWidthTwips = (int)Math.Clamp(Math.Round(pageWidth * 20), 1200, 16000);
+        int cellWidthTwips = Math.Max(400, tableWidthTwips / columnCount);
+
+        var tableProperties = new W.TableProperties(
+            new W.TableWidth
+            {
+                Width = "5000",
+                Type = W.TableWidthUnitValues.Pct
+            },
+            new W.TableBorders(
+                new W.TopBorder { Val = W.BorderValues.Single, Size = 4 },
+                new W.LeftBorder { Val = W.BorderValues.Single, Size = 4 },
+                new W.BottomBorder { Val = W.BorderValues.Single, Size = 4 },
+                new W.RightBorder { Val = W.BorderValues.Single, Size = 4 },
+                new W.InsideHorizontalBorder { Val = W.BorderValues.Single, Size = 4 },
+                new W.InsideVerticalBorder { Val = W.BorderValues.Single, Size = 4 }));
+
+        table.Append(tableProperties);
+        var grid = new W.TableGrid();
+        for (int column = 0; column < columnCount; column++)
+            grid.Append(new W.GridColumn { Width = cellWidthTwips.ToString(CultureInfo.InvariantCulture) });
+        table.Append(grid);
+
+        for (int rowIndex = 0; rowIndex < detectedRows.Count; rowIndex++)
+        {
+            var row = new W.TableRow();
+            foreach (var cellWords in detectedRows[rowIndex])
+            {
+                var cell = new W.TableCell();
+                cell.Append(new W.TableCellProperties(
+                    new W.TableCellWidth
+                    {
+                        Width = cellWidthTwips.ToString(CultureInfo.InvariantCulture),
+                        Type = W.TableWidthUnitValues.Dxa
+                    }));
+
+                var paragraph = new W.Paragraph();
+                for (int wordIndex = 0; wordIndex < cellWords.Count; wordIndex++)
+                {
+                    var word = cellWords[wordIndex];
+                    var firstLetter = word.Letters.FirstOrDefault();
+                    string sourceFontName = firstLetter?.FontName ?? "Arial";
+                    string fontFamily = NormalizePdfFontFamily(sourceFontName);
+                    double sourceFontSize = firstLetter is not null && firstLetter.PointSize > 0
+                        ? firstLetter.PointSize
+                        : word.BoundingBox.Height;
+                    int fontHalfPoints = (int)Math.Clamp(Math.Round(sourceFontSize * 2), 10, 144);
+                    var runProperties = new W.RunProperties(
+                        new W.RunFonts { Ascii = fontFamily, HighAnsi = fontFamily, ComplexScript = fontFamily },
+                        new W.FontSize { Val = fontHalfPoints.ToString(CultureInfo.InvariantCulture) },
+                        new W.Color { Val = GetPdfLetterColorHex(firstLetter) });
+                    if (sourceFontName.Contains("Bold", StringComparison.OrdinalIgnoreCase) ||
+                        sourceFontName.Contains("Demi", StringComparison.OrdinalIgnoreCase) ||
+                        sourceFontName.Contains("Semibold", StringComparison.OrdinalIgnoreCase))
+                        runProperties.Append(new W.Bold());
+                    if (sourceFontName.Contains("Italic", StringComparison.OrdinalIgnoreCase) ||
+                        sourceFontName.Contains("Oblique", StringComparison.OrdinalIgnoreCase))
+                        runProperties.Append(new W.Italic());
+
+                    paragraph.Append(new W.Run(runProperties,
+                        new W.Text(word.Text) { Space = SpaceProcessingModeValues.Preserve }));
+                    if (wordIndex < cellWords.Count - 1)
+                        paragraph.Append(new W.Run(new W.Text(" ") { Space = SpaceProcessingModeValues.Preserve }));
+                }
+
+                cell.Append(paragraph);
+                row.Append(cell);
+            }
+            table.Append(row);
+        }
+
+        consumedLines = detectedRows.Count;
+        return true;
+    }
+
+    private static List<List<Word>> SplitLineIntoWordCells(IReadOnlyList<Word> line)
+    {
+        var ordered = line.OrderBy(word => word.BoundingBox.Left).ToList();
+        var cells = new List<List<Word>>();
+        if (ordered.Count == 0) return cells;
+
+        var currentCell = new List<Word> { ordered[0] };
+        for (int index = 1; index < ordered.Count; index++)
+        {
+            var previous = ordered[index - 1];
+            var current = ordered[index];
+            double gap = current.BoundingBox.Left - previous.BoundingBox.Right;
+            double splitThreshold = Math.Max(16, previous.BoundingBox.Height * 1.6);
+            if (gap > splitThreshold)
+            {
+                cells.Add(currentCell);
+                currentCell = new List<Word>();
+            }
+            currentCell.Add(current);
+        }
+        cells.Add(currentCell);
+        return cells;
     }
 
     public static async Task<byte[]> WordToPdfAsync(string docxPath)
