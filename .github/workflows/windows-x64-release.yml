@@ -36,7 +36,10 @@ jobs:
           if ((Get-Item 'Models/qwen2.5-1.5b-instruct-q4_k_m.gguf').Length -lt 900MB) { throw 'Offline AI model download is incomplete or invalid.' }
 
       - name: Restore dependencies
-        run: dotnet restore UniversalPdfStudio.csproj -p:Platform=x64
+        run: dotnet restore tests/UniversalPdfStudio.Ai.Tests.csproj -p:Platform=x64
+
+      - name: Run offline AI and regression tests
+        run: dotnet test tests/UniversalPdfStudio.Ai.Tests.csproj --configuration Release --no-restore -p:Platform=x64 --logger "console;verbosity=normal"
 
       - name: Publish self-contained Windows x64 application
         run: dotnet publish UniversalPdfStudio.csproj --configuration Release --runtime win-x64 --self-contained true -p:Platform=x64 -p:PublishReadyToRun=false --output artifacts/publish
