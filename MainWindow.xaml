@@ -322,6 +322,83 @@
                                 <StackPanel Orientation="Horizontal"><TextBlock Text="▧" Width="28"/><TextBlock Text="Combine Files"/></StackPanel>
                             </RadioButton>
 
+                            <TextBlock Text="PDF TOOLS" Foreground="{DynamicResource SidebarMutedBrush}"
+                                       FontSize="10" FontWeight="Bold" Margin="12,20,0,8"/>
+                            <TextBlock Text="Edit &amp; Annotate" Foreground="{DynamicResource SidebarTextBrush}"
+                                       FontSize="11" FontWeight="SemiBold" Margin="12,4,0,5"/>
+                            <RadioButton x:Name="SideToolSelect" GroupName="SidebarPdfTools" IsChecked="True" Tag="Select"
+                                         Style="{StaticResource SidebarNavItemStyle}" Checked="ToolRadio_Checked">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="↖" Width="28"/><TextBlock Text="Select"/></StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="SideToolEditText" GroupName="SidebarPdfTools" Tag="EditContent"
+                                         Style="{StaticResource SidebarNavItemStyle}" Checked="ToolRadio_Checked">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="✎" Width="28"/><TextBlock Text="Edit Content"/></StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="SideToolMove" GroupName="SidebarPdfTools" Tag="MoveContent"
+                                         Style="{StaticResource SidebarNavItemStyle}" Checked="ToolRadio_Checked">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="↔" Width="28"/><TextBlock Text="Move Objects"/></StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="SideToolText" GroupName="SidebarPdfTools" Tag="AddText"
+                                         Style="{StaticResource SidebarNavItemStyle}" Checked="ToolRadio_Checked">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="T" Width="28"/><TextBlock Text="Add Text"/></StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="SideToolImage" GroupName="SidebarPdfTools" Tag="AddImage"
+                                         Style="{StaticResource SidebarNavItemStyle}" Checked="ToolRadio_Checked">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="▧" Width="28"/><TextBlock Text="Add Image"/></StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="SideToolHighlight" GroupName="SidebarPdfTools" Tag="Highlight"
+                                         Style="{StaticResource SidebarNavItemStyle}" Checked="ToolRadio_Checked">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="▨" Width="28"/><TextBlock Text="Highlight"/></StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="SideToolRectangle" GroupName="SidebarPdfTools" Tag="ShapeRect"
+                                         Style="{StaticResource SidebarNavItemStyle}" Checked="ToolRadio_Checked">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="▭" Width="28"/><TextBlock Text="Rectangle"/></StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="SideToolCircle" GroupName="SidebarPdfTools" Tag="ShapeEllipse"
+                                         Style="{StaticResource SidebarNavItemStyle}" Checked="ToolRadio_Checked">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="◯" Width="28"/><TextBlock Text="Circle"/></StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="SideToolLine" GroupName="SidebarPdfTools" Tag="ShapeLine"
+                                         Style="{StaticResource SidebarNavItemStyle}" Checked="ToolRadio_Checked">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="╱" Width="28"/><TextBlock Text="Line"/></StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="SideToolArrow" GroupName="SidebarPdfTools" Tag="ShapeArrow"
+                                         Style="{StaticResource SidebarNavItemStyle}" Checked="ToolRadio_Checked">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="↗" Width="28"/><TextBlock Text="Arrow"/></StackPanel>
+                            </RadioButton>
+                            <Button Content="✍  Signature" Style="{StaticResource SidebarUtilityButtonStyle}"
+                                    Click="SignatureTool_Click" HorizontalContentAlignment="Left"/>
+
+                            <TextBlock Text="PAGE ORGANIZATION" Foreground="{DynamicResource SidebarMutedBrush}"
+                                       FontSize="10" FontWeight="Bold" Margin="12,18,0,6"/>
+                            <Button Content="↶  Rotate Left" Style="{StaticResource SidebarUtilityButtonStyle}" Click="RotateLeft_Click" HorizontalContentAlignment="Left"/>
+                            <Button Content="↷  Rotate Right" Style="{StaticResource SidebarUtilityButtonStyle}" Click="RotateRight_Click" HorizontalContentAlignment="Left"/>
+                            <Button Content="↑  Move Page Up" Style="{StaticResource SidebarUtilityButtonStyle}" Click="MoveUp_Click" HorizontalContentAlignment="Left"/>
+                            <Button Content="↓  Move Page Down" Style="{StaticResource SidebarUtilityButtonStyle}" Click="MoveDown_Click" HorizontalContentAlignment="Left"/>
+                            <Button Content="＋  Insert Page" Style="{StaticResource SidebarUtilityButtonStyle}" Click="InsertPage_Click" HorizontalContentAlignment="Left"/>
+                            <Button Content="▣  Delete Page" Style="{StaticResource SidebarUtilityButtonStyle}" Click="DeletePage_Click" HorizontalContentAlignment="Left"/>
+                            <Button Content="⇥  Extract Pages" Style="{StaticResource SidebarUtilityButtonStyle}" Click="ExtractPages_Click" HorizontalContentAlignment="Left"/>
+                            <Button Content="▧  Combine PDFs" Style="{StaticResource SidebarUtilityButtonStyle}" Click="MergePdfs_Click" HorizontalContentAlignment="Left"/>
+                            <Button Content="✂  Split PDF" Style="{StaticResource SidebarUtilityButtonStyle}" Click="SplitPdf_Click" HorizontalContentAlignment="Left"/>
+
+                            <TextBlock Text="REVIEW &amp; OPTIMIZE" Foreground="{DynamicResource SidebarMutedBrush}"
+                                       FontSize="10" FontWeight="Bold" Margin="12,18,0,6"/>
+                            <Button Content="Watermarks" Style="{StaticResource SidebarUtilityButtonStyle}" Click="Watermark_Click" HorizontalContentAlignment="Left"/>
+                            <Button Content="Scan / OCR" Style="{StaticResource SidebarUtilityButtonStyle}" Click="Ocr_Click" HorizontalContentAlignment="Left"/>
+                            <Button Content="Compress PDF" Style="{StaticResource SidebarUtilityButtonStyle}" Click="Compress_Click" HorizontalContentAlignment="Left"/>
+                            <Button Content="Bates / Page Numbers" Style="{StaticResource SidebarUtilityButtonStyle}" Click="PageNumbers_Click" HorizontalContentAlignment="Left"/>
+
+                            <TextBlock Text="CONVERT" Foreground="{DynamicResource SidebarMutedBrush}"
+                                       FontSize="10" FontWeight="Bold" Margin="12,18,0,6"/>
+                            <Button Content="PDF → Word" Style="{StaticResource SidebarUtilityButtonStyle}" Click="PdfToWord_Click" HorizontalContentAlignment="Left"/>
+                            <Button Content="PDF → PowerPoint" Style="{StaticResource SidebarUtilityButtonStyle}" Click="PdfToPowerPoint_Click" HorizontalContentAlignment="Left"/>
+                            <Button Content="PDF → Excel" Style="{StaticResource SidebarUtilityButtonStyle}" Click="PdfToExcel_Click" HorizontalContentAlignment="Left"/>
+                            <Button Content="PDF → PNG" Style="{StaticResource SidebarUtilityButtonStyle}" Click="PdfToPng_Click" HorizontalContentAlignment="Left"/>
+                            <Button Content="PDF → JPEG" Style="{StaticResource SidebarUtilityButtonStyle}" Click="PdfToJpg_Click" HorizontalContentAlignment="Left"/>
+                            <Button Content="Word → PDF" Style="{StaticResource SidebarUtilityButtonStyle}" Click="WordToPdf_Click" HorizontalContentAlignment="Left"/>
+                            <Button Content="Excel → PDF" Style="{StaticResource SidebarUtilityButtonStyle}" Click="ExcelToPdf_Click" HorizontalContentAlignment="Left"/>
+                            <Button Content="PowerPoint → PDF" Style="{StaticResource SidebarUtilityButtonStyle}" Click="PowerPointToPdf_Click" HorizontalContentAlignment="Left"/>
+                            <Button Content="Images → PDF" Style="{StaticResource SidebarUtilityButtonStyle}" Click="ImagesToPdf_Click" HorizontalContentAlignment="Left"/>
                             <TextBlock Text="ADVANCED TOOLS" Foreground="{DynamicResource SidebarMutedBrush}"
                                        FontSize="10" FontWeight="Bold" Margin="12,20,0,8"/>
                             <RadioButton x:Name="NavScanOcr" GroupName="AppNavigation" Tag="Scan &amp; OCR"
