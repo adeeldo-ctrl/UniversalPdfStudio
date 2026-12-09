@@ -425,6 +425,8 @@ public partial class MainWindow : Window
             Text = title,
             FontSize = 15,
             FontWeight = FontWeights.SemiBold,
+            TextWrapping = TextWrapping.Wrap,
+            MaxWidth = 232,
             Foreground = (Brush)FindResource("TextPrimaryBrush"),
             Margin = new Thickness(0, 0, 0, 5)
         });
