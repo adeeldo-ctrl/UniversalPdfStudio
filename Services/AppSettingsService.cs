@@ -42,6 +42,24 @@ public static class AppSettingsService
         return new AppSettings();
     }
 
+    public static bool TrySave(AppSettings settings)
+    {
+        try
+        {
+            var dir = Path.GetDirectoryName(SettingsPath)!;
+            Directory.CreateDirectory(dir);
+            var json = JsonSerializer.Serialize(settings, new JsonSerializerOptions { WriteIndented = true });
+            var temporaryPath = SettingsPath + ".tmp";
+            File.WriteAllText(temporaryPath, json);
+            File.Move(temporaryPath, SettingsPath, overwrite: true);
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     public static void Save(AppSettings settings)
     {
         try
