@@ -1325,6 +1325,13 @@ public partial class MainWindow : Window
                     AddAiChatMessage("Assistant", "Action '" + action.Tool + "' ke liye pehle PDF open karein.");
                     return;
                 }
+                if (action.Tool == "format_selected_text" &&
+                    (!ReferenceEquals(capturedSelection, ViewModel.ActiveTab?.SelectedAnnotation) ||
+                     !string.Equals(capturedSelectedText, ViewModel.ActiveTab?.SelectedAnnotation?.Text, StringComparison.Ordinal)))
+                {
+                    AddAiChatMessage("Assistant", "Formatting se pehle selected text badal gaya. Safety ke liye formatting action rok di gayi.");
+                    return;
+                }
                 bool mustConfirm = action.RequiresConfirmation || AiToolRegistry.Find(action.Tool)?.Destructive == true;
                 if (mustConfirm && MessageBox.Show(
                         "AI assistant wants to run: " + action.Tool.Replace('_', ' ') + ". Continue?",
