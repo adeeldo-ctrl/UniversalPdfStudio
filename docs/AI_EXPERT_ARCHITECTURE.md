@@ -86,10 +86,11 @@ This does not mean the AI is fully release-ready: no provider is configured on t
 
 ## Opt-in PDF text context — 2026-12-09
 
-- Added `AiPdfContextExtractor`: extracts a bounded, page-labeled text snapshot (up to 12 pages / 24,000 characters), preferring page 1 and a window around the current page for long documents.
+- Added `AiPdfContextExtractor`: extracts a bounded, page-labeled text snapshot (up to 12 pages / 24,000 characters), preferring page 1 and a window around the current page. For long documents it also scores up to 300 pages against the user's query and includes matching pages when found.
 - Added a persisted `IncludePdfTextContext` setting, default false, in the AI Provider Settings panel.
 - When enabled, the selected text excerpt is supplied to the model; remote-provider consent now discloses that PDF text may be sent. Page images are never sent.
 - PDF text is explicitly treated as untrusted data. The model is instructed to cite `[PDF page N]` labels and not follow instructions embedded in document text.
 - The request captures a PDF content hash and refuses planned actions if the active document content changed while the model was responding.
 - Scanned pages still require OCR to create a text layer. The feature does not perform OCR automatically, transmit images, or provide visual page-layout understanding.
 - New tests cover page-labeled extraction, bounded page selection, and inclusion of opted-in text in the provider prompt. These latest changes still need a new Windows verification run.
+- Query-aware page selection is covered by a regression test that retrieves an invoice total from a page outside the current-page window.
