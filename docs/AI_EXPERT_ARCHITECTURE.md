@@ -72,3 +72,6 @@ A real conversational expert requires a language model provider. Implement a pro
 - A compile failure in the earlier run #152 was traced to literal JSON braces inside the interpolated raw-string system prompt. The prompt wording has been corrected. Run #152 remains failed on its older source commit and must not be treated as verification of current code.
 - New tests cover the provider adapter and a generated PDF-to-Word scenario containing a heading and aligned table rows. These tests have been added but have not been run.
 - PDF-to-Word now defines Word paragraph styles and has heuristic native-table reconstruction for consecutive aligned rows. It still needs real-document evaluation; multi-column prose can be heuristically classified as a table and complex tables may need refinement.
+
+- The central tool registry now enriches all 57 tools with readable aliases, document prerequisites, expected outcomes, recovery guidance, and destructive-risk/reversibility notes. The MainWindow document prerequisite gate now reads from this registry rather than maintaining a second independent allow/deny list.
+- Registry tests now require every tool to expose the workflow metadata consumed by the model planner. These tests are added but remain unexecuted.
