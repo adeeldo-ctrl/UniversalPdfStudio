@@ -22,6 +22,9 @@ public partial class ToolOptionsDialog : Window
 {
     public string PageRangeResult => RangeTextBox.Text;
     public int SplitStepResult => int.TryParse(SplitStepBox.Text, out int v) && v > 0 ? v : 1;
+    public bool SplitBySizeResult => SplitBySizeRadio.IsChecked == true;
+    public bool SplitByBookmarksResult => SplitByBookmarksRadio.IsChecked == true;
+    public double SplitMaxSizeMbResult => double.TryParse(SplitMaxSizeMbBox.Text, out double value) && value > 0 ? value : 25;
     public string ReplaceTargetRangeResult => ReplaceTargetRangeBox.Text;
     public string ReplaceSourceRangeResult => ReplaceSourceRangeBox.Text;
     public CompressionLevel CompressionResult =>
@@ -72,7 +75,7 @@ public partial class ToolOptionsDialog : Window
             case ToolDialogKind.SplitPdf:
                 Title = "Split PDF";
                 HeaderTitle.Text = "Split PDF into Multiple Files";
-                SubTitle.Text = $"Document has {pageCount} pages. Choose how many pages each output PDF should contain.";
+                SubTitle.Text = $"Document has {pageCount} pages. Split by page count, target file size, or top-level bookmarks.";
                 SplitPanel.Visibility = Visibility.Visible;
                 OkBtn.Content = "Split PDF";
                 break;
