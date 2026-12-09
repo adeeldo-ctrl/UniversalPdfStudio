@@ -686,7 +686,7 @@
                             <StackPanel DockPanel.Dock="Top" Margin="4,6,4,10">
                                 <TextBlock Text="PDF Virtual Assistant" FontSize="15" FontWeight="Bold"
                                            Foreground="{DynamicResource TextPrimaryBrush}"/>
-                                <TextBlock Text="Model-backed expert • English / Urdu / Roman Urdu • Cloud or local AI"
+                                <TextBlock Text="Built-in offline AI • English / Urdu / Roman Urdu • No internet or server"
                                            FontSize="10.5" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,3,0,0"/>
                             </StackPanel>
                             <StackPanel DockPanel.Dock="Bottom" Margin="4,8,4,4">
@@ -698,33 +698,33 @@
                                         Click="AiSend_Click" Margin="0,7,0,0"/>
                                 <Button x:Name="AiCancelButton" Content="Cancel AI Request" Style="{StaticResource SecondaryButtonStyle}"
                                         Click="AiCancel_Click" Margin="0,4,0,0" IsEnabled="False"/>
-                                <Expander Header="AI Provider Settings" Margin="0,8,0,0">
+                                <Expander Header="Offline AI Settings" Margin="0,8,0,0">
                                     <StackPanel Margin="2,6,2,2">
-                                        <TextBlock Text="OpenAI-compatible endpoint" FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                        <TextBlock Text="Offline model (bundled with PDF EDITOR)" FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}"/>
                                         <TextBox x:Name="AiEndpointBox" MinHeight="30" Margin="0,3,0,6"
-                                                 ToolTip="Local Ollama: http://localhost:11434/v1"/>
-                                        <TextBlock Text="Model name" FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}"/>
-                                        <TextBox x:Name="AiModelBox" MinHeight="30" Margin="0,3,0,6"/>
-                                        <TextBlock Text="Cloud API key (optional for local models)" FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}"/>
-                                        <PasswordBox x:Name="AiApiKeyBox" MinHeight="30" Margin="0,3,0,6"/>
+                                                 ToolTip="Bundled Qwen 1.5B GGUF model; no endpoint required" Visibility="Collapsed"/>
+                                        <TextBlock Text="Model status" FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                        <TextBox x:Name="AiModelBox" MinHeight="30" Margin="0,3,0,6" Visibility="Collapsed"/>
+                                        <TextBlock Text="External API keys are not used" FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                        <PasswordBox x:Name="AiApiKeyBox" MinHeight="30" Margin="0,3,0,6" Visibility="Collapsed"/>
                                         <CheckBox x:Name="AiIncludePdfTextContextCheckBox" Margin="0,3,0,7"
                                                   Foreground="{DynamicResource TextPrimaryBrush}"
                                                   FontSize="10" VerticalContentAlignment="Center">
                                             <TextBlock Text="Include PDF text context (up to 12 pages / 24k characters)"
                                                        TextWrapping="Wrap"/>
                                         </CheckBox>
-                                        <TextBlock Text="Default off. When enabled, text from page 1 and pages near the current page may be sent to your configured AI provider. Scanned pages need OCR first; page images are not sent."
+                                        <TextBlock Text="PDF text stays on this PC and is added to the local model prompt only when enabled. Scanned pages need OCR first."
                                                    FontSize="9.5" TextWrapping="Wrap"
                                                    Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,7"/>
-                                        <Button Content="Save AI Settings" Style="{StaticResource SecondaryButtonStyle}"
+                                        <Button Content="Save Offline AI Preferences" Style="{StaticResource SecondaryButtonStyle}"
                                                 Click="AiSettingsSave_Click"/>
-                                        <Button Content="Test AI Connection" Style="{StaticResource SecondaryButtonStyle}"
+                                        <Button Content="Test Offline AI Model" Style="{StaticResource SecondaryButtonStyle}"
                                                 Click="AiTestConnection_Click" Margin="0,5,0,0"/>
-                                        <Button Content="Clear Stored API Key" Style="{StaticResource SecondaryButtonStyle}"
+                                        <Button Content="Clear Old API Key (unused)" Style="{StaticResource SecondaryButtonStyle}"
                                                 Click="AiApiKeyClear_Click" Margin="0,5,0,0"/>
                                     </StackPanel>
                                 </Expander>
-                                <TextBlock Text="AI sends your prompt, recent chat history and app metadata. PDF text is sent only when the opt-in setting is enabled; page images are not uploaded. Review actions before applying. Cloud provider terms and limits apply."
+                                <TextBlock Text="All AI inference runs locally on this PC. Prompts and optional PDF text are not sent to a server. Review proposed PDF actions before applying."
                                            FontSize="10" TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}" Margin="0,7,0,0"/>
                             </StackPanel>
                             <ScrollViewer x:Name="AiChatScroll" VerticalScrollBarVisibility="Auto">
