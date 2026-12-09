@@ -1442,6 +1442,15 @@ public sealed class MainViewModel : ObservableObject
         var optDlg = new ToolOptionsDialog(ToolDialogKind.SplitPdf, ActiveTab.PageCount) { Owner = Application.Current.MainWindow };
         if (optDlg.ShowDialog() != true) return;
 
+        if (optDlg.SplitBySizeResult &&
+            (!double.TryParse(optDlg.SplitMaxSizeMbBox.Text, out double requestedSize) ||
+             requestedSize <= 0 || requestedSize > 2048))
+        {
+            MessageBox.Show("Enter a target file size greater than 0 and no more than 2048 MB.",
+                "Invalid split size", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
         var folderDlg = new OpenFolderDialog { Title = "Select Output Folder for Split PDFs" };
         if (folderDlg.ShowDialog() != true) return;
 
@@ -1449,8 +1458,15 @@ public sealed class MainViewModel : ObservableObject
         {
             byte[] baked = BakeForExport(ActiveTab);
             string baseName = Path.GetFileNameWithoutExtension(ActiveTab.DisplayName);
-            var files = await Task.Run(() => PdfEditorService.SplitPdf(baked, folderDlg.FolderName, baseName, optDlg.SplitStepResult));
-            MessageBox.Show($"Created {files.Count} PDF file(s) in:\n{folderDlg.FolderName}", "Split Complete", MessageBoxButton.OK, MessageBoxImage.Information);
+            var files = await Task.Run(() => PdfEditorService.SplitPdfAdvanced(
+                baked,
+                folderDlg.FolderName,
+                baseName,
+                optDlg.SplitStepResult,
+                optDlg.SplitBySizeResult ? requestedSize : 0,
+                optDlg.SplitByBookmarksResult));
+            MessageBox.Show($"Created {files.Count} PDF file(s) in:\n{folderDlg.FolderName}",
+                "Split Complete", MessageBoxButton.OK, MessageBoxImage.Information);
         });
     }
 
