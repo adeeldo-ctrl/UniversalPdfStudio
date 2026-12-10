@@ -172,7 +172,9 @@ public sealed record ExtractedPdfImage(string FilePath, int PageNumber, int Imag
             page.MediaBox = new PdfRectangle(
                 new XPoint(originX, originY),
                 new XPoint(originX + widthPoints, originY + heightPoints));
-            page.CropBox = page.MediaBox;
+            // Do not materialize a CropBox when the source relied on the PDF default.
+            // An absent CropBox follows MediaBox automatically; writing it here can
+            // introduce an inherited box that affects unselected sibling pages.
         }
 
         using var output = new MemoryStream();
@@ -214,6 +216,12 @@ public sealed record ExtractedPdfImage(string FilePath, int PageNumber, int Imag
             var sourceBox = page.CropBox;
             double sourceWidth = sourceBox.Width;
             double sourceHeight = sourceBox.Height;
+            if (!double.IsFinite(sourceWidth) || !double.IsFinite(sourceHeight) || sourceWidth <= 0 || sourceHeight <= 0)
+            {
+                sourceBox = page.MediaBox;
+                sourceWidth = sourceBox.Width;
+                sourceHeight = sourceBox.Height;
+            }
             if (!double.IsFinite(sourceWidth) || !double.IsFinite(sourceHeight) || sourceWidth <= 0 || sourceHeight <= 0)
                 throw new InvalidDataException($"Page {index + 1} has invalid page dimensions.");
 
@@ -271,6 +279,12 @@ public sealed record ExtractedPdfImage(string FilePath, int PageNumber, int Imag
             var visibleBox = page.CropBox;
             double width = visibleBox.Width;
             double height = visibleBox.Height;
+            if (!double.IsFinite(width) || !double.IsFinite(height) || width <= 0 || height <= 0)
+            {
+                visibleBox = page.MediaBox;
+                width = visibleBox.Width;
+                height = visibleBox.Height;
+            }
             if (left + right >= width || top + bottom >= height)
                 throw new ArgumentException($"Crop margins leave no visible content on page {index + 1}.");
 
