@@ -131,7 +131,7 @@ No paid cloud conversion API, subscription SDK, or user-document upload service 
 - [x] Extract a selected embedded file to a user-chosen path; never auto-open embedded content.
 - [x] Remove a selected document-level attachment from both the EmbeddedFiles name tree and catalog Associated Files array.
 - [x] Keep changes in the active in-memory PDF with undo support; the user explicitly saves the document to persist them.
-- [x] Bound attachment decoding and extraction; oversized or unsupported embedded streams are shown as unavailable instead of being decoded automatically.
+- [x] Bound attachment decoding and extraction; only raw unfiltered streams with an exact, trusted `/Params /Size` match are exposed. Filtered streams are left unavailable rather than inflated, avoiding unbounded decompression of untrusted embedded files.
 - [ ] Verify attachment add/list/extract/remove after save-close-reopen in PDF EDITOR and a second PDF viewer; test Unicode names, nested name trees, duplicate names, and malformed/encrypted PDFs. Regression tests are added but have not been run.
 - [x] Detect and count page-level FileAttachment annotations without decoding their payloads; the manager explicitly reports that these annotations are not yet manageable here.
 - [ ] Implement safe page-level FileAttachment annotation listing, extraction, and removal with page/annotation identity; do not conflate these with document-level EmbeddedFiles.
