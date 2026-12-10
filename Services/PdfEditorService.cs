@@ -694,8 +694,8 @@ public static class PdfEditorService
                 {
                     var previous = ann.InkPoints[i - 1];
                     var current = ann.InkPoints[i];
-                    gfx.DrawLine(pen, ann.X + previous.X, ann.Y + previous.Y,
-                        ann.X + current.X, ann.Y + current.Y);
+                    gfx.DrawLine(pen, ann.X + previous.X * ann.Width, ann.Y + previous.Y * ann.Height,
+                        ann.X + current.X * ann.Width, ann.Y + current.Y * ann.Height);
                 }
                 break;
             }
