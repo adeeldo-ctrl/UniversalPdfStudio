@@ -29,9 +29,8 @@ public partial class ManageBookmarksDialog : Window
     private void RefreshList(int? selectIndex = null)
     {
         var all = PdfBookmarkService.List(_workingBytes);
-        BookmarkList.ItemsSource = all.Select((item, index) => (item, index))
-            .Where(pair => pair.item.Depth == 0)
-            .Select(pair => new BookmarkListItem(pair.index, pair.item.Title, pair.item.PageNumber))
+        BookmarkList.ItemsSource = all.Where(item => item.Depth == 0)
+            .Select((item, index) => new BookmarkListItem(index, item.Title, item.PageNumber))
             .ToList();
         if (selectIndex.HasValue)
             BookmarkList.SelectedItem = BookmarkList.Items.Cast<BookmarkListItem>()
