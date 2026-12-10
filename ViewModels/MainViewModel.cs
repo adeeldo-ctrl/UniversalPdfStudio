@@ -905,7 +905,8 @@ public sealed class MainViewModel : ObservableObject
         StatusMessage = $"Rotated page {idx + 1} by {deltaDeg}°.";
     }
 
-    public async Task ResizePagesToA4PreserveContentAsync(IReadOnlyCollection<int> pageIndices)
+    public async Task ResizePagesPreserveContentAsync(IReadOnlyCollection<int> pageIndices,
+        double widthPoints, double heightPoints, string sizeName)
     {
         var tab = ActiveTab;
         if (tab is null) return;
@@ -913,13 +914,13 @@ public sealed class MainViewModel : ObservableObject
         if (indices.Length == 0) indices = new[] { tab.CurrentPageIndex };
         byte[] source = tab.WorkingPdfBytes;
         byte[] resized = await Task.Run(() =>
-            PdfEditorService.ResizePagesPreserveContent(source, indices, 595.2756, 841.8898));
+            PdfEditorService.ResizePagesPreserveContent(source, indices, widthPoints, heightPoints));
 
         PushUndoSnapshot();
         tab.WorkingPdfBytes = resized;
         tab.IsDirty = true;
         await ReloadTabPagesAsync(tab, preserveAnnotations: true);
-        StatusMessage = $"Resized {indices.Length} page(s) to A4 without scaling existing content.";
+        StatusMessage = $"Resized {indices.Length} page(s) to {sizeName} without scaling existing content.";
     }
 
     public Task CropCurrentPageAsync() =>
