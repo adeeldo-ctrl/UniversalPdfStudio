@@ -1134,6 +1134,7 @@ public partial class MainWindow : Window
     private async void RotateLeft_Click(object sender, RoutedEventArgs e) => await ViewModel.RotateCurrentPageAsync(-90);
     private async void RotateRight_Click(object sender, RoutedEventArgs e) => await ViewModel.RotateCurrentPageAsync(90);
     private async void CropPage_Click(object sender, RoutedEventArgs e) => await ViewModel.CropCurrentPageAsync();
+    private async void ResetCropPage_Click(object sender, RoutedEventArgs e) => await ViewModel.ResetCropCurrentPageAsync();
     private async void MoveUp_Click(object sender, RoutedEventArgs e) => await ViewModel.MoveCurrentPageAsync(-1);
     private async void MoveDown_Click(object sender, RoutedEventArgs e) => await ViewModel.MoveCurrentPageAsync(1);
     private async void InsertPage_Click(object sender, RoutedEventArgs e) => await ViewModel.InsertBlankPageAfterCurrentAsync();
