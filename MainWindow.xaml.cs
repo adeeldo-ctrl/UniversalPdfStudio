@@ -1071,7 +1071,7 @@ public partial class MainWindow : Window
         }
         AddChoice("Save", EditExitDecision.Save);
         AddChoice("Discard", EditExitDecision.Discard);
-        AddChoice("Continue Editing", EditExitDecision.ContinueEditing, isDefault: true, isCancel: true);
+        AddChoice("Stay in Edit PDF", EditExitDecision.ContinueEditing, isDefault: true, isCancel: true);
         panel.Children.Add(buttons);
         dialog.Content = panel;
         dialog.ShowDialog();
@@ -1092,15 +1092,18 @@ public partial class MainWindow : Window
 
     private void ReturnToViewMode()
     {
+        bool wasInEditWorkspace = NavEditPdf?.IsChecked == true;
         _isPdfEditMode = false;
         EditPdfRibbon.Visibility = Visibility.Collapsed;
         SetEditPdfCommandRowVisibility(Visibility.Collapsed);
         SetExitEditSidebarButtonVisibility(Visibility.Collapsed);
-        bool landingWorkspaceVisible =
-            WorkspaceLandingPanel?.Visibility == Visibility.Visible ||
-            OrganizePagesPanel?.Visibility == Visibility.Visible ||
-            FormsWorkspacePanel?.Visibility == Visibility.Visible ||
-            CombineFilesPanel?.Visibility == Visibility.Visible;
+
+        // Reset the workspace navigation as well as the edit tools. Previously the
+        // internal edit flag and ribbon were reset, but NavEditPdf stayed selected,
+        // leaving the application visually in the Edit PDF workspace after Escape/Exit.
+        if (wasInEditWorkspace && NavViewPdf is not null)
+            NavViewPdf.IsChecked = true;
+
         // The sidebar is the single navigation surface; never show the legacy duplicate ribbon.
         NormalActionRibbon.Visibility = Visibility.Collapsed;
         ToolSelect.IsChecked = true;
