@@ -25,7 +25,7 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 - [ ] Open exported files in their target applications and verify package integrity and formatting.
 
 ## Document inspection
-- [ ] Open document properties and verify metadata fields and per-page dimensions/rotation are displayed accurately.
+- [ ] Open Document > Document Properties and verify metadata fields and per-page dimensions/rotation are displayed accurately, including the 30-page preview limit.
 - [ ] Confirm inspection leaves the original file bytes and on-disk document unchanged.
 
 ## Organize and combine
