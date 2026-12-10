@@ -31,7 +31,7 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 - [ ] Remove one attachment; save, close, reopen, and confirm it is absent from the EmbeddedFiles name tree and Associated Files catalog array.
 - [ ] Verify undo restores an attachment removal/addition before saving.
 - [ ] Verify 25 MB per-file and 100 MB total-addition limits, oversized existing attachment handling, Unicode filenames, nested name trees, encrypted/malformed PDFs, and source preservation.
-- [ ] Confirm page-level FileAttachment annotations are clearly distinguished from document-level embedded files and are not falsely reported as managed.
+- [ ] Verify page-level FileAttachment annotation count is accurate across pages and that these payloads are not decoded or presented as manageable until safe page-level support is implemented.
 
 ## Document inspection
 - [ ] Open Document > Document Properties and verify metadata fields and per-page dimensions/rotation are displayed accurately, including the 30-page preview limit.
