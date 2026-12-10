@@ -377,7 +377,7 @@ public partial class PdfPageCanvas : UserControl
                 StrokeThickness = ann.StrokeThickness,
                 Fill = ParseOptionalBrush(ann.FillColorHex, ann.Opacity)
             },
-            AnnotationType.ShapeLine => CreateLineVisual(ann, false),
+            AnnotationType.ShapeLine or AnnotationType.Underline or AnnotationType.Strikeout => CreateLineVisual(ann, false),
             AnnotationType.ShapeArrow => CreateLineVisual(ann, true),
             _ => new Border()
         };
@@ -878,7 +878,7 @@ public partial class PdfPageCanvas : UserControl
             return;
         }
 
-        if (ActiveTool is ToolMode.Highlight or ToolMode.ShapeRect or ToolMode.ShapeEllipse or ToolMode.ShapeLine or ToolMode.ShapeArrow)
+        if (ActiveTool is ToolMode.Highlight or ToolMode.Underline or ToolMode.Strikeout or ToolMode.ShapeRect or ToolMode.ShapeEllipse or ToolMode.ShapeLine or ToolMode.ShapeArrow)
         {
             _isDrawing = true;
             _drawStart = pos;
@@ -938,6 +938,8 @@ public partial class PdfPageCanvas : UserControl
         AnnotationType? type = ActiveTool switch
         {
             ToolMode.Highlight => AnnotationType.Highlight,
+            ToolMode.Underline => AnnotationType.Underline,
+            ToolMode.Strikeout => AnnotationType.Strikeout,
             ToolMode.ShapeRect => AnnotationType.ShapeRect,
             ToolMode.ShapeEllipse => AnnotationType.ShapeEllipse,
             ToolMode.ShapeLine => AnnotationType.ShapeLine,
@@ -946,15 +948,16 @@ public partial class PdfPageCanvas : UserControl
         };
         if (type is null) return;
 
-        bool isVector = type is AnnotationType.ShapeLine or AnnotationType.ShapeArrow;
+        bool isRule = type is AnnotationType.Underline or AnnotationType.Strikeout;
+        bool isVector = type is AnnotationType.ShapeLine or AnnotationType.ShapeArrow or AnnotationType.Underline or AnnotationType.Strikeout;
         var ann = new PageAnnotation
         {
             PageIndex = _vm.PageIndex,
             Type = type.Value,
             X = isVector ? _drawStart.X : x,
-            Y = isVector ? _drawStart.Y : y,
-            Width = isVector ? (pos.X - _drawStart.X == 0 ? 80 : pos.X - _drawStart.X) : w,
-            Height = isVector ? (pos.Y - _drawStart.Y == 0 ? 0 : pos.Y - _drawStart.Y) : h,
+            Y = isRule ? (type == AnnotationType.Underline ? Math.Max(_drawStart.Y, pos.Y) : (_drawStart.Y + pos.Y) / 2) : isVector ? _drawStart.Y : y,
+            Width = isRule ? Math.Max(8, w) : isVector ? (pos.X - _drawStart.X == 0 ? 80 : pos.X - _drawStart.X) : w,
+            Height = isRule ? 0 : isVector ? (pos.Y - _drawStart.Y == 0 ? 0 : pos.Y - _drawStart.Y) : h,
             ColorHex = type == AnnotationType.Highlight ? "#FACC15" : ActiveColorHex,
             Opacity = type == AnnotationType.Highlight ? 0.40 : 1.0,
             StrokeThickness = 2.0
