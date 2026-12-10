@@ -238,6 +238,8 @@ Verification still required:
 - [ ] WPF interactive/manual acceptance remains outstanding; this run did not publish a release artifact or verify the full desktop workflows.
 
 
+- [ ] Verify attachment listing and removal both fail safely for over-depth, over-node, and cyclic malformed name trees; verify normal nested attachment add/list/extract/remove remains functional.
+
 ## Latest consolidated verification — 2026-12-09 (authoritative for current source)
 
 - [x] Current branch commit `d47b939faf35092d6c9faf3a6afa221be5089df2` compiled successfully on Windows x64 through the test-project application reference.
