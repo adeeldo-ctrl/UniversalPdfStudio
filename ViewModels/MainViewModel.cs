@@ -705,6 +705,19 @@ public sealed class MainViewModel : ObservableObject
             ActiveTab = null;
     }
 
+    public async Task ApplyBookmarkChangesAsync(byte[] updatedPdfBytes)
+    {
+        ArgumentNullException.ThrowIfNull(updatedPdfBytes);
+        if (ActiveTab is null || updatedPdfBytes.Length == 0) return;
+        var tab = ActiveTab;
+        PushUndoSnapshot();
+        tab.WorkingPdfBytes = updatedPdfBytes;
+        tab.IsDirty = true;
+        await ReloadTabPagesAsync(tab, preserveAnnotations: true);
+        StatusMessage = "PDF bookmarks updated. Save the document to keep the changes.";
+        AddActivityEntry("Updated PDF bookmarks", tab.DisplayName);
+    }
+
     public void PushUndoSnapshot()
     {
         if (ActiveTab is null) return;
