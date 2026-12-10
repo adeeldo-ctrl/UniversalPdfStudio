@@ -1174,6 +1174,7 @@ public partial class MainWindow : Window
     private void DocumentProperties_Click(object sender, RoutedEventArgs e) => ViewModel.ShowDocumentInfo();
     private void EditMetadata_Click(object sender, RoutedEventArgs e) => ViewModel.EditDocumentMetadata();
     private async void FlattenAnnotations_Click(object sender, RoutedEventArgs e) => await ViewModel.FlattenAnnotationsAndFormsAsync();
+    private void Attachments_Click(object sender, RoutedEventArgs e) => ViewModel.ManageDocumentAttachments();
 
     // Watermark, OCR, Compress, Conversions
     private async void Watermark_Click(object sender, RoutedEventArgs e) => await ViewModel.OpenWatermarkManagerAsync();
