@@ -30,7 +30,7 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 - [ ] Extract a selected attachment to a user-chosen path and verify the extracted bytes match the embedded file.
 - [ ] Remove one attachment; save, close, reopen, and confirm it is absent from the EmbeddedFiles name tree and Associated Files catalog array.
 - [ ] Verify undo restores an attachment removal/addition before saving.
-- [ ] Verify 25 MB per-file and 100 MB total-addition limits, oversized existing attachment handling, Unicode filenames, nested name trees, encrypted/malformed PDFs, filtered/compressed streams (must remain unavailable without bounded decoding), and source preservation.
+- [ ] Verify 25 MB per-file and 100 MB total-addition limits, oversized existing attachment handling, Unicode filenames, valid nested name trees, over-depth/over-node/cyclic malformed name trees (must fail safely), encrypted/malformed PDFs, filtered/compressed streams (must remain unavailable without bounded decoding), and source preservation.
 - [ ] Verify page-level FileAttachment annotation count is accurate across pages and that these payloads are not decoded or presented as manageable until safe page-level support is implemented.
 
 ## Document inspection
