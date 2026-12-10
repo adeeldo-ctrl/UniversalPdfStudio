@@ -1185,6 +1185,16 @@ public partial class MainWindow : Window
     private async void FlattenAnnotations_Click(object sender, RoutedEventArgs e) => await ViewModel.FlattenAnnotationsAndFormsAsync();
     private void Attachments_Click(object sender, RoutedEventArgs e) => ViewModel.ManageDocumentAttachments();
 
+    private async void Bookmarks_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel.ActiveTab is null) return;
+        var tab = ViewModel.ActiveTab;
+        var dialog = new ManageBookmarksDialog(tab.WorkingPdfBytes, tab.CurrentPageIndex + 1) { Owner = this };
+        if (dialog.ShowDialog() == true &&
+            !dialog.UpdatedPdfBytes.AsSpan().SequenceEqual(tab.WorkingPdfBytes))
+            await ViewModel.ApplyBookmarkChangesAsync(dialog.UpdatedPdfBytes);
+    }
+
     // Watermark, OCR, Compress, Conversions
     private async void Watermark_Click(object sender, RoutedEventArgs e) => await ViewModel.OpenWatermarkManagerAsync();
     private async void Ocr_Click(object sender, RoutedEventArgs e) => await ViewModel.RunOcrAsync();
