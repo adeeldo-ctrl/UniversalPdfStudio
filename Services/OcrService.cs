@@ -272,8 +272,18 @@ public static class OcrService
                         int pixelWidth = Math.Max(1, (int)Math.Ceiling(word.BoundingRect.Width));
                         int pixelHeight = Math.Max(1, (int)Math.Ceiling(word.BoundingRect.Height));
                         SKColor background = SampleBorderColor(sourceBitmap, pixelX, pixelY, pixelWidth, pixelHeight);
-                        SKColor foreground = SampleTextColor(sourceBitmap, pixelX, pixelY, pixelWidth, pixelHeight, background);
+                        if (!IsBackgroundMaskSafe(sourceBitmap, pixelX, pixelY, pixelWidth, pixelHeight, background))
+                        {
+                            // Do not paint over table rules, nearby graphics, or uneven
+                            // backgrounds. Keep the original scan intact and add searchable
+                            // invisible text for this word instead.
+                            double fallbackSize = Math.Clamp(height * 0.85, 6, 72);
+                            var fallbackFont = PdfFontHelper.CreateXFont(matchedFontFamily, fallbackSize, false, false);
+                            gfx.DrawString(word.Text, fallbackFont, invisibleBrush, new XPoint(x, y + fallbackSize));
+                            continue;
+                        }
 
+                        SKColor foreground = SampleTextColor(sourceBitmap, pixelX, pixelY, pixelWidth, pixelHeight, background);
                         double padding = 0.35;
                         gfx.DrawRectangle(
                             new XSolidBrush(XColor.FromArgb(255, background.Red, background.Green, background.Blue)),
@@ -495,6 +505,39 @@ public static class OcrService
         byte green = Median(samples.Select(color => color.Green));
         byte blue = Median(samples.Select(color => color.Blue));
         return new SKColor(red, green, blue, 255);
+    }
+
+    private static bool IsBackgroundMaskSafe(
+        SKBitmap bitmap, int x, int y, int width, int height, SKColor background)
+    {
+        int left = Math.Max(0, x - 3);
+        int top = Math.Max(0, y - 3);
+        int right = Math.Min(bitmap.Width - 1, x + width + 2);
+        int bottom = Math.Min(bitmap.Height - 1, y + height + 2);
+        int samples = 0;
+        int consistent = 0;
+
+        void Check(SKColor pixel)
+        {
+            samples++;
+            int difference = Math.Abs(pixel.Red - background.Red) +
+                             Math.Abs(pixel.Green - background.Green) +
+                             Math.Abs(pixel.Blue - background.Blue);
+            if (difference <= 42) consistent++;
+        }
+
+        for (int px = left; px <= right; px += 2)
+        {
+            if (y - 2 >= 0) Check(bitmap.GetPixel(px, y - 2));
+            if (y + height + 1 < bitmap.Height) Check(bitmap.GetPixel(px, y + height + 1));
+        }
+        for (int py = top; py <= bottom; py += 2)
+        {
+            if (x - 2 >= 0) Check(bitmap.GetPixel(x - 2, py));
+            if (x + width + 1 < bitmap.Width) Check(bitmap.GetPixel(x + width + 1, py));
+        }
+
+        return samples >= 4 && consistent / (double)samples >= 0.90;
     }
 
     private static SKColor SampleTextColor(SKBitmap bitmap, int x, int y, int width, int height, SKColor background)
