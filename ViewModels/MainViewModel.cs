@@ -1704,6 +1704,135 @@ public sealed class MainViewModel : ObservableObject
         });
     }
 
+    public void ManageDocumentAttachments()
+    {
+        var tab = ActiveTab;
+        if (tab is null) return;
+
+        var attachments = new ObservableCollection<PdfAttachmentInfo>(
+            PdfAttachmentService.List(tab.WorkingPdfBytes));
+        var list = new ListBox
+        {
+            ItemsSource = attachments,
+            DisplayMemberPath = nameof(PdfAttachmentInfo.DisplayName),
+            SelectionMode = SelectionMode.Single,
+            MinHeight = 220,
+            Margin = new Thickness(0, 8, 0, 12)
+        };
+        var status = new TextBlock
+        {
+            Text = attachments.Count == 0
+                ? "No document-level embedded files found."
+                : $"{attachments.Count} embedded file(s). Attachments are data files; review them before opening outside this app.",
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 0, 0, 8)
+        };
+        var add = new Button { Content = "Add Files...", MinWidth = 100, Margin = new Thickness(0, 0, 8, 0), Padding = new Thickness(12, 6, 12, 6) };
+        var extract = new Button { Content = "Extract Selected...", MinWidth = 120, Margin = new Thickness(0, 0, 8, 0), Padding = new Thickness(12, 6, 12, 6), IsEnabled = false };
+        var remove = new Button { Content = "Remove Selected", MinWidth = 120, Padding = new Thickness(12, 6, 12, 6), IsEnabled = false };
+        var close = new Button { Content = "Close", MinWidth = 80, Padding = new Thickness(12, 6, 12, 6), IsCancel = true };
+        list.SelectionChanged += (_, _) =>
+        {
+            extract.IsEnabled = list.SelectedItem is PdfAttachmentInfo;
+            remove.IsEnabled = list.SelectedItem is PdfAttachmentInfo;
+        };
+
+        var window = new Window
+        {
+            Title = "PDF Attachments",
+            Owner = Application.Current.MainWindow,
+            Width = 620,
+            Height = 430,
+            MinWidth = 480,
+            MinHeight = 340,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            ResizeMode = ResizeMode.CanResize,
+            Content = new DockPanel { LastChildFill = true, Margin = new Thickness(16) }
+        };
+        var root = (DockPanel)window.Content;
+        var buttonRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+        buttonRow.Children.Add(add);
+        buttonRow.Children.Add(extract);
+        buttonRow.Children.Add(remove);
+        buttonRow.Children.Add(close);
+        DockPanel.SetDock(buttonRow, Dock.Bottom);
+        root.Children.Add(buttonRow);
+        DockPanel.SetDock(status, Dock.Top);
+        root.Children.Add(status);
+        root.Children.Add(list);
+
+        void RefreshAttachments()
+        {
+            attachments.Clear();
+            foreach (var item in PdfAttachmentService.List(tab.WorkingPdfBytes))
+                attachments.Add(item);
+            status.Text = attachments.Count == 0
+                ? "No document-level embedded files found."
+                : $"{attachments.Count} embedded file(s). Attachments are data files; review them before opening outside this app.";
+            list.SelectedItem = null;
+        }
+
+        add.Click += async (_, _) =>
+        {
+            var dialog = new OpenFileDialog
+            {
+                Multiselect = true,
+                Title = "Select files to embed in the PDF",
+                Filter = "All Files (*.*)|*.*"
+            };
+            if (dialog.ShowDialog(window) != true) return;
+
+            await RunBusyAsync("Adding PDF attachments...", async () =>
+            {
+                byte[] updated = await Task.Run(() =>
+                    PdfAttachmentService.Add(tab.WorkingPdfBytes, dialog.FileNames));
+                PushUndoSnapshot();
+                tab.WorkingPdfBytes = updated;
+                tab.IsDirty = true;
+                await ReloadTabPagesAsync(tab, preserveAnnotations: true);
+                RefreshAttachments();
+                StatusMessage = $"Added {dialog.FileNames.Length} embedded file(s). Save the PDF to keep these changes.";
+            });
+        };
+
+        extract.Click += (_, _) =>
+        {
+            if (list.SelectedItem is not PdfAttachmentInfo selected) return;
+            var dialog = new SaveFileDialog
+            {
+                Title = "Extract embedded file",
+                FileName = Path.GetFileName(selected.Name),
+                Filter = "All Files (*.*)|*.*",
+                OverwritePrompt = true
+            };
+            if (dialog.ShowDialog(window) != true) return;
+            string path = PdfAttachmentService.Extract(selected, dialog.FileName);
+            status.Text = $"Extracted to: {path}";
+        };
+
+        remove.Click += async (_, _) =>
+        {
+            if (list.SelectedItem is not PdfAttachmentInfo selected) return;
+            if (MessageBox.Show($"Remove '{selected.Name}' from this PDF?\nThe embedded file will be removed from the document when you save.",
+                    "Remove Attachment", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+                return;
+
+            await RunBusyAsync("Removing PDF attachment...", async () =>
+            {
+                byte[] updated = await Task.Run(() =>
+                    PdfAttachmentService.Remove(tab.WorkingPdfBytes, selected.Name));
+                PushUndoSnapshot();
+                tab.WorkingPdfBytes = updated;
+                tab.IsDirty = true;
+                await ReloadTabPagesAsync(tab, preserveAnnotations: true);
+                RefreshAttachments();
+                StatusMessage = $"Removed attachment '{selected.Name}'. Save the PDF to keep this change.";
+            });
+        };
+
+        window.ShowDialog();
+    }
+
     public void ShowDocumentInfo()
     {
         if (ActiveTab is null) return;
