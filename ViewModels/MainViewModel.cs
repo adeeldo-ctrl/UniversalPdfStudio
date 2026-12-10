@@ -2263,7 +2263,7 @@ public sealed class MainViewModel : ObservableObject
         var mainWindow = Application.Current.MainWindow;
         bool mainWindowWasEnabled = mainWindow?.IsEnabled ?? true;
         var scanningWindows = Application.Current.Windows
-            .OfType<Dialogs.OcrScanningWindow>()
+            .OfType<OcrScanningWindow>()
             .Where(window => window.IsVisible)
             .ToList();
         foreach (var window in scanningWindows)
