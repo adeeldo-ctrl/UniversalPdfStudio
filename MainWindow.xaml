@@ -835,6 +835,42 @@
                             </StackPanel>
                         </ScrollViewer>
                     </TabItem>
+                    <TabItem Header="Comments">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel Margin="2,4">
+                                <TextBlock Text="Review &amp; Comments" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                                <TextBlock Text="Select an item to jump to its page and select it." TextWrapping="Wrap"
+                                           FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,10"/>
+                                <ItemsControl ItemsSource="{Binding ActiveTab.Pages}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="0,0,0,10">
+                                                <TextBlock Text="{Binding PageNumber, StringFormat='Page {0}'}"
+                                                           FontWeight="SemiBold" Margin="0,0,0,4"/>
+                                                <ItemsControl ItemsSource="{Binding Annotations}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Button Style="{StaticResource SecondaryButtonStyle}"
+                                                                    HorizontalContentAlignment="Stretch"
+                                                                    Padding="7,6" Margin="0,0,0,4"
+                                                                    Tag="{Binding}" Click="ReviewAnnotation_Click">
+                                                                <StackPanel>
+                                                                    <TextBlock Text="{Binding Type}" FontSize="10.5"
+                                                                               Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                                                    <TextBlock Text="{Binding Text}" TextWrapping="Wrap"
+                                                                               TextTrimming="CharacterEllipsis" MaxHeight="42"/>
+                                                                </StackPanel>
+                                                            </Button>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
                 </TabControl>
             </Border>
         </Grid>
