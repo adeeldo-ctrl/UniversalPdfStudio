@@ -208,6 +208,8 @@ The following code changes are present on `feature/premium-hybrid-workspaces`; t
 - [ ] Flatten a copy containing markup, ink, stamps, notes, signatures, and AcroForm widgets; verify the visible appearance remains as page content and the original source is unchanged.
 - [ ] Verify flattened output after close/reopen, text extraction, page rotation, mixed page sizes, and unrelated content/resource checks; confirm encrypted/malformed/dynamic-XFA inputs fail safely.
 
+- [ ] Run the new PDFium flattening safety regression tests (valid no-annotation PDF and invalid input); then add/verify representative native annotation and AcroForm fixtures.
+
 Verification still required:
 - [ ] Run the Windows x64 verification workflow and resolve all compile/test failures.
 - [ ] Open the generated DOCX in Microsoft Word and compare headings, tables, images, mixed page sizes, columns, and positioning against source PDFs.
