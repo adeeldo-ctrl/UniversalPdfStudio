@@ -30,6 +30,9 @@ public partial class PdfPageCanvas : UserControl
     public static readonly DependencyProperty SelectedAnnotationProperty =
         DependencyProperty.Register(nameof(SelectedAnnotation), typeof(PageAnnotation), typeof(PdfPageCanvas),
             new PropertyMetadata(null, (d, _) => ((PdfPageCanvas)d).RebuildAnnotationLayer()));
+    public static readonly DependencyProperty ActiveStampTextProperty =
+        DependencyProperty.Register(nameof(ActiveStampText), typeof(string), typeof(PdfPageCanvas),
+            new PropertyMetadata("APPROVED"));
 
     public double Zoom
     {
@@ -53,6 +56,12 @@ public partial class PdfPageCanvas : UserControl
     {
         get => (PageAnnotation?)GetValue(SelectedAnnotationProperty);
         set => SetValue(SelectedAnnotationProperty, value);
+    }
+
+    public string ActiveStampText
+    {
+        get => (string)GetValue(ActiveStampTextProperty);
+        set => SetValue(ActiveStampTextProperty, value);
     }
 
     public event Action<PdfPageViewModel, PageAnnotation>? AnnotationCreated;
@@ -360,6 +369,7 @@ public partial class PdfPageCanvas : UserControl
         {
             AnnotationType.AddedText or AnnotationType.EditedText => CreateTextVisual(ann),
             AnnotationType.StickyNote => CreateStickyNoteVisual(ann),
+            AnnotationType.Stamp => CreateStampVisual(ann),
             AnnotationType.AddedImage or AnnotationType.EditedImage or AnnotationType.Signature => CreateImageVisual(ann),
             AnnotationType.Highlight => new Rectangle
             {
@@ -790,6 +800,27 @@ public partial class PdfPageCanvas : UserControl
         return border;
     }
 
+    private static FrameworkElement CreateStampVisual(PageAnnotation ann)
+    {
+        return new Border
+        {
+            BorderBrush = ParseBrush(ann.ColorHex, ann.Opacity),
+            BorderThickness = new Thickness(2.2),
+            CornerRadius = new CornerRadius(5),
+            Padding = new Thickness(7, 3, 7, 3),
+            Child = new TextBlock
+            {
+                Text = ann.Text,
+                Foreground = ParseBrush(ann.ColorHex, ann.Opacity),
+                FontFamily = new FontFamily("Arial"),
+                FontSize = ann.FontSize,
+                FontWeight = FontWeights.Bold,
+                TextAlignment = TextAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            }
+        };
+    }
+
     private static FrameworkElement CreateImageVisual(PageAnnotation ann)
     {
         if (ann.ImageBytes is not { Length: > 0 })
@@ -882,6 +913,26 @@ public partial class PdfPageCanvas : UserControl
         if (ActiveTool == ToolMode.Select)
         {
             AnnotationSelected?.Invoke(null!);
+            return;
+        }
+
+        if (ActiveTool == ToolMode.Stamp)
+        {
+            string stampText = string.IsNullOrWhiteSpace(ActiveStampText) ? "APPROVED" : ActiveStampText.Trim().ToUpperInvariant();
+            var stamp = new PageAnnotation
+            {
+                PageIndex = _vm.PageIndex,
+                Type = AnnotationType.Stamp,
+                X = Math.Clamp(pos.X, 0, Math.Max(0, _vm.WidthPt - 150)),
+                Y = Math.Clamp(pos.Y, 0, Math.Max(0, _vm.HeightPt - 52)),
+                Width = Math.Max(100, stampText.Length * 12 + 24),
+                Height = 42,
+                Text = stampText,
+                FontSize = 18,
+                ColorHex = "#DC2626",
+                StrokeThickness = 2.2
+            };
+            AnnotationCreated?.Invoke(_vm, stamp);
             return;
         }
 
