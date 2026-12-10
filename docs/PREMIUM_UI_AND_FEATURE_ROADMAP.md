@@ -137,7 +137,8 @@ No paid cloud conversion API, subscription SDK, or user-document upload service 
 - [x] Detect and count page-level FileAttachment annotations without decoding their payloads.
 - [x] List page-level FileAttachment annotations separately from document-level EmbeddedFiles, with page number and safe filename/description metadata.
 - [x] Extract page-level attachment payloads only when unfiltered bytes match a trusted bounded /Params /Size value; filtered or unverifiable streams remain unavailable.
-- [x] Remove a selected page-level FileAttachment annotation by page and annotation identity while preserving all other annotations on that page.
+- [x] Remove a selected page-level FileAttachment annotation by page and annotation identity while preserving all other annotations on that page and removing matching catalog/page Associated Files references.
+- [x] Bound page-annotation inspection to 100,000 entries so malformed PDFs cannot force unbounded annotation scans.
 - [ ] Verify page-level attachment listing/extraction/removal, duplicate names, malformed references, and save-close-reopen behavior in PDF EDITOR and a second PDF viewer.
 
 ### H. Form input validation
