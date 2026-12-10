@@ -8,7 +8,7 @@ namespace UniversalPdfStudio.Services;
 /// Flattens native PDF annotations and AcroForm widgets into page content using PDFium.
 /// The input byte array is never modified; a new PDF byte array is returned.
 /// </summary>
-internal static class PdfiumFlatteningService
+public static class PdfiumFlatteningService
 {
     private static readonly object Gate = new();
     private static bool _initialized;
