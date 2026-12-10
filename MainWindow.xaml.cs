@@ -245,8 +245,9 @@ public partial class MainWindow : Window
         DocumentWorkspaceGrid.Visibility = Visibility.Visible;
         // All standard PDF tools are exposed from the navigation sidebar; do not restore the old category ribbon.
         NormalActionRibbon.Visibility = Visibility.Collapsed;
-        EditPdfRibbon.Visibility = Visibility.Collapsed;
-        ExitEditSidebarButton.Visibility = _isPdfEditMode ? Visibility.Visible : Visibility.Collapsed;
+        EditPdfRibbon.Visibility = _isPdfEditMode ? Visibility.Visible : Visibility.Collapsed;
+        EditPdfCommandRow.Visibility = Visibility.Collapsed;
+        SetExitEditSidebarButtonVisibility(_isPdfEditMode ? Visibility.Visible : Visibility.Collapsed);
     }
 
     private void ShowLandingWorkspace(string workspace)
@@ -974,7 +975,8 @@ public partial class MainWindow : Window
         if (ViewModel.ActiveTab is null) return;
         _isPdfEditMode = true;
         NormalActionRibbon.Visibility = Visibility.Collapsed;
-        EditPdfRibbon.Visibility = Visibility.Collapsed;
+        EditPdfRibbon.Visibility = Visibility.Visible;
+        EditPdfCommandRow.Visibility = Visibility.Collapsed;
         SetExitEditSidebarButtonVisibility(Visibility.Visible);
         ToolSelectText.IsChecked = true;
         ViewModel.ActiveTool = ToolMode.EditContent;
@@ -983,6 +985,15 @@ public partial class MainWindow : Window
         // field. Start on the active editing tool so letter shortcuts route to the workspace;
         // clicking the PDF or formatting fields then gives those controls normal text focus.
         ToolSelectText.Focus();
+    }
+
+    private async void CancelPdfEditing_Click(object sender, RoutedEventArgs e)
+    {
+        // Cancel the active text-entry session, then use the same save/discard prompt
+        // as Exit so cancellation never silently loses earlier document edits.
+        foreach (var canvas in FindVisualChildren<Controls.PdfPageCanvas>(PagesItemsControl))
+            canvas.CancelInlineTextEdit();
+        await RequestExitPdfEditingAsync();
     }
 
     private async void ExitPdfEditing_Click(object sender, RoutedEventArgs e) => await RequestExitPdfEditingAsync();
@@ -1077,6 +1088,7 @@ public partial class MainWindow : Window
     {
         _isPdfEditMode = false;
         EditPdfRibbon.Visibility = Visibility.Collapsed;
+        EditPdfCommandRow.Visibility = Visibility.Collapsed;
         SetExitEditSidebarButtonVisibility(Visibility.Collapsed);
         bool landingWorkspaceVisible =
             WorkspaceLandingPanel?.Visibility == Visibility.Visible ||
