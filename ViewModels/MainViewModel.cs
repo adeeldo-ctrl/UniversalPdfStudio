@@ -984,12 +984,7 @@ public sealed class MainViewModel : ObservableObject
         PushUndoSnapshot();
         byte[] source = tab.WorkingPdfBytes;
         tab.WorkingPdfBytes = await Task.Run(() =>
-        {
-            byte[] result = source;
-            foreach (int index in indices)
-                result = PdfEditorService.RotatePage(result, index, deltaDegrees);
-            return result;
-        });
+            PdfEditorService.RotatePages(source, indices, deltaDegrees));
         await ReloadTabPagesAsync(tab, preserveAnnotations: true);
         StatusMessage = $"Rotated {indices.Count} selected page(s) by {deltaDegrees}°.";
     }
