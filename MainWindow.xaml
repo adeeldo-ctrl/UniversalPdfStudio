@@ -75,6 +75,7 @@
                             <MenuItem Header="Extract Pages..." Click="ExtractPages_Click"/>
                             <MenuItem Header="Combine PDFs..." Click="MergePdfs_Click"/>
                             <MenuItem Header="Split PDF..." Click="SplitPdf_Click"/>
+                            <MenuItem Header="Extract Embedded Images..." Click="ExtractImages_Click"/>
                         </MenuItem>
                         <MenuItem Header="Convert">
                             <MenuItem Header="PDF to Word..." Click="PdfToWord_Click"/>
