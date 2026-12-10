@@ -33,9 +33,9 @@ public sealed record PdfComparisonResult(
     IReadOnlyList<PdfPageComparisonResult> Pages);
 
 /// <summary>
-/// Local, source-preserving comparison. Text fingerprints align pages across insertions
-/// and removals; a second matching pass identifies moved pages. Scanned/image-only pages
-/// use ordinal fallback because their visual identity cannot be inferred from text alone.
+/// Local, source-preserving comparison. Text fingerprints align native-text pages, while
+/// compact visual fingerprints help align scanned/image-only pages across insertions and
+/// moves. The rendered diff remains the final measure of page changes.
 /// </summary>
 public static class PdfComparisonService
 {
