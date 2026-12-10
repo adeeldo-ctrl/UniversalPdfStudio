@@ -1640,6 +1640,70 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
+    public async Task FlattenAnnotationsAndFormsAsync()
+    {
+        var tab = ActiveTab;
+        if (tab is null) return;
+
+        if (FormFields.Any(field => field.IsModified))
+        {
+            MessageBox.Show("Apply or discard the pending form-field changes before flattening. This prevents unsaved form values from being lost.",
+                "Pending Form Changes", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        var dialog = new SaveFileDialog
+        {
+            Title = "Save Flattened PDF Copy",
+            Filter = "PDF Document (*.pdf)|*.pdf",
+            FileName = Path.GetFileNameWithoutExtension(tab.DisplayName) + "_flattened.pdf",
+            DefaultExt = ".pdf",
+            AddExtension = true,
+            OverwritePrompt = true
+        };
+        if (dialog.ShowDialog() != true) return;
+
+        if (!string.IsNullOrWhiteSpace(tab.FilePath) &&
+            string.Equals(Path.GetFullPath(dialog.FileName), Path.GetFullPath(tab.FilePath), StringComparison.OrdinalIgnoreCase))
+        {
+            MessageBox.Show("Choose a different output filename. Flattening always creates a separate copy and never overwrites the source PDF.",
+                "Choose a New File", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        await RunBusyAsync("Flattening PDF annotations and form fields...", async () =>
+        {
+            var pendingAnnotations = tab.Pages.SelectMany(page => page.Annotations).ToList();
+            byte[] source = pendingAnnotations.Count > 0
+                ? await Task.Run(() => PdfEditorService.BakeAnnotations(tab.WorkingPdfBytes, pendingAnnotations))
+                : tab.WorkingPdfBytes.ToArray();
+
+            var result = await Task.Run(() => PdfiumFlatteningService.Flatten(source));
+            if (result.FlattenedPageCount == 0 && pendingAnnotations.Count == 0)
+            {
+                StatusMessage = "No native annotations or form fields were found to flatten. No output file was created.";
+                MessageBox.Show("This PDF has no supported native annotations or form fields to flatten. No output file was created.",
+                    "Nothing to Flatten", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            string temporaryPath = dialog.FileName + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                await File.WriteAllBytesAsync(temporaryPath, result.PdfBytes);
+                File.Move(temporaryPath, dialog.FileName, overwrite: true);
+            }
+            finally
+            {
+                if (File.Exists(temporaryPath)) File.Delete(temporaryPath);
+            }
+
+            OpenPdfBytesInNewTab(result.PdfBytes, dialog.FileName, Path.GetFileName(dialog.FileName), isDirty: false);
+            StatusMessage = $"Flattened PDF copy saved. Native annotation/form content was flattened on {result.FlattenedPageCount} page(s).";
+            AddActivityEntry("Flattened PDF annotations and forms", Path.GetFileName(dialog.FileName));
+        });
+    }
+
     public void ShowDocumentInfo()
     {
         if (ActiveTab is null) return;
