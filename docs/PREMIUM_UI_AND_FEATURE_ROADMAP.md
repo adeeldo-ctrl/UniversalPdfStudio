@@ -217,6 +217,7 @@ The comparison target is workflow coverage and reliability, not copying Adobe br
 - [x] Add an OCR font-family preference populated from locally installed Windows fonts and embed OCR text using the selected family.
 - [x] Compare OCR word-box width/height against installed Windows font metrics and select the closest available family for visible editable reconstruction.
 - [x] Add an optional visible editable OCR reconstruction mode: mask recognized word regions using sampled nearby background color, then place editable PDF text using OCR word geometry, estimated text color/weight, and the selected local font.
+- [x] Guard visible OCR masking with a nearby-background consistency check; when the word boundary is uneven (for example near table rules or graphics), preserve the scan and add searchable invisible text for that word instead of painting over the region.
 - [ ] Validate visible reconstruction on plain scans, skewed/faded scans, tables, ruled forms, colored paper, and mixed graphics; add safer fallback when masking would damage page elements.
 - [ ] Add OCR confidence review/correction and improve font-style matching; original font family cannot be guaranteed from raster-only scans.
 - [ ] Implement document-specific OpenType/TrueType font synthesis and PDF embedding when installed-font matching is inadequate (design: docs/OCR_CUSTOM_FONT_RECONSTRUCTION.md).
