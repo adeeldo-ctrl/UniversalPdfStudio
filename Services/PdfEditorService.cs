@@ -650,7 +650,7 @@ public static class PdfEditorService
             {
                 var stampColor = ParseXColor(ann.ColorHex, ann.Opacity);
                 var stampPen = new XPen(stampColor, ann.StrokeThickness);
-                gfx.DrawRoundedRectangle(stampPen, null, ann.X, ann.Y, ann.Width, ann.Height, 5, 5);
+                gfx.DrawRectangle(stampPen, ann.X, ann.Y, ann.Width, ann.Height);
                 var stampFont = PdfFontHelper.CreateXFont("Arial", ann.FontSize, true, false);
                 gfx.DrawString(ann.Text, stampFont, new XSolidBrush(stampColor),
                     new XRect(ann.X + 3, ann.Y + 2, Math.Max(10, ann.Width - 6), Math.Max(10, ann.Height - 4)),
