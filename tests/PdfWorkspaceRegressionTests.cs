@@ -564,6 +564,29 @@ public sealed class PdfWorkspaceRegressionTests
     }
 
     [Fact]
+    public void PdfiumFlattening_NoAnnotationsReturnsUnchangedCopyAndPreservesSource()
+    {
+        byte[] source = CreatePdf(612, 420);
+        byte[] snapshot = source.ToArray();
+
+        var result = PdfiumFlatteningService.Flatten(source);
+
+        Assert.Equal(snapshot, source);
+        Assert.Equal(snapshot, result.PdfBytes);
+        Assert.Equal(0, result.FlattenedPageCount);
+    }
+
+    [Fact]
+    public void PdfiumFlattening_RejectsInvalidPdfWithoutChangingInput()
+    {
+        byte[] source = [1, 2, 3, 4, 5];
+        byte[] snapshot = source.ToArray();
+
+        Assert.Throws<InvalidDataException>(() => PdfiumFlatteningService.Flatten(source));
+        Assert.Equal(snapshot, source);
+    }
+
+    [Fact]
     public void DocumentInfo_RejectsEmptyInput()
     {
         Assert.Throws<InvalidDataException>(() => PdfDocumentInfoService.Inspect([]));
