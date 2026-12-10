@@ -67,6 +67,7 @@ public partial class PdfPageCanvas : UserControl
     private bool _isDrawing;
     private Point _drawStart;
     private FrameworkElement? _drawPreview;
+    private readonly List<Point> _inkStrokePoints = [];
     private string? _pendingInlineEditId;
     private TextBox? _activeInlineBox;
     private PageAnnotation? _activeInlineAnnotation;
@@ -378,6 +379,7 @@ public partial class PdfPageCanvas : UserControl
                 Fill = ParseOptionalBrush(ann.FillColorHex, ann.Opacity)
             },
             AnnotationType.ShapeLine or AnnotationType.Underline or AnnotationType.Strikeout => CreateLineVisual(ann, false),
+            AnnotationType.Ink => CreateInkVisual(ann),
             AnnotationType.ShapeArrow => CreateLineVisual(ann, true),
             _ => new Border()
         };
@@ -833,6 +835,20 @@ public partial class PdfPageCanvas : UserControl
         return c;
     }
 
+    private static FrameworkElement CreateInkVisual(PageAnnotation ann)
+    {
+        return new Polyline
+        {
+            Points = new PointCollection(ann.InkPoints.Select(p => new Point(p.X, p.Y))),
+            Stroke = ParseBrush(ann.ColorHex, ann.Opacity),
+            StrokeThickness = ann.StrokeThickness,
+            StrokeStartLineCap = PenLineCap.Round,
+            StrokeEndLineCap = PenLineCap.Round,
+            StrokeLineJoin = PenLineJoin.Round,
+            Fill = Brushes.Transparent
+        };
+    }
+
     private void AnnotationLayer_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         if (_vm is null) return;
@@ -878,7 +894,28 @@ public partial class PdfPageCanvas : UserControl
             return;
         }
 
-        if (ActiveTool is ToolMode.Highlight or ToolMode.Underline or ToolMode.Strikeout or ToolMode.ShapeRect or ToolMode.ShapeEllipse or ToolMode.ShapeLine or ToolMode.ShapeArrow)
+        if (ActiveTool is ToolMode.Highlight or ToolMode.Underline or ToolMode.Strikeout or ToolMode.ShapeRect or ToolMode.ShapeEllipse or ToolMode.ShapeLine or ToolMode.ShapeArrow or ToolMode.Ink)
+        {
+            _isDrawing = true;
+            _drawStart = pos;
+            _inkStrokePoints.Clear();
+            if (ActiveTool == ToolMode.Ink)
+            {
+                _inkStrokePoints.Add(pos);
+                _drawPreview = new Polyline
+                {
+                    Points = new PointCollection { pos },
+                    Stroke = ParseBrush(ActiveColorHex, 1.0),
+                    StrokeThickness = 2.5,
+                    StrokeStartLineCap = PenLineCap.Round,
+                    StrokeEndLineCap = PenLineCap.Round,
+                    StrokeLineJoin = PenLineJoin.Round
+                };
+                AnnotationLayer.Children.Add(_drawPreview);
+                AnnotationLayer.CaptureMouse();
+                return;
+            }
+            _drawPreview = new Rectangle
         {
             _isDrawing = true;
             _drawStart = pos;
@@ -902,6 +939,15 @@ public partial class PdfPageCanvas : UserControl
     {
         if (!_isDrawing || _drawPreview is null) return;
         var pos = e.GetPosition(AnnotationLayer);
+        if (ActiveTool == ToolMode.Ink && _drawPreview is Polyline inkPreview)
+        {
+            if (_inkStrokePoints.Count == 0 || (pos - _inkStrokePoints[^1]).Length >= 1.5)
+            {
+                _inkStrokePoints.Add(pos);
+                inkPreview.Points.Add(pos);
+            }
+            return;
+        }
         double x = Math.Min(_drawStart.X, pos.X);
         double y = Math.Min(_drawStart.Y, pos.Y);
         double w = Math.Abs(pos.X - _drawStart.X);
@@ -924,6 +970,30 @@ public partial class PdfPageCanvas : UserControl
         }
 
         var pos = e.GetPosition(AnnotationLayer);
+        if (ActiveTool == ToolMode.Ink && _inkStrokePoints.Count >= 2)
+        {
+            _inkStrokePoints.Add(pos);
+            double minX = _inkStrokePoints.Min(p => p.X);
+            double minY = _inkStrokePoints.Min(p => p.Y);
+            double maxX = _inkStrokePoints.Max(p => p.X);
+            double maxY = _inkStrokePoints.Max(p => p.Y);
+            var ink = new PageAnnotation
+            {
+                PageIndex = _vm.PageIndex,
+                Type = AnnotationType.Ink,
+                X = minX,
+                Y = minY,
+                Width = Math.Max(4, maxX - minX),
+                Height = Math.Max(4, maxY - minY),
+                ColorHex = ActiveColorHex,
+                StrokeThickness = 2.5,
+                InkPoints = _inkStrokePoints.Select(p => new InkPoint(p.X - minX, p.Y - minY)).ToList()
+            };
+            _inkStrokePoints.Clear();
+            AnnotationCreated?.Invoke(_vm, ink);
+            return;
+        }
+        _inkStrokePoints.Clear();
         double x = Math.Min(_drawStart.X, pos.X);
         double y = Math.Min(_drawStart.Y, pos.Y);
         double w = Math.Abs(pos.X - _drawStart.X);
