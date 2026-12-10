@@ -35,8 +35,8 @@ public partial class MainWindow : Window
     private Task _pendingCanvasChange = Task.CompletedTask;
     private bool _isPdfEditMode;
     private bool _isPreparingPdfEdit;
-    private bool _isLeftSidebarVisible = true;
-    private bool _isInspectorVisible = true;
+    private bool _isLeftSidebarVisible = false;
+    private bool _isInspectorVisible = false;
     private readonly HashSet<string> _autoFitDocumentIds = new(StringComparer.Ordinal);
     private const double LeftSidebarRestoreWidth = 245;
     private const double InspectorRestoreWidth = 260;
@@ -63,6 +63,13 @@ public partial class MainWindow : Window
 
         InitializeComponent();
         DataContext = ViewModel;
+        // Start with document navigation and properties collapsed so the PDF canvas gets maximum space.
+        LeftSidebarPanel.Visibility = Visibility.Collapsed;
+        LeftSidebarPanel.Width = 0;
+        LeftSidebarSplitter.Visibility = Visibility.Collapsed;
+        InspectorPanel.Visibility = Visibility.Collapsed;
+        InspectorPanel.Width = 0;
+        InspectorSplitter.Visibility = Visibility.Collapsed;
         UpdatePanelToggleButtons();
         NavViewPdf.IsChecked = true;
         ViewModel.PropertyChanged += (_, e) =>
@@ -776,6 +783,7 @@ public partial class MainWindow : Window
     {
         _isLeftSidebarVisible = !_isLeftSidebarVisible;
         AnimateSidePanel(LeftSidebarPanel, _isLeftSidebarVisible, LeftSidebarRestoreWidth);
+        LeftSidebarSplitter.Visibility = _isLeftSidebarVisible ? Visibility.Visible : Visibility.Collapsed;
         UpdatePanelToggleButtons();
     }
 
@@ -783,6 +791,7 @@ public partial class MainWindow : Window
     {
         _isInspectorVisible = !_isInspectorVisible;
         AnimateSidePanel(InspectorPanel, _isInspectorVisible, InspectorRestoreWidth);
+        InspectorSplitter.Visibility = _isInspectorVisible ? Visibility.Visible : Visibility.Collapsed;
         UpdatePanelToggleButtons();
     }
 
