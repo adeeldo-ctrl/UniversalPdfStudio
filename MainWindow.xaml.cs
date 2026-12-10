@@ -914,19 +914,28 @@ public partial class MainWindow : Window
                             return;
                         }
 
+                        using var ocrCancellation = new CancellationTokenSource();
                         var scanWindow = new Dialogs.OcrScanningWindow(scannedPages.Count, activeTab.PageCount)
                         {
                             Owner = this
                         };
+                        scanWindow.CancelRequested += (_, _) => ocrCancellation.Cancel();
                         IsEnabled = false;
                         scanWindow.Show();
                         try
                         {
                             var progress = new Progress<OcrProgressUpdate>(scanWindow.Report);
-                            var ocrResult = await ViewModel.RunAutomaticEditableOcrAsync(scannedPages, progress);
+                            var ocrResult = await ViewModel.RunAutomaticEditableOcrAsync(
+                                scannedPages, progress, ocrCancellation.Token);
                             scanWindow.Complete(ocrResult.RecognizedWords);
                             if (ocrResult.UsedFallbackFont)
                                 ViewModel.StatusMessage += " Custom font reconstruction is not available yet; unmatched styles used the closest selected installed fallback font.";
+                        }
+                        catch (OperationCanceledException) when (ocrCancellation.IsCancellationRequested)
+                        {
+                            scanWindow.CloseAfterFailure();
+                            ViewModel.StatusMessage = "OCR cancelled. The active PDF was not changed.";
+                            return;
                         }
                         catch (Exception ex)
                         {
