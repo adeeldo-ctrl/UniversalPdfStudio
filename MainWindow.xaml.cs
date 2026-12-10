@@ -844,11 +844,17 @@ public partial class MainWindow : Window
         UpdateTextContextToolbar();
     }
 
-    private void CloseTab_Click(object sender, RoutedEventArgs e)
+    private async void CloseTab_Click(object sender, RoutedEventArgs e)
     {
         e.Handled = true;
-        if (sender is Button { Tag: PdfDocumentTab tab })
-            ViewModel.CloseTab(tab);
+        if (sender is not Button { Tag: PdfDocumentTab tab }) return;
+
+        // Commit any live text editor before the tab's Save / Don't Save / Cancel
+        // prompt. Otherwise a just-typed change can be outside the document snapshot.
+        foreach (var canvas in FindVisualChildren<Controls.PdfPageCanvas>(PagesItemsControl))
+            canvas.CommitInlineTextEdit();
+        await _pendingCanvasChange;
+        ViewModel.CloseTab(tab);
     }
 
     // Tool selector
