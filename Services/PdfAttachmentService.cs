@@ -62,8 +62,7 @@ public static class PdfAttachmentService
                 var annotation = annotations.Elements.GetDictionary(annotationIndex);
                 if (annotation?.Elements.GetName("/Subtype") != "/FileAttachment") continue;
                 var fileSpec = annotation.Elements.GetDictionary("/FS");
-                if (fileSpec is null) continue;
-                var embeddedFiles = fileSpec.Elements.GetDictionary("/EF");
+                var embeddedFiles = fileSpec?.Elements.GetDictionary("/EF");
                 var stream = embeddedFiles?.Elements.GetDictionary("/F")
                     ?? embeddedFiles?.Elements.GetDictionary("/UF");
                 var parameters = stream?.Elements.GetDictionary("/Params");
@@ -77,10 +76,10 @@ public static class PdfAttachmentService
                     canDecode = false;
                     bytes = [];
                 }
-                string name = fileSpec.Elements.GetString("/UF");
-                if (string.IsNullOrWhiteSpace(name)) name = fileSpec.Elements.GetString("/F");
+                string name = fileSpec?.Elements.GetString("/UF") ?? string.Empty;
+                if (string.IsNullOrWhiteSpace(name)) name = fileSpec?.Elements.GetString("/F") ?? string.Empty;
                 if (string.IsNullOrWhiteSpace(name)) name = $"Page {pageIndex + 1} attachment {annotationIndex + 1}";
-                string description = fileSpec.Elements.GetString("/Desc");
+                string description = fileSpec?.Elements.GetString("/Desc") ?? string.Empty;
                 result.Add(new PdfAttachmentInfo(name, Math.Max(declaredSize, bytes.LongLength), description,
                     bytes, canDecode, string.Empty, IsPageLevel: true, PageNumber: pageIndex + 1,
                     AnnotationIndex: annotationIndex));
