@@ -239,6 +239,7 @@ Verification still required:
 
 
 - [ ] Verify attachment listing and removal both fail safely for over-depth, over-node, and cyclic malformed name trees; verify normal nested attachment add/list/extract/remove remains functional.
+- [ ] Verify two embedded files with the same display filename can be selected and removed independently by their underlying name-tree keys.
 
 ## Latest consolidated verification — 2026-12-09 (authoritative for current source)
 
