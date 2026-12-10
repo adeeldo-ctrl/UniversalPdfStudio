@@ -1,0 +1,7 @@
+# Build output and generated WPF artifacts
+bin/
+obj/
+.vs/
+TestResults/
+*.user
+*.suo

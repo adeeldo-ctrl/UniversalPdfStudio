@@ -1,0 +1,32 @@
+name: Windows x64 build (manual approval only)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore Windows x64 runtime
+        run: dotnet restore UniversalPdfStudio.csproj --runtime win-x64
+
+      - name: Build Release x64
+        run: dotnet build UniversalPdfStudio.csproj --configuration Release --runtime win-x64 --no-restore --property:Platform=x64
+
+      - name: Publish self-contained Windows x64
+        run: dotnet publish UniversalPdfStudio.csproj --configuration Release --runtime win-x64 --self-contained true --no-restore --property:Platform=x64 --output publish
+
+      - name: Upload publish output
+        uses: actions/upload-artifact@v4
+        with:
+          name: PDF-EDITOR-Windows-x64
+          path: publish/
+          if-no-files-found: error
