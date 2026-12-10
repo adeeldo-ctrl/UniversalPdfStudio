@@ -124,6 +124,12 @@ No paid cloud conversion API, subscription SDK, or user-document upload service 
 9. Completion report; ask user before final build.
 
 
+### H. Form input validation
+- [x] Validate required AcroForm values before applying changes.
+- [x] Enforce text-field maximum lengths and reject unknown values in non-editable choice fields.
+- [x] Keep editable choice fields and explicitly unsupported field types from being incorrectly rejected.
+- [x] Add focused regression tests for required fields, text limits, choice values, and unsupported fields. Tests are added but have not yet been run.
+
 ### G. Scanned-document recovery and editable OCR
 - [x] Detect textless / very-low-text-density pages when the user enters Edit PDF and ask permission before automatic OCR.
 - [x] On approval, show an animated scan window with current PDF page, scan-page progress, and recognized-word count; OCR likely scanned pages and rebuild visible editable text before opening the editor.
