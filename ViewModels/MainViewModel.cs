@@ -2226,7 +2226,8 @@ public sealed class MainViewModel : ObservableObject
             visibleEditableText: true,
             progress: progress,
             totalDocumentPages: tab.PageCount,
-            cancellationToken: cancellationToken);
+            cancellationToken: cancellationToken,
+            reviewLowConfidenceWords: ReviewLowConfidenceOcrWords);
 
         cancellationToken.ThrowIfCancellationRequested();
         if (ActiveTab != tab)
@@ -2239,6 +2240,44 @@ public sealed class MainViewModel : ObservableObject
             ? $"Automatic OCR complete — rebuilt {result.RecognizedWordCount} words on {scannedPageIndices.Count} scanned page(s). Review the reconstructed text before saving."
             : "The selected pages were scanned, but no readable text was recognized. The original page content is retained.";
         return (result.RecognizedWordCount, result.UsedFallbackFont);
+    }
+
+    private IReadOnlyDictionary<int, string>? ReviewLowConfidenceOcrWords(
+        int pageNumber,
+        IReadOnlyList<OcrWordReview> words)
+    {
+        if (words.Count == 0) return new Dictionary<int, string>();
+
+        var reviewDialog = new ToolOptionsDialog(
+            ToolDialogKind.ReviewOcrWords,
+            ActiveTab?.PageCount ?? pageNumber,
+            initialPageIndex: pageNumber - 1,
+            ocrReviewWords: words)
+        {
+            Owner = Application.Current.MainWindow
+        };
+
+        // Closing the review dialog with “Use Original Words” keeps the OCR result
+        // unchanged; accepting it applies only non-empty, edited word replacements.
+        if (reviewDialog.ShowDialog() != true)
+            return null;
+
+        string[] correctedLines = reviewDialog.OcrReviewWordLinesResult;
+        if (correctedLines.Length != words.Count)
+            return null;
+
+        var corrections = new Dictionary<int, string>();
+        for (int i = 0; i < words.Count; i++)
+        {
+            string corrected = correctedLines[i].Trim();
+            if (corrected.Length == 0 ||
+                string.Equals(corrected, words[i].Text, StringComparison.Ordinal))
+                continue;
+
+            corrections[words[i].WordIndex] = corrected;
+        }
+
+        return corrections;
     }
 
     // OCR & Compression
@@ -2272,7 +2311,13 @@ public sealed class MainViewModel : ObservableObject
         {
             var tab = ActiveTab ?? throw new InvalidOperationException("No active PDF is open.");
             byte[] sourceBytes = tab.WorkingPdfBytes;
-            var res = await OcrService.RunOcrAsync(sourceBytes, pageIndices, dlg.SelectedOcrLanguage, fontFamily: dlg.SelectedOcrFontFamily, visibleEditableText: dlg.OcrVisibleEditableResult);
+            var res = await OcrService.RunOcrAsync(
+                sourceBytes,
+                pageIndices,
+                dlg.SelectedOcrLanguage,
+                fontFamily: dlg.SelectedOcrFontFamily,
+                visibleEditableText: dlg.OcrVisibleEditableResult,
+                reviewLowConfidenceWords: ReviewLowConfidenceOcrWords);
             if (ActiveTab != tab)
                 throw new OperationCanceledException("The active document changed before OCR could be applied.");
             PushUndoSnapshot();
@@ -2298,7 +2343,7 @@ public sealed class MainViewModel : ObservableObject
                 : $"OCR complete — recognized {wordCount} words and embedded a selectable/searchable text layer. Use Edit PDF to work with recognized text where supported.";
             string confidenceSummary = wordCount == 0
                 ? "No words were recognized, so confidence could not be calculated."
-                : $"Average recognition confidence: {averageConfidence:P0}. Words flagged for review (below 50% confidence): {lowConfidenceWords:N0} of {wordCount:N0}. Low-confidence flags are guidance only; inspect the source scan before relying on the text." +
+                : $"Average recognition confidence: {averageConfidence:P0}. Words flagged for review (below 50% confidence): {lowConfidenceWords:N0} of {wordCount:N0}. Low-confidence words were offered for correction before PDF reconstruction; inspect the source scan before relying on the text." +
                   (string.IsNullOrWhiteSpace(lowConfidenceReview) ? string.Empty : Environment.NewLine + Environment.NewLine + "LOW-CONFIDENCE WORDS (first 50):" + Environment.NewLine + lowConfidenceReview) +
                   (lowConfidenceWords > 50 ? Environment.NewLine + $"...and {lowConfidenceWords - 50:N0} more flagged words." : string.Empty);
             var resDlg = new ToolOptionsDialog(ToolDialogKind.ShowOcrText, ActiveTab.PageCount, ocrText: extracted, ocrQualitySummary: confidenceSummary)
