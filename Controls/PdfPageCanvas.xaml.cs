@@ -485,13 +485,15 @@ public partial class PdfPageCanvas : UserControl
                 return;
             }
 
-            if (ann.IsTextType && ActiveTool == ToolMode.Select)
+            if (ann.IsTextType && ActiveTool == ToolMode.Select &&
+                e.ClickCount >= 2 && !ann.IsNativePdfTextEdit)
             {
-                if (e.ClickCount < 2 || ann.IsNativePdfTextEdit) return;
                 _pendingInlineCaretPoint = e.GetPosition(host);
                 OpenInlineTextEditor(host, ann);
                 return;
             }
+            // A single click on a text annotation selects it and continues into the
+            // common drag handler below, so Select mode supports mouse movement too.
 
             if (ActiveTool is not (ToolMode.Select or ToolMode.MoveContent)) return;
 
