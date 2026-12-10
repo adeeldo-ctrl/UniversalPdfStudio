@@ -22,6 +22,8 @@ public static class PdfAttachmentService
     private const long MaxAttachmentBytes = 25L * 1024 * 1024;
     private const long MaxTotalAddedBytes = 100L * 1024 * 1024;
     private const int MaxAttachmentCount = 250;
+    private const int MaxNameTreeDepth = 32;
+    private const int MaxNameTreeNodes = 2048;
 
     public static IReadOnlyList<PdfAttachmentInfo> List(byte[] pdfBytes)
     {
@@ -31,7 +33,10 @@ public static class PdfAttachmentService
         var result = new List<PdfAttachmentInfo>();
         var root = document.Internals.Catalog.Names.Elements.GetDictionary("/EmbeddedFiles");
         if (root is not null)
-            ReadNameTree(root, result);
+        {
+            int visitedNodes = 0;
+            ReadNameTree(root, result, depth: 0, ref visitedNodes);
+        }
         return result;
     }
 
@@ -144,16 +149,21 @@ public static class PdfAttachmentService
         return target;
     }
 
-    private static void ReadNameTree(PdfDictionary node, List<PdfAttachmentInfo> result)
+    private static void ReadNameTree(PdfDictionary node, List<PdfAttachmentInfo> result, int depth, ref int visitedNodes)
     {
-        if (result.Count >= MaxAttachmentCount)
-            throw new InvalidDataException($"This PDF contains more than {MaxAttachmentCount} document-level attachments. The list was stopped for safety.");
+        if (depth > MaxNameTreeDepth)
+            throw new InvalidDataException($"The PDF attachment name tree exceeds the safe depth limit ({MaxNameTreeDepth}).");
+        if (++visitedNodes > MaxNameTreeNodes)
+            throw new InvalidDataException($"The PDF attachment name tree exceeds the safe node limit ({MaxNameTreeNodes}).");
 
         var names = node.Elements.GetArray("/Names");
         if (names is not null)
         {
             for (int index = 0; index + 1 < names.Elements.Count; index += 2)
             {
+                if (result.Count >= MaxAttachmentCount)
+                    throw new InvalidDataException($"This PDF contains more than {MaxAttachmentCount} document-level attachments. The list was stopped for safety.");
+
                 string key = names.Elements.GetString(index);
                 var specification = names.Elements.GetDictionary(index + 1);
                 if (specification is null) continue;
@@ -192,7 +202,7 @@ public static class PdfAttachmentService
             {
                 var child = kids.Elements.GetDictionary(index);
                 if (child is not null)
-                    ReadNameTree(child, result);
+                    ReadNameTree(child, result, depth + 1, ref visitedNodes);
             }
         }
     }
