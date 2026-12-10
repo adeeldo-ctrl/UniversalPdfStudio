@@ -296,4 +296,54 @@ public sealed class OfficeConversionTests
             if (File.Exists(outputPath)) File.Delete(outputPath);
         }
     }
+    [Fact]
+    public void PdfToPowerPointFlattensTransparentPagePixelsWithoutBlackBackgroundSpecks()
+    {
+        using var sourcePdf = new PdfDocument();
+        var page = sourcePdf.AddPage();
+        page.Width = XUnit.FromPoint(595);
+        page.Height = XUnit.FromPoint(842);
+        var pageBackground = XColor.FromArgb(232, 240, 247);
+
+        using (var graphics = XGraphics.FromPdfPage(page))
+        {
+            graphics.DrawRectangle(new XSolidBrush(pageBackground), 0, 0, page.Width, page.Height);
+            graphics.DrawString("BLACK SPECK REGRESSION", new XFont("Arial", 20, XFontStyleEx.Bold),
+                XBrushes.Black, new XPoint(48, 90));
+            graphics.DrawString("Editable text over a colored page", new XFont("Arial", 12),
+                XBrushes.Black, new XPoint(48, 130));
+        }
+
+        using var pdfStream = new MemoryStream();
+        sourcePdf.Save(pdfStream, false);
+        string outputPath = Path.Combine(Path.GetTempPath(), $"PdfEditor_PowerPointBackground_{Guid.NewGuid():N}.pptx");
+
+        try
+        {
+            OfficeConversionService.PdfToPowerPoint(pdfStream.ToArray(), outputPath, new[] { 0 }, dpi: 96);
+
+            using var archive = System.IO.Compression.ZipFile.OpenRead(outputPath);
+            var pageEntry = archive.GetEntry("ppt/media/page1.png");
+            Assert.NotNull(pageEntry);
+            using var pageStream = pageEntry!.Open();
+            using var bitmap = SKBitmap.Decode(pageStream);
+            Assert.NotNull(bitmap);
+
+            // The slide artwork must be fully opaque; transparent black RGB values
+            // from PDFium must never leak through to PowerPoint as black specks.
+            for (int y = 0; y < bitmap!.Height; y++)
+            for (int x = 0; x < bitmap.Width; x++)
+                Assert.Equal(255, bitmap.GetPixel(x, y).Alpha);
+
+            var untouchedBackground = bitmap.GetPixel(8, 8);
+            Assert.InRange(Math.Abs(untouchedBackground.Red - 232), 0, 3);
+            Assert.InRange(Math.Abs(untouchedBackground.Green - 240), 0, 3);
+            Assert.InRange(Math.Abs(untouchedBackground.Blue - 247), 0, 3);
+        }
+        finally
+        {
+            if (File.Exists(outputPath)) File.Delete(outputPath);
+        }
+    }
+
 }
