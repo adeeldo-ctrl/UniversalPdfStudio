@@ -975,7 +975,7 @@ public partial class MainWindow : Window
         _isPdfEditMode = true;
         NormalActionRibbon.Visibility = Visibility.Collapsed;
         EditPdfRibbon.Visibility = Visibility.Collapsed;
-        ExitEditSidebarButton.Visibility = Visibility.Visible;
+        SetExitEditSidebarButtonVisibility(Visibility.Visible);
         ToolSelectText.IsChecked = true;
         ViewModel.ActiveTool = ToolMode.EditContent;
         UpdateTextContextToolbar();
@@ -1067,11 +1067,17 @@ public partial class MainWindow : Window
         return result;
     }
 
+    private void SetExitEditSidebarButtonVisibility(Visibility visibility)
+    {
+        if (FindName("ExitEditSidebarButton") is FrameworkElement button)
+            button.Visibility = visibility;
+    }
+
     private void ReturnToViewMode()
     {
         _isPdfEditMode = false;
         EditPdfRibbon.Visibility = Visibility.Collapsed;
-        ExitEditSidebarButton.Visibility = Visibility.Collapsed;
+        SetExitEditSidebarButtonVisibility(Visibility.Collapsed);
         bool landingWorkspaceVisible =
             WorkspaceLandingPanel?.Visibility == Visibility.Visible ||
             OrganizePagesPanel?.Visibility == Visibility.Visible ||
