@@ -153,7 +153,8 @@ No paid cloud conversion API, subscription SDK, or user-document upload service 
 - Add only tools that have a real action, clear output, and safe undo/source-preservation behavior.
 - [x] Add Bates/page numbering with prefix, suffix, zero-padding, optional total-page count, font size, and top/bottom alignment.
 - [x] Add optional per-page header and footer text in the same source-preserving export workflow.
-- Evaluate and implement remaining high-value tools where supported: crop/resize pages, flatten annotations/forms, extract images, redact sensitive content, repair/recover readable pages, and batch operations. PDF compression and page split/merge are already available.
+- [x] Add reversible current-page cropping through a validated CropBox workflow; underlying page content and MediaBox remain intact, with undo support.
+- Evaluate and implement remaining high-value tools where supported: page resize, flatten annotations/forms, extract images, redact sensitive content, repair/recover readable pages, and batch operations. PDF compression and page split/merge are already available.
 - Redaction must permanently remove selected content from the saved output (not merely draw a black rectangle); provide a confirmation and preserve the untouched source.
 - Add clear capability messages for unsupported, encrypted, malformed, XFA, and image-only documents. Do not expose decorative or nonfunctional buttons.
 - Keep tools local/offline where practical and document any required Windows capability or optional installed application.
@@ -163,7 +164,8 @@ No paid cloud conversion API, subscription SDK, or user-document upload service 
 The comparison target is workflow coverage and reliability, not copying Adobe branding or promising identical proprietary behavior.
 
 - [ ] **Page organization:** selected-page delete must work from the visible Delete page(s) action, with current-page fallback; retain multi-select, reorder, insert-before/after, duplicate, replace, extract, rotate, and undo.
-- [ ] **Page geometry:** add crop pages with visual crop handles and numeric margins; resize pages to standard/custom sizes with fit, fill, and preserve-content choices.
+- [x] **Page geometry — crop:** add numeric-margin CropBox cropping for the current page; the underlying page content remains recoverable through undo or by clearing the crop.
+- [ ] **Page geometry — resize:** add standard/custom page sizes with fit, fill, and preserve-content choices.
 - [ ] **Review & comments:** add sticky notes, text highlight/underline/strikeout, freehand ink, stamps, and comment list/navigation with save/reopen support.
 - [ ] **Redaction:** implement true content removal (text, vector and image regions), sanitize metadata/hidden content, preview and confirm, and preserve the untouched source. Never substitute a black overlay.
 - [ ] **Document cleanup:** flatten annotations/forms with a reversible source copy; extract embedded images; add page labels, bookmarks/outlines editing, and attachment management.
