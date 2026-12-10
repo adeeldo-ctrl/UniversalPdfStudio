@@ -14,7 +14,7 @@ public sealed record PdfAttachmentInfo(string Name, long SizeBytes, string Descr
 }
 
 /// <summary>
-/// Reads, adds, extracts, and removes document-level embedded files.
+/// Manages document-level embedded files and page-level FileAttachment annotations.
 /// Operations return new PDF bytes; callers decide when to save the working document.
 /// </summary>
 public static class PdfAttachmentService
