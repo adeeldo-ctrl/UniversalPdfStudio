@@ -839,7 +839,7 @@ public partial class PdfPageCanvas : UserControl
     {
         return new Polyline
         {
-            Points = new PointCollection(ann.InkPoints.Select(p => new Point(p.X, p.Y))),
+            Points = new PointCollection(ann.InkPoints.Select(p => new Point(p.X * ann.Width, p.Y * ann.Height))),
             Stroke = ParseBrush(ann.ColorHex, ann.Opacity),
             StrokeThickness = ann.StrokeThickness,
             StrokeStartLineCap = PenLineCap.Round,
@@ -987,7 +987,9 @@ public partial class PdfPageCanvas : UserControl
                 Height = Math.Max(4, maxY - minY),
                 ColorHex = ActiveColorHex,
                 StrokeThickness = 2.5,
-                InkPoints = _inkStrokePoints.Select(p => new InkPoint(p.X - minX, p.Y - minY)).ToList()
+                InkPoints = _inkStrokePoints.Select(p => new InkPoint(
+                    (p.X - minX) / Math.Max(4, maxX - minX),
+                    (p.Y - minY) / Math.Max(4, maxY - minY))).ToList()
             };
             _inkStrokePoints.Clear();
             AnnotationCreated?.Invoke(_vm, ink);
