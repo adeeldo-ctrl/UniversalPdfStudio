@@ -97,6 +97,7 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 - [ ] Compare identical PDFs and confirm no false differences.
 - [ ] Compare scanned/image-only PDFs with inserted, removed, and reordered pages; confirm visual fingerprints align matching pages and the rendered diff still reports actual content changes.
 - [ ] Compare text-only, image-only, layout, rotation, page-size, page-order, inserted-page, and removed-page changes.
+- [ ] Verify word-order-aware diff for repeated-word insertion, deletion, and reordering; confirm large text pages take the bounded fallback without excessive allocation.
 - [ ] Verify the Compare PDFs dialog selects two independent files, shows page statuses, side-by-side previews, visual diff preview, text differences, and exports a TXT report.
 - [ ] Verify shared zoom/pan, side-by-side, adjustable-opacity overlay, timed blink, adjustable visual-difference sensitivity, and inserted/reordered-page alignment.
 - [ ] Export the comparison report and confirm neither input PDF was modified.
