@@ -1,0 +1,230 @@
+using System.IO;
+using PdfSharp.Pdf;
+using PdfSharp.Pdf.Advanced;
+using PdfSharp.Pdf.IO;
+
+namespace UniversalPdfStudio.Services;
+
+public sealed record PdfAttachmentInfo(string Name, long SizeBytes, string Description, byte[] Data)
+{
+    public string DisplayName => $"{Name}  ·  {FormatSize(SizeBytes)}";
+    private static string FormatSize(long bytes) => bytes >= 1024 * 1024
+        ? $"{bytes / 1024d / 1024d:0.##} MB"
+        : bytes >= 1024 ? $"{bytes / 1024d:0.##} KB" : $"{bytes} bytes";
+}
+
+/// <summary>
+/// Reads, adds, extracts, and removes document-level embedded files.
+/// Operations return new PDF bytes; callers decide when to save the working document.
+/// </summary>
+public static class PdfAttachmentService
+{
+    private const long MaxAttachmentBytes = 25L * 1024 * 1024;
+    private const long MaxTotalAddedBytes = 100L * 1024 * 1024;
+    private const int MaxAttachmentCount = 250;
+
+    public static IReadOnlyList<PdfAttachmentInfo> List(byte[] pdfBytes)
+    {
+        ValidatePdf(pdfBytes);
+        using var input = new MemoryStream(pdfBytes, writable: false);
+        using var document = PdfReader.Open(input, PdfDocumentOpenMode.Import);
+        var result = new List<PdfAttachmentInfo>();
+        var root = document.Internals.Catalog.Names.Elements.GetDictionary("/EmbeddedFiles");
+        if (root is not null)
+            ReadNameTree(root, result);
+        return result;
+    }
+
+    public static byte[] Add(byte[] pdfBytes, IEnumerable<string> filePaths)
+    {
+        ValidatePdf(pdfBytes);
+        var paths = filePaths.Where(path => !string.IsNullOrWhiteSpace(path) && File.Exists(path)).ToList();
+        if (paths.Count == 0)
+            throw new ArgumentException("Select at least one existing file to attach.", nameof(filePaths));
+
+        var additions = new List<(string Name, byte[] Bytes)>();
+        long totalBytes = 0;
+        foreach (string path in paths)
+        {
+            var info = new FileInfo(path);
+            if (info.Length > MaxAttachmentBytes)
+                throw new InvalidDataException($"{info.Name} exceeds the 25 MB per-file attachment limit.");
+            totalBytes += info.Length;
+            if (totalBytes > MaxTotalAddedBytes)
+                throw new InvalidDataException("The selected attachments exceed the 100 MB total addition limit.");
+            additions.Add((Path.GetFileName(path), File.ReadAllBytes(path)));
+        }
+
+        using var input = new MemoryStream(pdfBytes, writable: false);
+        using var document = PdfReader.Open(input, PdfDocumentOpenMode.Modify);
+        var existing = new HashSet<string>(List(pdfBytes).Select(item => item.Name), StringComparer.OrdinalIgnoreCase);
+        if (existing.Count + additions.Count > MaxAttachmentCount)
+            throw new InvalidDataException($"A PDF can contain at most {MaxAttachmentCount} managed attachments.");
+
+        foreach (var addition in additions)
+        {
+            string uniqueName = MakeUniqueName(addition.Name, existing);
+            using var fileStream = new MemoryStream(addition.Bytes, writable: false);
+#pragma warning disable CS0618
+            document.AddEmbeddedFile(uniqueName, fileStream);
+#pragma warning restore CS0618
+            existing.Add(uniqueName);
+        }
+
+        return SaveToBytes(document);
+    }
+
+    public static byte[] Remove(byte[] pdfBytes, string attachmentName)
+    {
+        ValidatePdf(pdfBytes);
+        if (string.IsNullOrWhiteSpace(attachmentName))
+            throw new ArgumentException("Choose an attachment to remove.", nameof(attachmentName));
+
+        using var input = new MemoryStream(pdfBytes, writable: false);
+        using var document = PdfReader.Open(input, PdfDocumentOpenMode.Modify);
+        var root = document.Internals.Catalog.Names.Elements.GetDictionary("/EmbeddedFiles");
+        if (root is null || !RemoveFromNameTree(root, attachmentName, document.Internals.Catalog))
+            throw new FileNotFoundException($"The embedded attachment '{attachmentName}' was not found.");
+
+        return SaveToBytes(document);
+    }
+
+    public static string Extract(PdfAttachmentInfo attachment, string outputPath)
+    {
+        ArgumentNullException.ThrowIfNull(attachment);
+        if (string.IsNullOrWhiteSpace(outputPath))
+            throw new ArgumentException("Choose an output file path.", nameof(outputPath));
+        if (attachment.Data.LongLength > MaxAttachmentBytes)
+            throw new InvalidDataException("This attachment exceeds the 25 MB extraction limit.");
+
+        string safeName = Path.GetFileName(attachment.Name);
+        if (string.IsNullOrWhiteSpace(safeName) || safeName is "." or "..")
+            throw new InvalidDataException("The attachment has an invalid file name.");
+
+        string target = Path.GetFullPath(outputPath);
+        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+        File.WriteAllBytes(target, attachment.Data);
+        return target;
+    }
+
+    private static void ReadNameTree(PdfDictionary node, List<PdfAttachmentInfo> result)
+    {
+        if (result.Count >= MaxAttachmentCount)
+            throw new InvalidDataException($"This PDF contains more than {MaxAttachmentCount} document-level attachments. The list was stopped for safety.");
+
+        var names = node.Elements.GetArray("/Names");
+        if (names is not null)
+        {
+            for (int index = 0; index + 1 < names.Elements.Count; index += 2)
+            {
+                string key = names.Elements.GetString(index);
+                var specification = names.Elements.GetDictionary(index + 1);
+                if (specification is null) continue;
+
+                var embeddedFiles = specification.Elements.GetDictionary("/EF");
+                var stream = embeddedFiles?.Elements.GetDictionary("/F")
+                    ?? embeddedFiles?.Elements.GetDictionary("/UF");
+                byte[] bytes = stream?.Stream?.UnfilteredValue ?? [];
+                string name = specification.Elements.GetString("/UF");
+                if (string.IsNullOrWhiteSpace(name))
+                    name = specification.Elements.GetString("/F");
+                if (string.IsNullOrWhiteSpace(name))
+                    name = key;
+                string description = specification.Elements.GetString("/Desc");
+                result.Add(new PdfAttachmentInfo(name, bytes.LongLength, description, bytes));
+            }
+        }
+
+        var kids = node.Elements.GetArray("/Kids");
+        if (kids is not null)
+        {
+            for (int index = 0; index < kids.Elements.Count; index++)
+            {
+                var child = kids.Elements.GetDictionary(index);
+                if (child is not null)
+                    ReadNameTree(child, result);
+            }
+        }
+    }
+
+    private static bool RemoveFromNameTree(PdfDictionary node, string name, PdfCatalog catalog)
+    {
+        var names = node.Elements.GetArray("/Names");
+        if (names is not null)
+        {
+            for (int index = 0; index + 1 < names.Elements.Count; index += 2)
+            {
+                string key = names.Elements.GetString(index);
+                var specItem = names.Elements[index + 1];
+                var specification = names.Elements.GetDictionary(index + 1);
+                string displayName = specification?.Elements.GetString("/UF") ?? string.Empty;
+                if (string.IsNullOrWhiteSpace(displayName))
+                    displayName = specification?.Elements.GetString("/F") ?? key;
+
+                if (!string.Equals(key, name, StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(displayName, name, StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                var associatedFiles = catalog.Elements.GetArray("/AF");
+                if (associatedFiles is not null)
+                {
+                    for (int afIndex = associatedFiles.Elements.Count - 1; afIndex >= 0; afIndex--)
+                    {
+                        var associated = associatedFiles.Elements[afIndex];
+                        if (ReferenceEquals(associated, specItem) ||
+                            associated is PdfReference associatedReference &&
+                            specItem is PdfReference specReference &&
+                            associatedReference.ObjectID.Equals(specReference.ObjectID))
+                            associatedFiles.Elements.RemoveAt(afIndex);
+                    }
+                }
+
+                names.Elements.RemoveAt(index + 1);
+                names.Elements.RemoveAt(index);
+                return true;
+            }
+        }
+
+        var kids = node.Elements.GetArray("/Kids");
+        if (kids is not null)
+        {
+            for (int index = 0; index < kids.Elements.Count; index++)
+            {
+                var child = kids.Elements.GetDictionary(index);
+                if (child is not null && RemoveFromNameTree(child, name, catalog))
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    private static string MakeUniqueName(string name, HashSet<string> existing)
+    {
+        string safe = Path.GetFileName(name);
+        if (string.IsNullOrWhiteSpace(safe))
+            safe = "attachment.bin";
+        if (!existing.Contains(safe)) return safe;
+
+        string extension = Path.GetExtension(safe);
+        string stem = Path.GetFileNameWithoutExtension(safe);
+        for (int suffix = 2; suffix < 10000; suffix++)
+        {
+            string candidate = $"{stem} ({suffix}){extension}";
+            if (!existing.Contains(candidate)) return candidate;
+        }
+        throw new InvalidOperationException("Could not create a unique attachment name.");
+    }
+
+    private static byte[] SaveToBytes(PdfDocument document)
+    {
+        using var output = new MemoryStream();
+        document.Save(output, false);
+        return output.ToArray();
+    }
+
+    private static void ValidatePdf(byte[] pdfBytes)
+    {
+        if (pdfBytes is null || pdfBytes.Length == 0)
+            throw new InvalidDataException("The active PDF is empty.");
+    }
+}
