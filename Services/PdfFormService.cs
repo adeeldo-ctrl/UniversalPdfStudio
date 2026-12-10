@@ -114,6 +114,33 @@ public static class PdfFormService
         return options;
     }
 
+    /// <summary>Validates required values, text limits, and supported choice options before writing form data.</summary>
+    public static IReadOnlyList<string> ValidateFields(IEnumerable<PdfFormFieldViewModel> fields)
+    {
+        ArgumentNullException.ThrowIfNull(fields);
+        var errors = new List<string>();
+
+        foreach (var field in fields.Where(item => item.IsEnabled && !item.IsUnsupported))
+        {
+            string label = string.IsNullOrWhiteSpace(field.DisplayName) ? field.Name : field.DisplayName;
+            if (field.IsRequired &&
+                (field.IsCheckBox ? !field.IsChecked : string.IsNullOrWhiteSpace(field.Value)))
+            {
+                errors.Add($"{label}: a value is required.");
+                continue;
+            }
+
+            if (field.IsTextField && field.MaxLength > 0 && field.Value.Length > field.MaxLength)
+                errors.Add($"{label}: enter no more than {field.MaxLength} characters.");
+
+            if (field.IsChoiceField && !field.IsEditableChoice && field.Options.Count > 0 &&
+                !field.Options.Contains(field.Value, StringComparer.Ordinal))
+                errors.Add($"{label}: select one of the available options.");
+        }
+
+        return errors;
+    }
+
     public static byte[] FillFields(byte[] pdfBytes, IEnumerable<PdfFormFieldViewModel> fields)
     {
         if (pdfBytes is null || pdfBytes.Length == 0)
