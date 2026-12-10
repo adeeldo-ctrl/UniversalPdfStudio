@@ -24,6 +24,15 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 - [ ] Excel/Word/PowerPoint → PDF: verify native Office conversion, LibreOffice fallback, and the built-in fallback warning when neither is available.
 - [ ] Open exported files in their target applications and verify package integrity and formatting.
 
+## Embedded attachments
+- [ ] Open a PDF with existing document-level attachments; verify names and sizes are listed without launching the embedded files.
+- [ ] Add one and multiple files, including duplicate filenames; save, close, reopen, and verify the attachment list and contents in PDF EDITOR and another PDF viewer.
+- [ ] Extract a selected attachment to a user-chosen path and verify the extracted bytes match the embedded file.
+- [ ] Remove one attachment; save, close, reopen, and confirm it is absent from the EmbeddedFiles name tree and Associated Files catalog array.
+- [ ] Verify undo restores an attachment removal/addition before saving.
+- [ ] Verify 25 MB per-file and 100 MB total-addition limits, oversized existing attachment handling, Unicode filenames, nested name trees, encrypted/malformed PDFs, and source preservation.
+- [ ] Confirm page-level FileAttachment annotations are clearly distinguished from document-level embedded files and are not falsely reported as managed.
+
 ## Document inspection
 - [ ] Open Document > Document Properties and verify metadata fields and per-page dimensions/rotation are displayed accurately, including the 30-page preview limit.
 - [ ] Confirm inspection leaves the original file bytes and on-disk document unchanged.
