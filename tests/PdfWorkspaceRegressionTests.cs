@@ -8,7 +8,7 @@ using UniversalPdfStudio.Services;
 using UniversalPdfStudio.Models;
 using SkiaSharp;
 using Xunit;
-using UglyToad.PdfPig;
+using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
 
 namespace UniversalPdfStudio.Tests;
 
@@ -366,7 +366,7 @@ public sealed class PdfWorkspaceRegressionTests
 
         byte[] result = PdfEditorService.BakeAnnotations(source, new[] { edit });
 
-        using var parsed = UglyToad.PdfPig.PdfDocument.Open(new MemoryStream(result));
+        using var parsed = PdfPigDocument.Open(new MemoryStream(result));
         string extractedText = parsed.GetPage(1).Text;
         Assert.Contains("first", extractedText);
         Assert.Contains("second", extractedText);
