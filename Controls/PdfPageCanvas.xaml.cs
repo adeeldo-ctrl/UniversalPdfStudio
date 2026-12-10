@@ -209,7 +209,7 @@ public partial class PdfPageCanvas : UserControl
     private void RebuildDetectedLayer()
     {
         DetectedLayer.Children.Clear();
-        if (_vm is null || ActiveTool is not (ToolMode.Select or ToolMode.EditContent or ToolMode.SelectImage or ToolMode.MoveContent))
+        if (_vm is null || ActiveTool is not (ToolMode.EditContent or ToolMode.SelectImage or ToolMode.MoveContent))
         {
             DetectedLayer.IsHitTestVisible = false;
             AnnotationLayer.Background = Brushes.Transparent;
@@ -220,7 +220,7 @@ public partial class PdfPageCanvas : UserControl
         AnnotationLayer.Background = null;
         DetectedLayer.IsHitTestVisible = true;
 
-        if (ActiveTool is ToolMode.Select or ToolMode.EditContent or ToolMode.MoveContent)
+        if (ActiveTool is ToolMode.EditContent or ToolMode.MoveContent)
         foreach (var tb in _vm.DetectedTextBlocks)
         {
             if (tb.IsEdited) continue;
@@ -282,7 +282,7 @@ public partial class PdfPageCanvas : UserControl
             DetectedLayer.Children.Add(border);
         }
 
-        if (ActiveTool is ToolMode.Select or ToolMode.SelectImage or ToolMode.MoveContent)
+        if (ActiveTool is ToolMode.SelectImage or ToolMode.MoveContent)
         foreach (var img in _vm.DetectedImages)
         {
             if (img.IsEdited) continue;
