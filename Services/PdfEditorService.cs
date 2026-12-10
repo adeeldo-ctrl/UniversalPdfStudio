@@ -58,6 +58,44 @@ public static class PdfEditorService
         return outMs.ToArray();
     }
 
+    /// <summary>
+    /// Applies a non-destructive PDF page CropBox to the requested pages.
+    /// The underlying MediaBox and page content remain intact and can be restored by clearing the CropBox.
+    /// Margins are measured in PDF points from the visible page edges.
+    /// </summary>
+    public static byte[] CropPages(byte[] pdfBytes, IReadOnlyCollection<int> pageIndices,
+        double left, double top, double right, double bottom)
+    {
+        ArgumentNullException.ThrowIfNull(pdfBytes);
+        ArgumentNullException.ThrowIfNull(pageIndices);
+        if (pdfBytes.Length == 0)
+            throw new InvalidDataException("The source PDF is empty.");
+        if (new[] { left, top, right, bottom }.Any(value => !double.IsFinite(value) || value < 0))
+            throw new ArgumentOutOfRangeException(nameof(left), "Crop margins must be finite, non-negative point values.");
+
+        using var input = new MemoryStream(pdfBytes, writable: false);
+        using var document = PdfReader.Open(input, PdfDocumentOpenMode.Modify);
+        var indices = pageIndices.Distinct().Order().ToList();
+        if (indices.Count == 0 || indices.Any(index => index < 0 || index >= document.PageCount))
+            throw new ArgumentOutOfRangeException(nameof(pageIndices), "Select at least one valid page.");
+
+        foreach (int index in indices)
+        {
+            var page = document.Pages[index];
+            double width = page.Width.Point;
+            double height = page.Height.Point;
+            if (left + right >= width || top + bottom >= height)
+                throw new ArgumentException($"Crop margins leave no visible content on page {index + 1}.");
+
+            // PDF page coordinates use a bottom-left origin.
+            page.CropBox = new PdfRectangle(left, bottom, width - right, height - top);
+        }
+
+        using var output = new MemoryStream();
+        document.Save(output, false);
+        return output.ToArray();
+    }
+
     public static byte[] DeletePages(byte[] pdfBytes, IReadOnlyCollection<int> pageIndices)
     {
         using var inMs = new MemoryStream(pdfBytes);
