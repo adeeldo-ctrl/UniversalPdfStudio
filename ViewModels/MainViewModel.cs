@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Windows;
+using System.Windows.Controls;
 using Microsoft.Win32;
 using UniversalPdfStudio.Dialogs;
 using UniversalPdfStudio.Infrastructure;
@@ -1547,6 +1548,91 @@ public sealed class MainViewModel : ObservableObject
                 OpenPdfBytesInNewTab(merged, null, "Merged_Document.pdf", isDirty: true);
             }
         });
+    }
+
+    public void EditDocumentMetadata()
+    {
+        if (ActiveTab is null) return;
+
+        try
+        {
+            var current = PdfDocumentInfoService.Inspect(ActiveTab.WorkingPdfBytes);
+            var panel = new StackPanel { Margin = new Thickness(18) };
+            panel.Children.Add(new TextBlock
+            {
+                Text = "Edit standard PDF information. The original document will remain unchanged.",
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 0, 0, 12)
+            });
+
+            TextBox AddField(string label, string value)
+            {
+                panel.Children.Add(new TextBlock { Text = label, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 8, 0, 3) });
+                var input = new TextBox { Text = value, MinWidth = 420, Height = 30, VerticalContentAlignment = VerticalAlignment.Center };
+                panel.Children.Add(input);
+                return input;
+            }
+
+            var title = AddField("Title", current.Title);
+            var author = AddField("Author", current.Author);
+            var subject = AddField("Subject", current.Subject);
+            var keywords = AddField("Keywords (comma-separated)", current.Keywords);
+
+            var buttons = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                HorizontalAlignment = HorizontalAlignment.Right,
+                Margin = new Thickness(0, 18, 0, 0)
+            };
+            var save = new Button { Content = "Save Copy...", MinWidth = 110, Height = 32, Margin = new Thickness(0, 0, 8, 0), IsDefault = true };
+            var cancel = new Button { Content = "Cancel", MinWidth = 85, Height = 32, IsCancel = true };
+            buttons.Children.Add(save);
+            buttons.Children.Add(cancel);
+            panel.Children.Add(buttons);
+
+            var dialog = new Window
+            {
+                Title = "Edit PDF Metadata",
+                Content = panel,
+                Width = 500,
+                SizeToContent = SizeToContent.Height,
+                ResizeMode = ResizeMode.NoResize,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                Owner = Application.Current?.MainWindow
+            };
+            save.Click += (_, _) => dialog.DialogResult = true;
+            if (dialog.ShowDialog() != true) return;
+
+            var outputDialog = new SaveFileDialog
+            {
+                Filter = "PDF Document (*.pdf)|*.pdf",
+                FileName = Path.GetFileNameWithoutExtension(ActiveTab.DisplayName) + "_metadata.pdf",
+                Title = "Save PDF with Updated Metadata"
+            };
+            if (outputDialog.ShowDialog() != true) return;
+
+            byte[] source = ActiveTab.WorkingPdfBytes.ToArray();
+            byte[] updated = PdfDocumentInfoService.UpdateMetadata(source, title.Text, author.Text, subject.Text, keywords.Text);
+            string tempPath = outputDialog.FileName + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                File.WriteAllBytes(tempPath, updated);
+                File.Move(tempPath, outputDialog.FileName, overwrite: true);
+            }
+            finally
+            {
+                if (File.Exists(tempPath)) File.Delete(tempPath);
+            }
+
+            OpenPdfBytesInNewTab(updated, outputDialog.FileName, Path.GetFileName(outputDialog.FileName), isDirty: false);
+            StatusMessage = "Updated PDF metadata saved as a separate copy.";
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = "Could not update PDF metadata.";
+            MessageBox.Show($"Metadata could not be updated. The original PDF was not overwritten.\n\n{ex.Message}",
+                "Edit PDF Metadata", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
     }
 
     public void ShowDocumentInfo()
