@@ -2206,7 +2206,8 @@ public sealed class MainViewModel : ObservableObject
 
     public async Task<(int RecognizedWords, bool UsedFallbackFont)> RunAutomaticEditableOcrAsync(
         IReadOnlyList<int> scannedPageIndices,
-        IProgress<OcrProgressUpdate> progress)
+        IProgress<OcrProgressUpdate> progress,
+        CancellationToken cancellationToken = default)
     {
         var tab = ActiveTab ?? throw new InvalidOperationException("No active PDF is open.");
         if (scannedPageIndices.Count == 0) return (0, false);
@@ -2215,16 +2216,23 @@ public sealed class MainViewModel : ObservableObject
         if (languages.Count == 0)
             throw new InvalidOperationException("Windows OCR language packs are not installed. Install a language pack to make scanned text editable.");
 
-        PushUndoSnapshot();
+        cancellationToken.ThrowIfCancellationRequested();
+        byte[] originalBytes = tab.WorkingPdfBytes;
         var result = await OcrService.RunOcrAsync(
-            tab.WorkingPdfBytes,
+            originalBytes,
             scannedPageIndices,
             languageTag: null,
             fontFamily: "Arial",
             visibleEditableText: true,
             progress: progress,
-            totalDocumentPages: tab.PageCount);
+            totalDocumentPages: tab.PageCount,
+            cancellationToken: cancellationToken);
 
+        cancellationToken.ThrowIfCancellationRequested();
+        if (ActiveTab != tab)
+            throw new OperationCanceledException("The active document changed before OCR could be applied.", cancellationToken);
+
+        PushUndoSnapshot();
         tab.WorkingPdfBytes = result.SearchablePdfBytes;
         await ReloadTabPagesAsync(tab, preserveAnnotations: true);
         StatusMessage = result.RecognizedWordCount > 0
