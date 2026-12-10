@@ -101,6 +101,34 @@ public static class PdfEditorService
         return output.ToArray();
     }
 
+    /// <summary>
+    /// Restores the selected pages' visible area to their full MediaBox.
+    /// This does not alter or discard any page content.
+    /// </summary>
+    public static byte[] ResetCropPages(byte[] pdfBytes, IReadOnlyCollection<int> pageIndices)
+    {
+        ArgumentNullException.ThrowIfNull(pdfBytes);
+        ArgumentNullException.ThrowIfNull(pageIndices);
+        if (pdfBytes.Length == 0)
+            throw new InvalidDataException("The source PDF is empty.");
+
+        using var input = new MemoryStream(pdfBytes, writable: false);
+        using var document = PdfReader.Open(input, PdfDocumentOpenMode.Modify);
+        var indices = pageIndices.Distinct().Order().ToList();
+        if (indices.Count == 0 || indices.Any(index => index < 0 || index >= document.PageCount))
+            throw new ArgumentOutOfRangeException(nameof(pageIndices), "Select at least one valid page.");
+
+        foreach (int index in indices)
+        {
+            var page = document.Pages[index];
+            page.CropBox = page.MediaBox;
+        }
+
+        using var output = new MemoryStream();
+        document.Save(output, false);
+        return output.ToArray();
+    }
+
     public static byte[] DeletePages(byte[] pdfBytes, IReadOnlyCollection<int> pageIndices)
     {
         using var inMs = new MemoryStream(pdfBytes);
