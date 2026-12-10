@@ -278,7 +278,8 @@ This is the execution checklist for completing the remaining scope. Work in this
 - [ ] Preserve an untouched original page-image layer and never silently replace the source scan.
 
 ### Step 4 — Improve editable OCR reconstruction
-- [ ] Add OCR confidence review and in-place correction before applying reconstruction.
+- [x] Add aggregate OCR confidence reporting and a page-labelled list of the first 50 words below 50% confidence to the post-recognition review.
+- [ ] Add editable in-place correction of recognized words before reconstruction is applied; the current review list is advisory and does not alter OCR output.
 - [ ] Improve line/word geometry, spacing, columns, alignment, font size, weight, slant, and color estimation.
 - [ ] Add safer masking fallback for tables, ruled forms, colored backgrounds, and graphics so neighboring content is not erased.
 - [ ] Implement script-aware Urdu/Arabic right-to-left shaping, joining, and ligature handling.
