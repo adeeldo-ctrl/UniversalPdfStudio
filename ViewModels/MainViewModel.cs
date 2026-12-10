@@ -2323,7 +2323,8 @@ public sealed class MainViewModel : ObservableObject
     // OCR & Compression
     public async Task RunOcrAsync()
     {
-        if (ActiveTab is null) return;
+        var tab = ActiveTab;
+        if (tab is null) return;
         var langs = OcrService.GetAvailableLanguages();
         if (langs.Count == 0)
         {
@@ -2331,14 +2332,13 @@ public sealed class MainViewModel : ObservableObject
             return;
         }
 
-        var dlg = new ToolOptionsDialog(ToolDialogKind.OcrPdf, ActiveTab.PageCount, langs) { Owner = Application.Current.MainWindow };
+        var dlg = new ToolOptionsDialog(ToolDialogKind.OcrPdf, tab.PageCount, langs) { Owner = Application.Current.MainWindow };
         if (dlg.ShowDialog() != true) return;
 
         var rangeInput = dlg.OcrRangeResult.Trim();
         var pageIndices = string.IsNullOrEmpty(rangeInput) || rangeInput.Equals("all", StringComparison.OrdinalIgnoreCase)
-            ? Enumerable.Range(0, ActiveTab.PageCount).ToList()
-            : PageRangeParser.Parse(rangeInput, ActiveTab.PageCount);
-
+            ? Enumerable.Range(0, tab.PageCount).ToList()
+            : PageRangeParser.Parse(rangeInput, tab.PageCount);
         if (pageIndices.Count == 0) return;
 
         string? extracted = null;
@@ -2346,35 +2346,71 @@ public sealed class MainViewModel : ObservableObject
         double averageConfidence = 0;
         int lowConfidenceWords = 0;
         string lowConfidenceReview = string.Empty;
+        using var cancellation = new CancellationTokenSource();
+        var owner = Application.Current.MainWindow;
+        bool ownerWasEnabled = owner?.IsEnabled ?? true;
+        var scanWindow = new OcrScanningWindow(pageIndices.Count, tab.PageCount) { Owner = owner };
+        scanWindow.CancelRequested += (_, _) => cancellation.Cancel();
 
-        await RunBusyAsync("Running Windows OCR on PDF pages...", async () =>
+        try
         {
-            var tab = ActiveTab ?? throw new InvalidOperationException("No active PDF is open.");
-            byte[] sourceBytes = tab.WorkingPdfBytes;
-            var res = await OcrService.RunOcrAsync(
-                sourceBytes,
+            if (owner is not null) owner.IsEnabled = false;
+            scanWindow.Show();
+            var progress = new Progress<OcrProgressUpdate>(scanWindow.Report);
+            var result = await OcrService.RunOcrAsync(
+                tab.WorkingPdfBytes,
                 pageIndices,
                 dlg.SelectedOcrLanguage,
                 fontFamily: dlg.SelectedOcrFontFamily,
                 visibleEditableText: dlg.OcrVisibleEditableResult,
+                progress: progress,
+                totalDocumentPages: tab.PageCount,
+                cancellationToken: cancellation.Token,
                 reviewLowConfidenceWords: ReviewLowConfidenceOcrWords);
+
+            cancellation.Token.ThrowIfCancellationRequested();
             if (ActiveTab != tab)
-                throw new OperationCanceledException("The active document changed before OCR could be applied.");
+                throw new OperationCanceledException("The active document changed before OCR could be applied.", cancellation.Token);
+
             PushUndoSnapshot();
-            tab.WorkingPdfBytes = res.SearchablePdfBytes;
+            tab.WorkingPdfBytes = result.SearchablePdfBytes;
             tab.IsDirty = true;
-            extracted = res.ExtractedText;
-            wordCount = res.RecognizedWordCount;
-            averageConfidence = res.AverageConfidence;
-            lowConfidenceWords = res.LowConfidenceWordCount;
-            lowConfidenceReview = res.LowConfidenceReview;
-            foreach (var p in tab.Pages)
+            extracted = result.ExtractedText;
+            wordCount = result.RecognizedWordCount;
+            averageConfidence = result.AverageConfidence;
+            lowConfidenceWords = result.LowConfidenceWordCount;
+            lowConfidenceReview = result.LowConfidenceReview;
+            foreach (var page in tab.Pages)
             {
-                p.DetectedTextBlocks.Clear();
-                p.DetectedImages.Clear();
+                page.DetectedTextBlocks.Clear();
+                page.DetectedImages.Clear();
             }
             await ReloadTabPagesAsync(tab, preserveAnnotations: true);
-        });
+            scanWindow.Complete(wordCount);
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+            scanWindow.CloseAfterFailure();
+            StatusMessage = "OCR cancelled. The active PDF was not changed.";
+            return;
+        }
+        catch (Exception ex)
+        {
+            scanWindow.CloseAfterFailure();
+            StatusMessage = "OCR could not be completed.";
+            MessageBox.Show(
+                "OCR could not finish. No completed OCR result was applied to the active PDF.\n\n" + ex.Message,
+                "OCR Failed", MessageBoxButton.OK, MessageBoxImage.Error);
+            return;
+        }
+        finally
+        {
+            if (owner is not null)
+            {
+                owner.IsEnabled = ownerWasEnabled;
+                if (ownerWasEnabled) owner.Activate();
+            }
+        }
 
         if (extracted is not null)
         {
@@ -2386,11 +2422,11 @@ public sealed class MainViewModel : ObservableObject
                 : $"Average recognition confidence: {averageConfidence:P0}. Words flagged for review (below 50% confidence): {lowConfidenceWords:N0} of {wordCount:N0}. Low-confidence words were offered for correction before PDF reconstruction; inspect the source scan before relying on the text." +
                   (string.IsNullOrWhiteSpace(lowConfidenceReview) ? string.Empty : Environment.NewLine + Environment.NewLine + "LOW-CONFIDENCE WORDS (first 50):" + Environment.NewLine + lowConfidenceReview) +
                   (lowConfidenceWords > 50 ? Environment.NewLine + $"...and {lowConfidenceWords - 50:N0} more flagged words." : string.Empty);
-            var resDlg = new ToolOptionsDialog(ToolDialogKind.ShowOcrText, ActiveTab.PageCount, ocrText: extracted, ocrQualitySummary: confidenceSummary)
+            var resultDialog = new ToolOptionsDialog(ToolDialogKind.ShowOcrText, tab.PageCount, ocrText: extracted, ocrQualitySummary: confidenceSummary)
             {
-                Owner = Application.Current.MainWindow
+                Owner = owner
             };
-            resDlg.ShowDialog();
+            resultDialog.ShowDialog();
         }
     }
 
