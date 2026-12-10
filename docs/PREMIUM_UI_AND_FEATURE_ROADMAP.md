@@ -288,7 +288,9 @@ This is the execution checklist for completing the remaining scope. Work in this
 - [ ] Complete page-resize presets/custom dimensions and safe handling of rotated pages, annotations, and form widgets.
 - [ ] Verify Fit and Fill transforms preserve vector/text content and expected clipping/margins.
 - [ ] Add page labels and bookmarks/outlines editing where supported.
-- [x] Add a read-only metadata/page-geometry inspection service (title, author, subject, keywords, creator, producer, page count, page dimensions, and rotation); it opens in import mode and does not save or alter the source. UI integration and editable metadata remain pending.
+- [x] Add a read-only metadata/page-geometry inspection service (title, author, subject, keywords, creator, producer, page count, page dimensions, and rotation); it opens in import mode and does not save or alter the source.
+- [x] Expose Document Properties from the Document menu, including a bounded page-geometry summary for long PDFs.
+- [ ] Add attachment management and editable metadata support.
 - [ ] Add attachment management and expose document metadata inspection in the interface.
 - [ ] Verify embedded image extraction and unsupported image-stream reporting.
 
