@@ -70,13 +70,26 @@ public static class PdfAttachmentService
         long totalBytes = 0;
         foreach (string path in paths)
         {
-            var info = new FileInfo(path);
-            if (info.Length > MaxAttachmentBytes)
-                throw new InvalidDataException($"{info.Name} exceeds the 25 MB per-file attachment limit.");
-            totalBytes += info.Length;
-            if (totalBytes > MaxTotalAddedBytes)
-                throw new InvalidDataException("The selected attachments exceed the 100 MB total addition limit.");
-            additions.Add((Path.GetFileName(path), File.ReadAllBytes(path)));
+            string fileName = Path.GetFileName(path);
+            using var source = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            if (source.Length > MaxAttachmentBytes)
+                throw new InvalidDataException($"{fileName} exceeds the 25 MB per-file attachment limit.");
+
+            using var buffer = new MemoryStream();
+            byte[] chunk = new byte[81920];
+            long fileBytes = 0;
+            int read;
+            while ((read = source.Read(chunk, 0, chunk.Length)) > 0)
+            {
+                fileBytes += read;
+                totalBytes += read;
+                if (fileBytes > MaxAttachmentBytes)
+                    throw new InvalidDataException($"{fileName} grew beyond the 25 MB per-file attachment limit while being read.");
+                if (totalBytes > MaxTotalAddedBytes)
+                    throw new InvalidDataException("The selected attachments exceed the 100 MB total addition limit.");
+                buffer.Write(chunk, 0, read);
+            }
+            additions.Add((fileName, buffer.ToArray()));
         }
 
         using var input = new MemoryStream(pdfBytes, writable: false);
