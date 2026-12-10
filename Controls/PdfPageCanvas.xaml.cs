@@ -1042,10 +1042,6 @@ public partial class PdfPageCanvas : UserControl
                 return;
             }
             _drawPreview = new Rectangle
-        {
-            _isDrawing = true;
-            _drawStart = pos;
-            _drawPreview = new Rectangle
             {
                 Stroke = ActiveTool == ToolMode.Highlight ? Brushes.Goldenrod : ParseBrush(ActiveColorHex, 0.9),
                 StrokeThickness = 1.5,
