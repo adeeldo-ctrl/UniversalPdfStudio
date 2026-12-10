@@ -99,9 +99,13 @@ public static class PdfAttachmentService
         var annotation = annotations.Elements.GetDictionary(annotationIndex);
         if (annotation?.Elements.GetName("/Subtype") != "/FileAttachment")
             throw new InvalidOperationException("The selected page annotation is no longer a file attachment.");
+        var fileSpecItem = annotation.Elements["/FS"];
+        var page = document.Pages[pageNumber - 1];
+        RemoveAssociatedFileReference(document.Internals.Catalog.Elements.GetArray("/AF"), fileSpecItem);
+        RemoveAssociatedFileReference(page.Elements.GetArray("/AF"), fileSpecItem);
         annotations.Elements.RemoveAt(annotationIndex);
         if (annotations.Elements.Count == 0)
-            document.Pages[pageNumber - 1].Elements.Remove("/Annots");
+            page.Elements.Remove("/Annots");
         return SaveToBytes(document);
     }
 
@@ -213,6 +217,20 @@ public static class PdfAttachmentService
         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
         File.WriteAllBytes(target, attachment.Data);
         return target;
+    }
+
+    private static void RemoveAssociatedFileReference(PdfArray? associatedFiles, PdfItem? fileSpecItem)
+    {
+        if (associatedFiles is null || fileSpecItem is null) return;
+        for (int index = associatedFiles.Elements.Count - 1; index >= 0; index--)
+        {
+            var candidate = associatedFiles.Elements[index];
+            bool sameReference = candidate is PdfReference candidateReference &&
+                fileSpecItem is PdfReference fileSpecReference &&
+                candidateReference.ObjectID.Equals(fileSpecReference.ObjectID);
+            if (ReferenceEquals(candidate, fileSpecItem) || sameReference)
+                associatedFiles.Elements.RemoveAt(index);
+        }
     }
 
     private static void ReadNameTree(PdfDictionary node, List<PdfAttachmentInfo> result, int depth, ref int visitedNodes)
