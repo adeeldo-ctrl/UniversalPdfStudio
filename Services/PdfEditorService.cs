@@ -167,8 +167,12 @@ public sealed record ExtractedPdfImage(string FilePath, int PageNumber, int Imag
         // value can unintentionally resize sibling pages that were not selected.
         foreach (var page in document.Pages)
         {
-            var originalMediaBox = page.MediaBox;
-            page.Elements["/MediaBox"] = originalMediaBox;
+            var inheritedBox = page.MediaBox;
+            // Use a fresh rectangle object for each page. Reusing the inherited
+            // PdfRectangle instance can leave pages sharing the same mutable PDF array.
+            page.Elements["/MediaBox"] = new PdfRectangle(
+                new XPoint(inheritedBox.X1, inheritedBox.Y1),
+                new XPoint(inheritedBox.X2, inheritedBox.Y2));
         }
 
         foreach (int index in indices)
