@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Media;
 using UniversalPdfStudio.Models;
+using UniversalPdfStudio.Services;
 
 namespace UniversalPdfStudio.Dialogs;
 
@@ -125,6 +126,7 @@ public partial class ToolOptionsDialog : Window
                 HeaderTitle.Text = "Recognized Text Output";
                 SubTitle.Text = "Recognized text is embedded as a selectable/searchable layer. Use Edit PDF to work with recognized text where supported. The chosen font is a closest local match, not guaranteed to be the scan's original font.";
                 OcrResultPanel.Visibility = Visibility.Visible;
+                OcrResultLabel.Text = "Extracted OCR Text:";
                 OcrResultBox.Text = ocrText ?? string.Empty;
                 OcrQualityText.Text = ocrQualitySummary ?? "Recognition confidence is not available for this result.";
                 CancelBtn.Content = "Close";
@@ -137,9 +139,10 @@ public partial class ToolOptionsDialog : Window
                 HeaderTitle.Text = $"Correct Low-Confidence Words — Page {initialPageIndex + 1}";
                 SubTitle.Text = "Edit any incorrect word below. Keep one word on each line and do not add or remove lines. Choose “Use Original Words” to continue without corrections.";
                 OcrResultPanel.Visibility = Visibility.Visible;
+                OcrResultLabel.Text = "Low-confidence words (one per line):";
                 _expectedReviewWordCount = ocrReviewWords?.Count ?? 0;
                 OcrResultBox.Text = string.Join(Environment.NewLine, ocrReviewWords?.Select(word => word.Text) ?? []);
-                OcrQualityText.Text = $"{_expectedReviewWordCount} word(s) need review. Confidence is shown in the review list below the text.";
+                OcrQualityText.Text = $"{_expectedReviewWordCount} word(s) need review. Confidence values are listed in the same order as the words below.";
                 OcrQualityText.Text += Environment.NewLine + string.Join(Environment.NewLine,
                     ocrReviewWords?.Select(word => $"{word.Confidence:P0} confidence") ?? []);
                 CancelBtn.Content = "Use Original Words";
