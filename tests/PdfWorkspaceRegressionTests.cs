@@ -535,6 +535,35 @@ public sealed class PdfWorkspaceRegressionTests
     }
 
     [Fact]
+    public void DocumentInfo_UpdatesStandardMetadataInNewBytesAndPreservesSource()
+    {
+        using var document = new PdfDocument();
+        document.Info.Title = "Original title";
+        document.Info.Author = "Original author";
+        var page = document.AddPage();
+        page.Width = XUnit.FromPoint(612);
+        page.Height = XUnit.FromPoint(792);
+        using var originalStream = new MemoryStream();
+        document.Save(originalStream, false);
+        byte[] source = originalStream.ToArray();
+        byte[] sourceSnapshot = source.ToArray();
+
+        byte[] updated = PdfDocumentInfoService.UpdateMetadata(
+            source, "  Revised title  ", "  New author ", " Updated subject ", " alpha, beta ");
+
+        Assert.Equal(sourceSnapshot, source);
+        Assert.NotEqual(sourceSnapshot, updated);
+        var info = PdfDocumentInfoService.Inspect(updated);
+        Assert.Equal("Revised title", info.Title);
+        Assert.Equal("New author", info.Author);
+        Assert.Equal("Updated subject", info.Subject);
+        Assert.Equal("alpha, beta", info.Keywords);
+        Assert.Single(info.Pages);
+        Assert.Equal(612, info.Pages[0].WidthPoints, 1);
+        Assert.Equal(792, info.Pages[0].HeightPoints, 1);
+    }
+
+    [Fact]
     public void DocumentInfo_RejectsEmptyInput()
     {
         Assert.Throws<InvalidDataException>(() => PdfDocumentInfoService.Inspect([]));
