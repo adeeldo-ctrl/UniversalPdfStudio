@@ -905,52 +905,55 @@ public sealed class MainViewModel : ObservableObject
         StatusMessage = $"Rotated page {idx + 1} by {deltaDeg}°.";
     }
 
-    public async Task CropCurrentPageAsync()
+    public Task CropCurrentPageAsync() =>
+        CropPagesAsync(new[] { ActiveTab?.CurrentPageIndex ?? -1 });
+
+    public async Task CropPagesAsync(IReadOnlyCollection<int> pageIndices)
     {
         var tab = ActiveTab;
         if (tab is null)
         {
-            MessageBox.Show("Open a PDF before cropping a page.", "Crop Page",
+            MessageBox.Show("Open a PDF before cropping pages.", "Crop Pages",
                 MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
-        var dialog = new CropPageDialog(tab.CurrentPageIndex + 1)
+        var indices = pageIndices.Distinct().Where(i => i >= 0 && i < tab.PageCount).Order().ToArray();
+        if (indices.Length == 0) indices = new[] { tab.CurrentPageIndex };
+        string pageDescription = indices.Length == 1 ? $"page {indices[0] + 1}" : $"{indices.Length} selected pages";
+        var dialog = new CropPageDialog(pageDescription)
         {
             Owner = Application.Current.MainWindow
         };
         if (dialog.ShowDialog() != true) return;
 
-        int pageIndex = tab.CurrentPageIndex;
         byte[] source = tab.WorkingPdfBytes;
         byte[] cropped = await Task.Run(() => PdfEditorService.CropPages(
-            source, new[] { pageIndex }, dialog.Left, dialog.Top, dialog.Right, dialog.Bottom));
+            source, indices, dialog.Left, dialog.Top, dialog.Right, dialog.Bottom));
 
         PushUndoSnapshot();
         tab.WorkingPdfBytes = cropped;
         tab.IsDirty = true;
         await ReloadTabPagesAsync(tab, preserveAnnotations: true);
-        StatusMessage = $"Applied a reversible CropBox to page {pageIndex + 1}. Save to keep the change.";
+        StatusMessage = $"Applied a reversible CropBox to {pageDescription}. Save to keep the change.";
     }
 
-    public async Task ResetCropCurrentPageAsync()
+    public Task ResetCropCurrentPageAsync() =>
+        ResetCropPagesAsync(new[] { ActiveTab?.CurrentPageIndex ?? -1 });
+
+    public async Task ResetCropPagesAsync(IReadOnlyCollection<int> pageIndices)
     {
         var tab = ActiveTab;
-        if (tab is null)
-        {
-            MessageBox.Show("Open a PDF before restoring a page crop.", "Restore Page Crop",
-                MessageBoxButton.OK, MessageBoxImage.Information);
-            return;
-        }
-
-        int pageIndex = tab.CurrentPageIndex;
+        if (tab is null) return;
+        var indices = pageIndices.Distinct().Where(i => i >= 0 && i < tab.PageCount).Order().ToArray();
+        if (indices.Length == 0) indices = new[] { tab.CurrentPageIndex };
         byte[] source = tab.WorkingPdfBytes;
-        byte[] restored = await Task.Run(() => PdfEditorService.ResetCropPages(source, new[] { pageIndex }));
+        byte[] restored = await Task.Run(() => PdfEditorService.ResetCropPages(source, indices));
         PushUndoSnapshot();
         tab.WorkingPdfBytes = restored;
         tab.IsDirty = true;
         await ReloadTabPagesAsync(tab, preserveAnnotations: true);
-        StatusMessage = $"Restored the full MediaBox view on page {pageIndex + 1}.";
+        StatusMessage = $"Restored the full MediaBox view on {indices.Length} page(s).";
     }
 
     public async Task RotatePagesAsync(IReadOnlyCollection<int> pageIndices, int deltaDegrees)
