@@ -107,7 +107,7 @@ public static class PdfBookmarkService
             {
                 for (int pageIndex = 0; pageIndex < document.PageCount; pageIndex++)
                 {
-                    if (ReferenceEquals(document.Pages[pageIndex], item.DestinationPage))
+                    if (ReferenceEquals(document.Pages[pageIndex].Elements, item.DestinationPage.Elements))
                     {
                         pageNumber = pageIndex + 1;
                         break;
