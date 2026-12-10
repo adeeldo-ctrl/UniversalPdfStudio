@@ -1163,6 +1163,7 @@ public partial class MainWindow : Window
     private async void SplitPdf_Click(object sender, RoutedEventArgs e) => await ViewModel.SplitPdfAsync();
     private async void ExtractImages_Click(object sender, RoutedEventArgs e) => await ViewModel.ExtractImagesAsync();
     private void DocumentProperties_Click(object sender, RoutedEventArgs e) => ViewModel.ShowDocumentInfo();
+    private void EditMetadata_Click(object sender, RoutedEventArgs e) => ViewModel.EditDocumentMetadata();
 
     // Watermark, OCR, Compress, Conversions
     private async void Watermark_Click(object sender, RoutedEventArgs e) => await ViewModel.OpenWatermarkManagerAsync();
