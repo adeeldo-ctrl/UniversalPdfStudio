@@ -588,6 +588,10 @@ public partial class PdfPageCanvas : UserControl
             if (moved)
             {
                 AnnotationChanged?.Invoke(ann);
+                // A one-shot Move Content action returns to the normal Select tool
+                // as soon as the drag finishes, rather than leaving move mode armed.
+                if (ActiveTool == ToolMode.MoveContent)
+                    ActiveTool = ToolMode.Select;
             }
             else if (ann.IsTextType && (ActiveTool == ToolMode.EditContent ||
                      ActiveTool == ToolMode.Select && e.ClickCount >= 2))
@@ -611,6 +615,8 @@ public partial class PdfPageCanvas : UserControl
             ann.IsBold, ann.IsItalic, ann.ColorHex, ann.TextAlign);
         double initialWidth = ann.Width;
         double initialHeight = ann.Height;
+        double initialX = ann.X;
+        double initialY = ann.Y;
         bool completed = false;
         var tb = new TextBox
         {
@@ -674,27 +680,44 @@ public partial class PdfPageCanvas : UserControl
         // normal caret placement inside the TextBox. This remains available in Edit PDF.
         var inlineMoveGrip = new Thumb
         {
-            Width = 24,
-            Height = 12,
+            Width = 44,
+            Height = 22,
             HorizontalAlignment = HorizontalAlignment.Left,
             VerticalAlignment = VerticalAlignment.Top,
-            Margin = new Thickness(-2, -8, 0, 0),
+            Margin = new Thickness(-3, -10, 0, 0),
             Cursor = Cursors.SizeAll,
             Background = new SolidColorBrush(Color.FromRgb(29, 78, 216)),
             BorderBrush = Brushes.White,
-            BorderThickness = new Thickness(1),
+            BorderThickness = new Thickness(1.2),
             Focusable = false,
-            ToolTip = "Drag to move this text box"
+            Opacity = 0.96,
+            ToolTip = "Drag smoothly to move this text box; release to finish moving"
         };
-        inlineMoveGrip.DragDelta += (_, e) =>
+        Point moveStart = default;
+        double moveOriginX = ann.X;
+        double moveOriginY = ann.Y;
+        inlineMoveGrip.DragStarted += (_, _) =>
         {
-            ann.X = Math.Clamp(ann.X + e.HorizontalChange, 0, Math.Max(0, (_vm?.WidthPt ?? 612) - ann.Width));
-            ann.Y = Math.Clamp(ann.Y + e.VerticalChange, 0, Math.Max(0, (_vm?.HeightPt ?? 792) - ann.Height));
+            moveStart = Mouse.GetPosition(AnnotationLayer);
+            moveOriginX = ann.X;
+            moveOriginY = ann.Y;
+        };
+        inlineMoveGrip.DragDelta += (_, _) =>
+        {
+            // Read the pointer in page coordinates, not screen pixels. This keeps movement
+            // consistent at every zoom level and avoids the jumpy feel of raw Thumb deltas.
+            Point current = Mouse.GetPosition(AnnotationLayer);
+            ann.X = Math.Clamp(moveOriginX + current.X - moveStart.X, 0,
+                Math.Max(0, (_vm?.WidthPt ?? 612) - ann.Width));
+            ann.Y = Math.Clamp(moveOriginY + current.Y - moveStart.Y, 0,
+                Math.Max(0, (_vm?.HeightPt ?? 792) - ann.Height));
         };
         inlineMoveGrip.DragCompleted += (_, _) =>
         {
-            tb.Focus();
-            Keyboard.Focus(tb);
+            // Finish the inline session after a move. Commit also records position-only
+            // changes so native PDF text edits are baked at their new coordinates.
+            Commit();
+            ActiveTool = ToolMode.Select;
         };
         Panel.SetZIndex(inlineMoveGrip, 101);
         host.Children.Add(inlineMoveGrip);
@@ -735,7 +758,9 @@ public partial class PdfPageCanvas : UserControl
             string finalText = tb.Text;
             bool textChanged = !string.Equals(initialState.Text, finalText, StringComparison.Ordinal);
             bool formattingChanged = !initialState.MatchesFormatting(ann);
-            bool geometryChanged = Math.Abs(initialWidth - ann.Width) > 0.5 ||
+            bool geometryChanged = Math.Abs(initialX - ann.X) > 0.5 ||
+                                   Math.Abs(initialY - ann.Y) > 0.5 ||
+                                   Math.Abs(initialWidth - ann.Width) > 0.5 ||
                                    Math.Abs(initialHeight - ann.Height) > 0.5;
 
             // Selecting a native PDF text object creates a temporary annotation only to host
