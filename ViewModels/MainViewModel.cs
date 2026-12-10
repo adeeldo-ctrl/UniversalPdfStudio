@@ -2266,6 +2266,7 @@ public sealed class MainViewModel : ObservableObject
         int wordCount = 0;
         double averageConfidence = 0;
         int lowConfidenceWords = 0;
+        string lowConfidenceReview = string.Empty;
 
         await RunBusyAsync("Running Windows OCR on PDF pages...", async () =>
         {
@@ -2281,6 +2282,7 @@ public sealed class MainViewModel : ObservableObject
             wordCount = res.RecognizedWordCount;
             averageConfidence = res.AverageConfidence;
             lowConfidenceWords = res.LowConfidenceWordCount;
+            lowConfidenceReview = res.LowConfidenceReview;
             foreach (var p in tab.Pages)
             {
                 p.DetectedTextBlocks.Clear();
@@ -2296,7 +2298,9 @@ public sealed class MainViewModel : ObservableObject
                 : $"OCR complete — recognized {wordCount} words and embedded a selectable/searchable text layer. Use Edit PDF to work with recognized text where supported.";
             string confidenceSummary = wordCount == 0
                 ? "No words were recognized, so confidence could not be calculated."
-                : $"Average recognition confidence: {averageConfidence:P0}. Words flagged for review (below 50% confidence): {lowConfidenceWords:N0} of {wordCount:N0}. Low-confidence flags are guidance only; inspect the source scan before relying on the text.";
+                : $"Average recognition confidence: {averageConfidence:P0}. Words flagged for review (below 50% confidence): {lowConfidenceWords:N0} of {wordCount:N0}. Low-confidence flags are guidance only; inspect the source scan before relying on the text." +
+                  (string.IsNullOrWhiteSpace(lowConfidenceReview) ? string.Empty : Environment.NewLine + Environment.NewLine + "LOW-CONFIDENCE WORDS (first 50):" + Environment.NewLine + lowConfidenceReview) +
+                  (lowConfidenceWords > 50 ? Environment.NewLine + $"...and {lowConfidenceWords - 50:N0} more flagged words." : string.Empty);
             var resDlg = new ToolOptionsDialog(ToolDialogKind.ShowOcrText, ActiveTab.PageCount, ocrText: extracted, ocrQualitySummary: confidenceSummary)
             {
                 Owner = Application.Current.MainWindow
