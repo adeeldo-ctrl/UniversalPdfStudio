@@ -1709,10 +1709,11 @@ public sealed class MainViewModel : ObservableObject
         var tab = ActiveTab;
         if (tab is null) return;
 
-        var attachments = new ObservableCollection<PdfAttachmentInfo>(
-            PdfAttachmentService.List(tab.WorkingPdfBytes)
-                .Concat(PdfAttachmentService.ListPageLevel(tab.WorkingPdfBytes)));
-        int pageLevelAttachmentCount = PdfAttachmentService.ListPageLevel(tab.WorkingPdfBytes).Count;
+        var documentAttachments = PdfAttachmentService.List(tab.WorkingPdfBytes);
+        var pageAttachments = PdfAttachmentService.ListPageLevel(tab.WorkingPdfBytes);
+        var attachments = new ObservableCollection<PdfAttachmentInfo>(documentAttachments.Concat(pageAttachments));
+        int documentLevelAttachmentCount = documentAttachments.Count;
+        int pageLevelAttachmentCount = pageAttachments.Count;
         var list = new ListBox
         {
             ItemsSource = attachments,
@@ -1764,11 +1765,13 @@ public sealed class MainViewModel : ObservableObject
         void RefreshAttachments()
         {
             attachments.Clear();
-            foreach (var item in PdfAttachmentService.List(tab.WorkingPdfBytes)
-                         .Concat(PdfAttachmentService.ListPageLevel(tab.WorkingPdfBytes)))
+            var currentDocumentAttachments = PdfAttachmentService.List(tab.WorkingPdfBytes);
+            var currentPageAttachments = PdfAttachmentService.ListPageLevel(tab.WorkingPdfBytes);
+            foreach (var item in currentDocumentAttachments.Concat(currentPageAttachments))
                 attachments.Add(item);
-            pageLevelAttachmentCount = PdfAttachmentService.ListPageLevel(tab.WorkingPdfBytes).Count;
-            status.Text = BuildAttachmentStatus(attachments.Count, pageLevelAttachmentCount);
+            documentLevelAttachmentCount = currentDocumentAttachments.Count;
+            pageLevelAttachmentCount = currentPageAttachments.Count;
+            status.Text = BuildAttachmentStatus(documentLevelAttachmentCount, pageLevelAttachmentCount);
             list.SelectedItem = null;
         }
 
@@ -1806,8 +1809,17 @@ public sealed class MainViewModel : ObservableObject
                 OverwritePrompt = true
             };
             if (dialog.ShowDialog(window) != true) return;
-            string path = PdfAttachmentService.Extract(selected, dialog.FileName);
-            status.Text = $"Extracted to: {path}";
+            try
+            {
+                string path = PdfAttachmentService.Extract(selected, dialog.FileName);
+                status.Text = $"Extracted to: {path}";
+            }
+            catch (Exception ex)
+            {
+                status.Text = "Attachment extraction failed.";
+                MessageBox.Show($"The selected attachment could not be extracted safely.\n\n{ex.Message}",
+                    "Extract Attachment", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
         };
 
         remove.Click += async (_, _) =>
