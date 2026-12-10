@@ -422,22 +422,69 @@ public static class OfficeConversionService
 
     public static async Task<byte[]> WordToPdfAsync(string docxPath)
     {
+        Exception? nativeFailure = null;
         if (OfficeNativePdfExport.IsWordAvailable)
-            return await Task.Run(() => OfficeNativePdfExport.TryExportWordToPdf(docxPath)
-                ?? throw new InvalidOperationException("Microsoft Word was detected but native PDF export returned no document."));
+        {
+            try
+            {
+                return await Task.Run(() => OfficeNativePdfExport.TryExportWordToPdf(docxPath)
+                    ?? throw new InvalidOperationException("Microsoft Word native PDF export returned no document."));
+            }
+            catch (Exception ex) { nativeFailure = ex; }
+        }
 
-        var libreOfficePdf = await LibreOfficePdfExport.TryExportToPdfAsync(docxPath);
-        return libreOfficePdf ?? WordToPdf(docxPath);
+        try
+        {
+            var libreOfficePdf = await LibreOfficePdfExport.TryExportToPdfAsync(docxPath).ConfigureAwait(false);
+            if (libreOfficePdf is not null) return libreOfficePdf;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            if (nativeFailure is not null) nativeFailure = new AggregateException(
+                "Both Microsoft Word and LibreOffice PDF export failed.", nativeFailure, ex);
+            else nativeFailure = ex;
+        }
+
+        try { return WordToPdf(docxPath); }
+        catch (Exception fallbackFailure) when (nativeFailure is not null)
+        {
+            throw new AggregateException(
+                "Word-to-PDF export failed in the available native, LibreOffice, and built-in conversion paths.",
+                nativeFailure, fallbackFailure);
+        }
     }
 
     public static async Task<byte[]> PowerPointToPdfAsync(string pptxPath)
     {
+        Exception? nativeFailure = null;
         if (OfficeNativePdfExport.IsPowerPointAvailable)
-            return await Task.Run(() => OfficeNativePdfExport.TryExportPowerPointToPdf(pptxPath)
-                ?? throw new InvalidOperationException("Microsoft PowerPoint was detected but native PDF export returned no document."));
+        {
+            try
+            {
+                return await Task.Run(() => OfficeNativePdfExport.TryExportPowerPointToPdf(pptxPath)
+                    ?? throw new InvalidOperationException("Microsoft PowerPoint native PDF export returned no document."));
+            }
+            catch (Exception ex) { nativeFailure = ex; }
+        }
 
-        var libreOfficePdf = await LibreOfficePdfExport.TryExportToPdfAsync(pptxPath);
-        return libreOfficePdf ?? throw new InvalidOperationException(
+        try
+        {
+            var libreOfficePdf = await LibreOfficePdfExport.TryExportToPdfAsync(pptxPath).ConfigureAwait(false);
+            if (libreOfficePdf is not null) return libreOfficePdf;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            if (nativeFailure is not null) nativeFailure = new AggregateException(
+                "Both Microsoft PowerPoint and LibreOffice PDF export failed.", nativeFailure, ex);
+            else nativeFailure = ex;
+        }
+
+        if (nativeFailure is not null)
+            throw new InvalidOperationException(
+                "PowerPoint-to-PDF export failed. The native Office and LibreOffice conversion paths were attempted.",
+                nativeFailure);
+
+        throw new InvalidOperationException(
             "PowerPoint-to-PDF requires Microsoft PowerPoint or the free LibreOffice desktop application.");
     }
 
@@ -1048,17 +1095,42 @@ public static class OfficeConversionService
 
     public static async Task<byte[]> ExcelToPdfAsync(string xlsxPath)
     {
-        // Native Excel automation runs on its dedicated STA thread.
-        if (ExcelNativePdfExport.IsAvailable)
-            return await Task.Run(() => ExcelNativePdfExport.TryExportWithInstalledExcel(xlsxPath)
-                ?? throw new InvalidOperationException("Microsoft Excel was detected but its native PDF export could not be started."));
+        Exception? nativeFailure = null;
 
-        var libreOfficePdf = await LibreOfficePdfExport.TryExportToPdfAsync(xlsxPath);
-        if (libreOfficePdf is not null) return libreOfficePdf;
+        // Native Excel automation is preferred because it understands workbook
+        // print areas, formulas, page setup, scaling, and installed fonts.
+        if (ExcelNativePdfExport.IsAvailable)
+        {
+            try
+            {
+                return await Task.Run(() => ExcelNativePdfExport.TryExportWithInstalledExcel(xlsxPath)
+                    ?? throw new InvalidOperationException("Microsoft Excel native PDF export returned no document."));
+            }
+            catch (Exception ex) { nativeFailure = ex; }
+        }
+
+        try
+        {
+            var libreOfficePdf = await LibreOfficePdfExport.TryExportToPdfAsync(xlsxPath).ConfigureAwait(false);
+            if (libreOfficePdf is not null) return libreOfficePdf;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            if (nativeFailure is not null) nativeFailure = new AggregateException(
+                "Both Microsoft Excel and LibreOffice PDF export failed.", nativeFailure, ex);
+            else nativeFailure = ex;
+        }
 
         // Keep the Open XML/PdfSharp fallback on the caller's dispatcher because
-        // its Windows font backend can touch WPF-owned fonts.
-        return ExcelToPdfFallback(xlsxPath);
+        // its Windows font backend can touch WPF-owned fonts. This fallback is
+        // best-effort and may not reproduce advanced workbook print layout.
+        try { return ExcelToPdfFallback(xlsxPath); }
+        catch (Exception fallbackFailure) when (nativeFailure is not null)
+        {
+            throw new AggregateException(
+                "Excel-to-PDF export failed in the available native, LibreOffice, and built-in conversion paths.",
+                nativeFailure, fallbackFailure);
+        }
     }
 
     public static byte[] ExcelToPdf(string xlsxPath)
