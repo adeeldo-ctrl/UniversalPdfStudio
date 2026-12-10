@@ -414,11 +414,63 @@ public static class PdfComparisonService
         string original,
         string revised)
     {
-        var oldCounts = original.Split(' ', StringSplitOptions.RemoveEmptyEntries)
-            .GroupBy(word => word, StringComparer.Ordinal)
+        var oldWords = original.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var newWords = revised.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+        // A bounded LCS diff preserves word order and repeated occurrences. For very
+        // large text pages, fall back to the bounded multiset comparison rather than
+        // allocating an unbounded quadratic matrix.
+        if ((long)oldWords.Length * newWords.Length > 2_000_000)
+            return GetMultisetTextChanges(oldWords, newWords);
+
+        var lengths = new int[oldWords.Length + 1, newWords.Length + 1];
+        for (int i = oldWords.Length - 1; i >= 0; i--)
+        {
+            for (int j = newWords.Length - 1; j >= 0; j--)
+            {
+                lengths[i, j] = string.Equals(oldWords[i], newWords[j], StringComparison.Ordinal)
+                    ? lengths[i + 1, j + 1] + 1
+                    : Math.Max(lengths[i + 1, j], lengths[i, j + 1]);
+            }
+        }
+
+        var added = new List<string>();
+        var removed = new List<string>();
+        int oldIndex = 0;
+        int newIndex = 0;
+        while (oldIndex < oldWords.Length && newIndex < newWords.Length &&
+               added.Count + removed.Count < 1000)
+        {
+            if (string.Equals(oldWords[oldIndex], newWords[newIndex], StringComparison.Ordinal))
+            {
+                oldIndex++;
+                newIndex++;
+            }
+            else if (lengths[oldIndex + 1, newIndex] >= lengths[oldIndex, newIndex + 1])
+            {
+                removed.Add(oldWords[oldIndex++]);
+            }
+            else
+            {
+                added.Add(newWords[newIndex++]);
+            }
+        }
+
+        while (oldIndex < oldWords.Length && removed.Count + added.Count < 1000)
+            removed.Add(oldWords[oldIndex++]);
+        while (newIndex < newWords.Length && removed.Count + added.Count < 1000)
+            added.Add(newWords[newIndex++]);
+
+        return (added, removed);
+    }
+
+    private static (IReadOnlyList<string> Added, IReadOnlyList<string> Removed) GetMultisetTextChanges(
+        IReadOnlyList<string> oldWords,
+        IReadOnlyList<string> newWords)
+    {
+        var oldCounts = oldWords.GroupBy(word => word, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
-        var newCounts = revised.Split(' ', StringSplitOptions.RemoveEmptyEntries)
-            .GroupBy(word => word, StringComparer.Ordinal)
+        var newCounts = newWords.GroupBy(word => word, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
 
         var added = newCounts.SelectMany(pair =>
