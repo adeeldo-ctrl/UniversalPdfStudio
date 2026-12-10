@@ -151,10 +151,17 @@ public static class PdfAttachmentService
                 var parameters = stream?.Elements.GetDictionary("/Params");
                 bool hasDeclaredSize = parameters?.Elements.ContainsKey("/Size") == true;
                 long declaredSize = hasDeclaredSize ? parameters!.Elements.GetInteger("/Size") : 0;
-                // Decode only when the PDF supplies an explicit uncompressed size within our limit.
-                // /Length may be a compressed stream length and is not safe as a decompression bound.
-                bool canDecode = hasDeclaredSize && declaredSize <= MaxAttachmentBytes && stream?.Stream is not null;
-                byte[] bytes = canDecode ? stream!.Stream!.UnfilteredValue : [];
+                // Never inflate a filtered attachment stream here: a small declared size is not a
+                // decompression bound and malformed PDFs can contain expansion bombs. Only expose
+                // raw, unfiltered bytes when their actual length exactly matches trusted metadata.
+                bool canDecode = hasDeclaredSize && declaredSize >= 0 && declaredSize <= MaxAttachmentBytes &&
+                    stream?.Stream is not null && !stream.Elements.ContainsKey("/Filter");
+                byte[] bytes = canDecode ? stream!.Stream!.Value : [];
+                if (canDecode && bytes.LongLength != declaredSize)
+                {
+                    canDecode = false;
+                    bytes = [];
+                }
                 string name = specification.Elements.GetString("/UF");
                 if (string.IsNullOrWhiteSpace(name))
                     name = specification.Elements.GetString("/F");
