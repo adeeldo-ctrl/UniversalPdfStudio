@@ -441,6 +441,47 @@ public sealed class PdfWorkspaceRegressionTests
             PdfEditorService.ResizePagesPreserveContent(source, new[] { 2 }, 612, 792));
     }
 
+
+    [Fact]
+    public void FormsWorkspace_ValidationReportsRequiredTextAndTextLength()
+    {
+        var required = new PdfFormFieldViewModel(
+            "customer", "Customer", "Text", value: "", isTextField: true, isRequired: true, maxLength: 5);
+        var tooLong = new PdfFormFieldViewModel(
+            "reference", "Reference", "Text", value: "123456", isTextField: true, maxLength: 5);
+
+        var errors = PdfFormService.ValidateFields(new[] { required, tooLong });
+
+        Assert.Equal(2, errors.Count);
+        Assert.Contains(errors, error => error.Contains("Customer", StringComparison.Ordinal));
+        Assert.Contains(errors, error => error.Contains("5 characters", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void FormsWorkspace_ValidationRejectsUnknownNonEditableChoice()
+    {
+        var field = new PdfFormFieldViewModel(
+            "status", "Status", "Dropdown", value: "Unknown",
+            isChoiceField: true, options: new[] { "Open", "Closed" });
+
+        var errors = PdfFormService.ValidateFields(new[] { field });
+
+        Assert.Single(errors);
+        Assert.Contains("available options", errors[0], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void FormsWorkspace_ValidationAllowsEditableChoiceAndIgnoresUnsupportedFields()
+    {
+        var editable = new PdfFormFieldViewModel(
+            "custom", "Custom", "Dropdown", value: "Other",
+            isChoiceField: true, isEditableChoice: true, options: new[] { "A", "B" });
+        var unsupported = new PdfFormFieldViewModel(
+            "radio", "Radio", "Radio group", isUnsupported: true, isRequired: true);
+
+        Assert.Empty(PdfFormService.ValidateFields(new[] { editable, unsupported }));
+    }
+
     private static byte[] CreatePdf(params double[] pageWidths)
     {
         using var document = new PdfDocument();
