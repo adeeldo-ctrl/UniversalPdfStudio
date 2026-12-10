@@ -103,8 +103,10 @@ public static class OcrService
         string? fontFamily = null,
         bool visibleEditableText = false,
         IProgress<OcrProgressUpdate>? progress = null,
-        int totalDocumentPages = 0)
+        int totalDocumentPages = 0,
+        CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         PdfFontHelper.EnsureInitialized();
 
         OcrEngine? engine = !string.IsNullOrWhiteSpace(languageTag)
@@ -130,6 +132,7 @@ public static class OcrService
         bool documentUsedFallbackFont = false;
         foreach (int pageIdx in orderedPages)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             if (pageIdx < 0 || pageIdx >= doc.PageCount) continue;
 
             progress?.Report(new OcrProgressUpdate(
@@ -140,15 +143,22 @@ public static class OcrService
                 totalWords,
                 "Scanning page image and preparing text recognition"));
 
-            byte[] pngBytes = await Task.Run(() => PdfRenderService.RenderPagePngBytes(pdfBytes, pageIdx, renderDpi));
+            byte[] pngBytes = await Task.Run(
+                () => PdfRenderService.RenderPagePngBytes(pdfBytes, pageIdx, renderDpi),
+                cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
             byte[] enhancedPng = EnhanceForOcr(pngBytes);
+            cancellationToken.ThrowIfCancellationRequested();
             using var ras = new InMemoryRandomAccessStream();
             await ras.WriteAsync(enhancedPng.AsBufferFromBytes());
             ras.Seek(0);
 
             var decoder = await BitmapDecoder.CreateAsync(ras);
+            cancellationToken.ThrowIfCancellationRequested();
             using var softwareBitmap = await decoder.GetSoftwareBitmapAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied);
+            cancellationToken.ThrowIfCancellationRequested();
             var ocrResult = await engine.RecognizeAsync(softwareBitmap);
+            cancellationToken.ThrowIfCancellationRequested();
             int firstPassWords = ocrResult.Lines.Sum(line => line.Words.Count(word => !string.IsNullOrWhiteSpace(word.Text)));
 
             // Low-quality scans can respond differently to contrast stretching,
@@ -170,12 +180,16 @@ public static class OcrService
                 byte[] binaryPng = CreateBinaryOcrImage(enhancedPng);
                 foreach (byte[] candidatePng in new[] { binaryPng, InvertOcrImage(binaryPng) })
                 {
+                    cancellationToken.ThrowIfCancellationRequested();
                     using var retryStream = new InMemoryRandomAccessStream();
                     await retryStream.WriteAsync(candidatePng.AsBufferFromBytes());
                     retryStream.Seek(0);
                     var retryDecoder = await BitmapDecoder.CreateAsync(retryStream);
+                    cancellationToken.ThrowIfCancellationRequested();
                     using var retryBitmap = await retryDecoder.GetSoftwareBitmapAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied);
+                    cancellationToken.ThrowIfCancellationRequested();
                     var retryResult = await engine.RecognizeAsync(retryBitmap);
+                    cancellationToken.ThrowIfCancellationRequested();
                     double retryScore = ScoreRecognition(retryResult);
                     if (retryScore > bestRecognitionScore)
                     {
@@ -206,6 +220,7 @@ public static class OcrService
 
             foreach (var line in ocrResult.Lines)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 var lineWords = line.Words
                     .Where(word => !string.IsNullOrWhiteSpace(word.Text))
                     .ToList();
@@ -258,6 +273,7 @@ public static class OcrService
 
                 foreach (var word in lineWords)
                 {
+                    cancellationToken.ThrowIfCancellationRequested();
                     if (string.IsNullOrWhiteSpace(word.Text)) continue;
                     totalWords++;
                     double x = word.BoundingRect.X * ptPerPixel;
@@ -329,6 +345,7 @@ public static class OcrService
                     : "Recognizing text and rebuilding editable page content"));
         }
 
+        cancellationToken.ThrowIfCancellationRequested();
         using var outMs = new MemoryStream();
         doc.Save(outMs, false);
         return (outMs.ToArray(), sb.ToString().Trim(), totalWords, documentUsedFallbackFont);
