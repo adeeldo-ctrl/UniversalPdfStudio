@@ -58,6 +58,7 @@
                         </MenuItem>
                         <MenuItem Header="Document">
                             <MenuItem Header="Document Properties..." Click="DocumentProperties_Click"/>
+                            <MenuItem Header="Edit Metadata..." Click="EditMetadata_Click"/>
                             <MenuItem Header="Edit PDF" Click="EditPdfEntry_Click"/>
                             <MenuItem Header="Watermarks..." Click="Watermark_Click"/>
                             <MenuItem Header="Page Numbers..." Click="PageNumbers_Click"/>
