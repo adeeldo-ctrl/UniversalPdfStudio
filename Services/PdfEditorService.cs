@@ -226,9 +226,9 @@ public sealed record ExtractedPdfImage(string FilePath, int PageNumber, int Imag
                 .Select(value => value.ToString("0.########", CultureInfo.InvariantCulture)));
 
             var opening = page.Contents.PrependContent();
-            opening.CreateStream(Encoding.ASCII.GetBytes($"q\\n{matrix} cm\\n"));
+            opening.CreateStream(Encoding.ASCII.GetBytes($"q\n{matrix} cm\n"));
             var closing = page.Contents.AppendContent();
-            closing.CreateStream(Encoding.ASCII.GetBytes("\\nQ\\n"));
+            closing.CreateStream(Encoding.ASCII.GetBytes("\nQ\n"));
 
             page.MediaBox = new PdfRectangle(new XPoint(0, 0), new XPoint(widthPoints, heightPoints));
             page.CropBox = page.MediaBox;
