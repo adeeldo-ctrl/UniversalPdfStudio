@@ -320,6 +320,28 @@ public sealed class PdfWorkspaceRegressionTests
     }
 
     [Fact]
+    public void ResizePagesPreserveContent_PreservesNonZeroPageBoxOrigin()
+    {
+        using var sourceDocument = new PdfDocument();
+        var sourcePage = sourceDocument.AddPage();
+        sourcePage.MediaBox = new PdfRectangle(new XPoint(20, 30), new XPoint(220, 430));
+        sourcePage.CropBox = sourcePage.MediaBox;
+        using var sourceStream = new MemoryStream();
+        sourceDocument.Save(sourceStream, false);
+
+        byte[] result = PdfEditorService.ResizePagesPreserveContent(
+            sourceStream.ToArray(), new[] { 0 }, 612, 792);
+
+        using var resultStream = new MemoryStream(result);
+        using var resized = PdfReader.Open(resultStream, PdfDocumentOpenMode.Import);
+        var box = resized.Pages[0].MediaBox;
+        Assert.Equal(20, box.X1, 1);
+        Assert.Equal(30, box.Y1, 1);
+        Assert.Equal(632, box.X2, 1);
+        Assert.Equal(822, box.Y2, 1);
+    }
+
+    [Fact]
     public void ResizePagesPreserveContent_RejectsInvalidDimensionsAndPageSelection()
     {
         byte[] source = CreatePdf(200);
