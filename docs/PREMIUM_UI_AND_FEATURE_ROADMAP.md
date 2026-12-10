@@ -125,6 +125,16 @@ No paid cloud conversion API, subscription SDK, or user-document upload service 
 9. Completion report; ask user before final build.
 
 
+### Document attachment management
+- [x] List document-level embedded files from the PDF attachment name tree, including nested name-tree nodes.
+- [x] Add files to the active PDF with duplicate-safe names and per-file / total size limits.
+- [x] Extract a selected embedded file to a user-chosen path; never auto-open embedded content.
+- [x] Remove a selected document-level attachment from both the EmbeddedFiles name tree and catalog Associated Files array.
+- [x] Keep changes in the active in-memory PDF with undo support; the user explicitly saves the document to persist them.
+- [x] Bound attachment decoding and extraction; oversized or unsupported embedded streams are shown as unavailable instead of being decoded automatically.
+- [ ] Verify attachment add/list/extract/remove after save-close-reopen in PDF EDITOR and a second PDF viewer; test Unicode names, nested name trees, duplicate names, and malformed/encrypted PDFs. Regression tests are added but have not been run.
+- [ ] Inspect page-level FileAttachment annotations separately; this workflow currently manages document-level embedded files only.
+
 ### H. Form input validation
 - [x] Validate required AcroForm values before applying changes.
 - [x] Enforce text-field maximum lengths and reject unknown values in non-editable choice fields.
