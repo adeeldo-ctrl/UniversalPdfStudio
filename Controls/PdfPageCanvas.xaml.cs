@@ -954,7 +954,7 @@ public partial class PdfPageCanvas : UserControl
         {
             PageIndex = _vm.PageIndex,
             Type = type.Value,
-            X = isVector ? _drawStart.X : x,
+            X = isRule ? x : isVector ? _drawStart.X : x,
             Y = isRule ? (type == AnnotationType.Underline ? Math.Max(_drawStart.Y, pos.Y) : (_drawStart.Y + pos.Y) / 2) : isVector ? _drawStart.Y : y,
             Width = isRule ? Math.Max(8, w) : isVector ? (pos.X - _drawStart.X == 0 ? 80 : pos.X - _drawStart.X) : w,
             Height = isRule ? 0 : isVector ? (pos.Y - _drawStart.Y == 0 ? 0 : pos.Y - _drawStart.Y) : h,
