@@ -27,6 +27,8 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 ## Document inspection
 - [ ] Open Document > Document Properties and verify metadata fields and per-page dimensions/rotation are displayed accurately, including the 30-page preview limit.
 - [ ] Confirm inspection leaves the original file bytes and on-disk document unchanged.
+- [ ] Edit title, author, subject, and keywords; save a copy and verify the new metadata after close/reopen.
+- [ ] Confirm the original PDF path and bytes remain unchanged after metadata editing.
 
 ## Organize and combine
 
