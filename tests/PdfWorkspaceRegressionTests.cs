@@ -496,6 +496,50 @@ public sealed class PdfWorkspaceRegressionTests
         Assert.Empty(PdfFormService.ValidateFields(new[] { editable, unsupported }));
     }
 
+    [Fact]
+    public void DocumentInfo_InspectsMetadataAndPageGeometryWithoutChangingSource()
+    {
+        using var document = new PdfDocument();
+        document.Info.Title = "Quarterly Report";
+        document.Info.Author = "Example Author";
+        document.Info.Subject = "Metadata inspection";
+        document.Info.Keywords = "quarterly, report";
+        document.Info.Creator = "PDF EDITOR";
+        var first = document.AddPage();
+        first.Width = XUnit.FromPoint(612);
+        first.Height = XUnit.FromPoint(792);
+        var second = document.AddPage();
+        second.Width = XUnit.FromPoint(842);
+        second.Height = XUnit.FromPoint(595);
+        second.Rotate = 90;
+        using var output = new MemoryStream();
+        document.Save(output, false);
+        byte[] source = output.ToArray();
+
+        var result = PdfDocumentInfoService.Inspect(source);
+
+        Assert.Equal(source, output.ToArray());
+        Assert.Equal("Quarterly Report", result.Title);
+        Assert.Equal("Example Author", result.Author);
+        Assert.Equal("Metadata inspection", result.Subject);
+        Assert.Equal("quarterly, report", result.Keywords);
+        Assert.Equal("PDF EDITOR", result.Creator);
+        Assert.Equal(2, result.PageCount);
+        Assert.Equal(2, result.Pages.Count);
+        Assert.Equal(612, result.Pages[0].WidthPoints, 1);
+        Assert.Equal(792, result.Pages[0].HeightPoints, 1);
+        Assert.Equal(0, result.Pages[0].RotationDegrees);
+        Assert.Equal(842, result.Pages[1].WidthPoints, 1);
+        Assert.Equal(595, result.Pages[1].HeightPoints, 1);
+        Assert.Equal(90, result.Pages[1].RotationDegrees);
+    }
+
+    [Fact]
+    public void DocumentInfo_RejectsEmptyInput()
+    {
+        Assert.Throws<InvalidDataException>(() => PdfDocumentInfoService.Inspect([]));
+    }
+
     private static byte[] CreatePdf(params double[] pageWidths)
     {
         using var document = new PdfDocument();
