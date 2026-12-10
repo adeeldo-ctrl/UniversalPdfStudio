@@ -11,6 +11,8 @@ using UglyToad.PdfPig;
 
 namespace UniversalPdfStudio.Services;
 
+public sealed record OcrWordReview(int WordIndex, string Text, double Confidence);
+
 public sealed record OcrProgressUpdate(
     int CurrentPageNumber,
     int TotalDocumentPages,
@@ -104,7 +106,8 @@ public static class OcrService
         bool visibleEditableText = false,
         IProgress<OcrProgressUpdate>? progress = null,
         int totalDocumentPages = 0,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        Func<int, IReadOnlyList<OcrWordReview>, IReadOnlyDictionary<int, string>?>? reviewLowConfidenceWords = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
         PdfFontHelper.EnsureInitialized();
@@ -203,8 +206,40 @@ public static class OcrService
                 }
             }
 
+            // Offer low-confidence words for correction before any OCR text is
+            // reconstructed into the PDF. WordIndex is stable within this page.
+            var reviewItems = new List<OcrWordReview>();
+            int reviewWordIndex = 0;
+            foreach (var line in ocrResult.Lines)
+            {
+                foreach (var word in line.Words)
+                {
+                    if (!string.IsNullOrWhiteSpace(word.Text) && word.Confidence < 0.50)
+                        reviewItems.Add(new OcrWordReview(reviewWordIndex, word.Text, Math.Clamp(word.Confidence, 0, 1)));
+                    if (!string.IsNullOrWhiteSpace(word.Text))
+                        reviewWordIndex++;
+                }
+            }
+
+            IReadOnlyDictionary<int, string> pageCorrections =
+                reviewItems.Count > 0 && reviewLowConfidenceWords is not null
+                    ? reviewLowConfidenceWords(pageIdx + 1, reviewItems) ?? new Dictionary<int, string>()
+                    : new Dictionary<int, string>();
+
             sb.AppendLine($"--- Page {pageIdx + 1} ---");
-            sb.AppendLine(ocrResult.Text);
+            int extractionWordIndex = 0;
+            foreach (var line in ocrResult.Lines)
+            {
+                var correctedLine = new List<string>();
+                foreach (var word in line.Words)
+                {
+                    if (string.IsNullOrWhiteSpace(word.Text)) continue;
+                    correctedLine.Add(pageCorrections.TryGetValue(extractionWordIndex, out string? replacement)
+                        ? replacement : word.Text);
+                    extractionWordIndex++;
+                }
+                sb.AppendLine(string.Join(" ", correctedLine));
+            }
             sb.AppendLine();
 
             var page = doc.Pages[pageIdx];
@@ -222,6 +257,7 @@ public static class OcrService
             var matchedFamiliesByStyle = new Dictionary<(int HeightBand, bool Bold, bool Italic), string>();
             bool usedFontFallback = false;
 
+            int reconstructionWordIndex = 0;
             foreach (var line in ocrResult.Lines)
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -279,6 +315,10 @@ public static class OcrService
                 {
                     cancellationToken.ThrowIfCancellationRequested();
                     if (string.IsNullOrWhiteSpace(word.Text)) continue;
+                    string recognizedText = pageCorrections.TryGetValue(reconstructionWordIndex, out string? correctedText)
+                        ? correctedText : word.Text;
+                    reconstructionWordIndex++;
+                    if (string.IsNullOrWhiteSpace(recognizedText)) recognizedText = word.Text;
                     totalWords++;
                     double confidence = Math.Clamp(word.Confidence, 0.0, 1.0);
                     confidenceTotal += confidence;
@@ -287,7 +327,7 @@ public static class OcrService
                     {
                         lowConfidenceWordCount++;
                         if (lowConfidenceReviewSamples.Count < 50)
-                            lowConfidenceReviewSamples.Add($"Page {pageIdx + 1}: {word.Text} ({confidence:P0})");
+                            lowConfidenceReviewSamples.Add($"Page {pageIdx + 1}: {recognizedText} ({confidence:P0})");
                     }
                     double x = word.BoundingRect.X * ptPerPixel;
                     double y = word.BoundingRect.Y * ptPerPixel;
@@ -308,7 +348,7 @@ public static class OcrService
                             // invisible text for this word instead.
                             double fallbackSize = Math.Clamp(height * 0.85, 6, 72);
                             var fallbackFont = PdfFontHelper.CreateXFont(matchedFontFamily, fallbackSize, false, false);
-                            gfx.DrawString(word.Text, fallbackFont, invisibleBrush, new XPoint(x, y + fallbackSize));
+                            gfx.DrawString(recognizedText, fallbackFont, invisibleBrush, new XPoint(x, y + fallbackSize));
                             continue;
                         }
 
@@ -322,7 +362,7 @@ public static class OcrService
                         bool bold = EstimateBold(sourceBitmap, pixelX, pixelY, pixelWidth, pixelHeight, background);
                         bool italic = EstimateItalic(sourceBitmap, pixelX, pixelY, pixelWidth, pixelHeight);
                         var font = PdfFontHelper.CreateXFont(matchedFontFamily, fontSize, bold, italic);
-                        XSize measured = gfx.MeasureString(word.Text, font);
+                        XSize measured = gfx.MeasureString(recognizedText, font);
                         if (measured.Width > width && measured.Width > 0)
                         {
                             fontSize = Math.Max(5, fontSize * width / measured.Width * 0.96);
@@ -330,7 +370,7 @@ public static class OcrService
                         }
 
                         gfx.DrawString(
-                            word.Text,
+                            recognizedText,
                             font,
                             new XSolidBrush(XColor.FromArgb(255, foreground.Red, foreground.Green, foreground.Blue)),
                             new XRect(x, y, width, height),
@@ -340,7 +380,7 @@ public static class OcrService
                     {
                         double fontSize = Math.Clamp(height * 0.85, 6, 72);
                         var font = PdfFontHelper.CreateXFont(matchedFontFamily, fontSize, false, false);
-                        gfx.DrawString(word.Text, font, invisibleBrush, new XPoint(x, y + fontSize));
+                        gfx.DrawString(recognizedText, font, invisibleBrush, new XPoint(x, y + fontSize));
                     }
                 }
             }
