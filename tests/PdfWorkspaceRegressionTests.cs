@@ -8,6 +8,7 @@ using UniversalPdfStudio.Services;
 using UniversalPdfStudio.Models;
 using SkiaSharp;
 using Xunit;
+using UglyToad.PdfPig;
 
 namespace UniversalPdfStudio.Tests;
 
@@ -339,6 +340,38 @@ public sealed class PdfWorkspaceRegressionTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
             PdfComparisonService.CompareAsync(
                 CreatePdf(100), CreatePdf(100), cancellationToken: cancellation.Token));
+    }
+
+    [Fact]
+    public void BakeAnnotations_PreservesAllWordsWhenReplacingNativeTextWithSpaces()
+    {
+        byte[] source = CreateTextPdf("old");
+        var edit = new PageAnnotation
+        {
+            PageIndex = 0,
+            Type = AnnotationType.EditedText,
+            IsNativePdfTextEdit = true,
+            PdfiumObjectIndex = 0,
+            OriginalBounds = new RectPt(18, 24, 100, 24),
+            X = 18,
+            Y = 24,
+            Width = 180,
+            Height = 28,
+            Text = "first second third",
+            FontFamily = "Arial",
+            FontSize = 12,
+            ColorHex = "#000000",
+            BackgroundColorHex = "#FFFFFFFF"
+        };
+
+        byte[] result = PdfEditorService.BakeAnnotations(source, new[] { edit });
+
+        using var parsed = UglyToad.PdfPig.PdfDocument.Open(new MemoryStream(result));
+        string extractedText = parsed.GetPage(1).Text;
+        Assert.Contains("first", extractedText);
+        Assert.Contains("second", extractedText);
+        Assert.Contains("third", extractedText);
+        Assert.DoesNotContain("old", extractedText);
     }
 
     [Fact]
