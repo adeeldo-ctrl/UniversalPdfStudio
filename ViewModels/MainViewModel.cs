@@ -2275,7 +2275,7 @@ public sealed class MainViewModel : ObservableObject
             if (ActiveTab != tab)
                 throw new OperationCanceledException("The active document changed before OCR could be applied.");
             PushUndoSnapshot();
-            ActiveTab.WorkingPdfBytes = res.SearchablePdfBytes;
+            tab.WorkingPdfBytes = res.SearchablePdfBytes;
             extracted = res.ExtractedText;
             wordCount = res.RecognizedWordCount;
             averageConfidence = res.AverageConfidence;
@@ -2285,7 +2285,7 @@ public sealed class MainViewModel : ObservableObject
                 p.DetectedTextBlocks.Clear();
                 p.DetectedImages.Clear();
             }
-            await ReloadTabPagesAsync(ActiveTab, preserveAnnotations: true);
+            await ReloadTabPagesAsync(tab, preserveAnnotations: true);
         });
 
         if (extracted is not null)
