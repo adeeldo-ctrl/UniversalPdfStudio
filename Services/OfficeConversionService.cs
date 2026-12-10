@@ -1596,8 +1596,22 @@ public static class OfficeConversionService
         IReadOnlyList<PdfImageItem> imageItems,
         double renderScale)
     {
-        using var bitmap = SKBitmap.Decode(pagePng)
+        using var renderedBitmap = SKBitmap.Decode(pagePng)
             ?? throw new InvalidDataException("Could not decode a rendered PDF page for editable PowerPoint export.");
+
+        // PDFium may return transparent pixels whose stored RGB channels are black.
+        // Some PowerPoint renderers expose those uncomposited pixels as black specks.
+        // Composite the page onto an opaque white canvas before masking editable objects.
+        var opaqueInfo = new SKImageInfo(renderedBitmap.Width, renderedBitmap.Height,
+            SKColorType.Rgba8888, SKAlphaType.Opaque);
+        using var bitmap = new SKBitmap(opaqueInfo);
+        using (var flattenCanvas = new SKCanvas(bitmap))
+        {
+            flattenCanvas.Clear(SKColors.White);
+            flattenCanvas.DrawBitmap(renderedBitmap, 0, 0);
+            flattenCanvas.Flush();
+        }
+
         using var canvas = new SKCanvas(bitmap);
         using var paint = new SKPaint { IsAntialias = false, Style = SKPaintStyle.Fill };
 
@@ -1629,33 +1643,44 @@ public static class OfficeConversionService
 
     private static SKColor SamplePageBackground(SKBitmap bitmap, int x, int y, int width, int height)
     {
-        long red = 0, green = 0, blue = 0, samples = 0;
-        int left = Math.Clamp(x - 2, 0, bitmap.Width - 1);
-        int right = Math.Clamp(x + width + 1, 0, bitmap.Width - 1);
-        int top = Math.Clamp(y - 2, 0, bitmap.Height - 1);
-        int bottom = Math.Clamp(y + height + 1, 0, bitmap.Height - 1);
-        int stepX = Math.Max(1, width / 12);
-        int stepY = Math.Max(1, height / 8);
+        // Sample a ring outside the glyph/image bounds and use per-channel medians.
+        // An arithmetic mean is easily pulled toward black by a few anti-aliased
+        // glyph pixels, which paints dark pinholes into the slide background.
+        int left = Math.Clamp(x - 5, 0, bitmap.Width - 1);
+        int right = Math.Clamp(x + width + 4, 0, bitmap.Width - 1);
+        int top = Math.Clamp(y - 5, 0, bitmap.Height - 1);
+        int bottom = Math.Clamp(y + height + 4, 0, bitmap.Height - 1);
+        int stepX = Math.Max(1, width / 24);
+        int stepY = Math.Max(1, height / 12);
+        var reds = new List<byte>();
+        var greens = new List<byte>();
+        var blues = new List<byte>();
+
+        void AddSample(int px, int py)
+        {
+            var color = bitmap.GetPixel(px, py);
+            reds.Add(color.Red);
+            greens.Add(color.Green);
+            blues.Add(color.Blue);
+        }
 
         for (int px = left; px <= right; px += stepX)
         {
-            foreach (int py in new[] { top, bottom })
-            {
-                var color = bitmap.GetPixel(px, py);
-                red += color.Red; green += color.Green; blue += color.Blue; samples++;
-            }
+            AddSample(px, top);
+            AddSample(px, bottom);
         }
         for (int py = top; py <= bottom; py += stepY)
         {
-            foreach (int px in new[] { left, right })
-            {
-                var color = bitmap.GetPixel(px, py);
-                red += color.Red; green += color.Green; blue += color.Blue; samples++;
-            }
+            AddSample(left, py);
+            AddSample(right, py);
         }
 
-        if (samples == 0) return SKColors.White;
-        return new SKColor((byte)(red / samples), (byte)(green / samples), (byte)(blue / samples), 255);
+        if (reds.Count == 0) return SKColors.White;
+        reds.Sort();
+        greens.Sort();
+        blues.Sort();
+        int middle = reds.Count / 2;
+        return new SKColor(reds[middle], greens[middle], blues[middle], 255);
     }
 
     private static XElement CreateEditablePowerPointImageShape(
