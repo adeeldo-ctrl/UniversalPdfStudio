@@ -84,7 +84,8 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 - [ ] Verify a poor installed-font metric match does not silently substitute a visually unrelated font; confirm the selected fallback is used and any custom-font reconstruction limitation is communicated.
 - [ ] Verify the metric-based installed-font matcher chooses a visually close family across mixed font samples; compare its result with a human-selected family.
 - [ ] Verify visible editable OCR masks word regions, restores sampled background color, and creates visible PDF text objects at the detected locations.
-- [ ] Review OCR confidence and correct low-confidence words before applying.
+- [ ] Verify the post-recognition OCR review shows average confidence, total low-confidence count, page-labelled samples (up to 50), and an overflow count when more are flagged.
+- [ ] Implement in-place correction of low-confidence OCR words before reconstruction; the current list is advisory only.
 - [ ] Implement and validate document-specific OpenType/TrueType font synthesis and embedding; this remains design-only and is not complete.
 - [ ] Verify OCR text is selectable and editable in Edit PDF, not only searchable/invisible.
 - [ ] Check font matching, font size, estimated weight, sampled text color, line spacing, columns, and alignment against the scan; confirm fallback-font limitations are disclosed.
