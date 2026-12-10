@@ -278,6 +278,44 @@ public sealed class PdfWorkspaceRegressionTests
     }
 
     [Fact]
+    public void ExtractImages_ExportsEmbeddedPngAndReportsItsDimensions()
+    {
+        byte[] pngBytes;
+        using (var bitmap = new SKBitmap(16, 12))
+        {
+            bitmap.Erase(new SKColor(30, 90, 160));
+            using var image = SKImage.FromBitmap(bitmap);
+            using var encoded = image.Encode(SKEncodedImageFormat.Png, 100);
+            pngBytes = encoded.ToArray();
+        }
+
+        using var document = new PdfDocument();
+        var page = document.AddPage();
+        using (var image = XImage.FromStream(() => new MemoryStream(pngBytes, writable: false)))
+        using (var graphics = XGraphics.FromPdfPage(page))
+            graphics.DrawImage(image, 10, 10, 80, 60);
+        using var pdfStream = new MemoryStream();
+        document.Save(pdfStream, false);
+
+        string folder = CreateTempFolder();
+        try
+        {
+            var extracted = PdfEditorService.ExtractImages(pdfStream.ToArray(), folder);
+            var item = Assert.Single(extracted);
+            Assert.Equal(1, item.PageNumber);
+            Assert.Equal(16, item.Width);
+            Assert.Equal(12, item.Height);
+            Assert.Equal("PNG", item.Format);
+            Assert.True(File.Exists(item.FilePath));
+            Assert.Equal(new byte[] { 0x89, 0x50, 0x4E, 0x47 }, File.ReadAllBytes(item.FilePath).Take(4));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
     public void FormsWorkspace_RejectsFillWhenPdfHasNoAcroForm()
     {
         byte[] source = CreatePdf(100);
