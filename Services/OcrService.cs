@@ -95,7 +95,7 @@ public static class OcrService
         return inkRatio >= 0.0002 || colorRatio >= 0.0005;
     }
 
-    public static async Task<(byte[] SearchablePdfBytes, string ExtractedText, int RecognizedWordCount, bool UsedFallbackFont, double AverageConfidence, int LowConfidenceWordCount)> RunOcrAsync(
+    public static async Task<(byte[] SearchablePdfBytes, string ExtractedText, int RecognizedWordCount, bool UsedFallbackFont, double AverageConfidence, int LowConfidenceWordCount, string LowConfidenceReview)> RunOcrAsync(
         byte[] pdfBytes,
         IReadOnlyList<int> pageIndices,
         string? languageTag = null,
@@ -128,6 +128,7 @@ public static class OcrService
         double confidenceTotal = 0;
         int confidenceWordCount = 0;
         int lowConfidenceWordCount = 0;
+        var lowConfidenceReviewSamples = new List<string>();
         double ptPerPixel = 72.0 / renderDpi;
 
         var orderedPages = pageIndices.Distinct().OrderBy(x => x).ToList();
@@ -282,7 +283,12 @@ public static class OcrService
                     double confidence = Math.Clamp(word.Confidence, 0.0, 1.0);
                     confidenceTotal += confidence;
                     confidenceWordCount++;
-                    if (confidence < 0.50) lowConfidenceWordCount++;
+                    if (confidence < 0.50)
+                    {
+                        lowConfidenceWordCount++;
+                        if (lowConfidenceReviewSamples.Count < 50)
+                            lowConfidenceReviewSamples.Add($"Page {pageIdx + 1}: {word.Text} ({confidence:P0})");
+                    }
                     double x = word.BoundingRect.X * ptPerPixel;
                     double y = word.BoundingRect.Y * ptPerPixel;
                     double width = Math.Max(2, word.BoundingRect.Width * ptPerPixel);
@@ -355,7 +361,7 @@ public static class OcrService
         cancellationToken.ThrowIfCancellationRequested();
         using var outMs = new MemoryStream();
         doc.Save(outMs, false);
-        return (outMs.ToArray(), sb.ToString().Trim(), totalWords, documentUsedFallbackFont, confidenceWordCount == 0 ? 0 : confidenceTotal / confidenceWordCount, lowConfidenceWordCount);
+        return (outMs.ToArray(), sb.ToString().Trim(), totalWords, documentUsedFallbackFont, confidenceWordCount == 0 ? 0 : confidenceTotal / confidenceWordCount, lowConfidenceWordCount, string.Join(Environment.NewLine, lowConfidenceReviewSamples));
     }
 
     private static double ScoreRecognition(OcrResult result)
