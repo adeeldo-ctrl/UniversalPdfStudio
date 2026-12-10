@@ -910,6 +910,8 @@
                         <WrapPanel>
                             <Button Content="↶ Rotate selected" Style="{StaticResource ToolbarButtonStyle}" Click="RotateSelectedPagesLeft_Click"/>
                             <Button Content="↷ Rotate selected" Style="{StaticResource ToolbarButtonStyle}" Click="RotateSelectedPagesRight_Click"/>
+                            <Button Content="Crop selected..." Style="{StaticResource ToolbarButtonStyle}" Click="CropSelectedPages_Click"/>
+                            <Button Content="Reset crop selected" Style="{StaticResource ToolbarButtonStyle}" Click="ResetCropSelectedPages_Click"/>
                             <Button Content="↑ Move up" Style="{StaticResource ToolbarButtonStyle}" Click="MoveUp_Click"/>
                             <Button Content="↓ Move down" Style="{StaticResource ToolbarButtonStyle}" Click="MoveDown_Click"/>
                             <Button Content="Select all" Style="{StaticResource ToolbarButtonStyle}" Click="SelectAllOrganizerPages_Click"/>
