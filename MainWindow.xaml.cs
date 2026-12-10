@@ -1341,6 +1341,30 @@ public partial class MainWindow : Window
     private async void RotateSelectedPagesRight_Click(object sender, RoutedEventArgs e) =>
         await ViewModel.RotatePagesAsync(GetOrganizerSelectedPageIndices(), 90);
 
+    private async void ResizeSelectedPagesFitA4_Click(object sender, RoutedEventArgs e) =>
+        await ResizeSelectedPagesFitFillAsync(595.2756, 841.8898, "A4", fill: false);
+
+    private async void ResizeSelectedPagesFillA4_Click(object sender, RoutedEventArgs e) =>
+        await ResizeSelectedPagesFitFillAsync(595.2756, 841.8898, "A4", fill: true);
+
+    private async Task ResizeSelectedPagesFitFillAsync(double width, double height, string sizeName, bool fill)
+    {
+        if (ViewModel.ActiveTab is null) return;
+        string mode = fill ? "Fill (cover page; crop overflow)" : "Fit (show all content; may leave margins)";
+        var answer = MessageBox.Show(this,
+            $"Apply {mode} to the selected pages using {sizeName}? Content will be scaled proportionally. Undo is available. Pages with rotation or annotations/form fields must be handled separately.",
+            $"{mode} — {sizeName}", MessageBoxButton.OKCancel, MessageBoxImage.Warning);
+        if (answer != MessageBoxResult.OK) return;
+        try
+        {
+            await ViewModel.ResizePagesFitFillAsync(GetOrganizerSelectedPageIndices(), width, height, sizeName, fill);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, "Fit / Fill could not be applied", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+    }
+
     private async void ResizeSelectedPagesA4_Click(object sender, RoutedEventArgs e) =>
         await ResizeSelectedPagesPreserveContentAsync(595.2756, 841.8898, "A4");
 
