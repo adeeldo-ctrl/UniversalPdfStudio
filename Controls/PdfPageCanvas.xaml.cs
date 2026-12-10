@@ -85,7 +85,35 @@ public partial class PdfPageCanvas : UserControl
     public PdfPageCanvas()
     {
         InitializeComponent();
+        Focusable = true;
+        PreviewKeyDown += OnCanvasPreviewKeyDown;
         DataContextChanged += OnDataContextChanged;
+    }
+
+    private void OnCanvasPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (Keyboard.FocusedElement is TextBoxBase) return;
+        if (SelectedAnnotation is not { } ann || _vm is null ||
+            ann.PageIndex != _vm.PageIndex ||
+            e.Key is not (Key.Left or Key.Right or Key.Up or Key.Down) ||
+            (Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Alt)) != 0)
+            return;
+
+        double step = (Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift ? 10 : 1;
+        double x = ann.X;
+        double y = ann.Y;
+        switch (e.Key)
+        {
+            case Key.Left: x -= step; break;
+            case Key.Right: x += step; break;
+            case Key.Up: y -= step; break;
+            case Key.Down: y += step; break;
+        }
+
+        ann.X = Math.Clamp(x, 0, Math.Max(0, _vm.WidthPt - ann.Width));
+        ann.Y = Math.Clamp(y, 0, Math.Max(0, _vm.HeightPt - ann.Height));
+        AnnotationChanged?.Invoke(ann);
+        e.Handled = true;
     }
 
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
@@ -459,8 +487,9 @@ public partial class PdfPageCanvas : UserControl
                 return;
             }
 
-            if (ActiveTool != ToolMode.MoveContent) return;
+            if (ActiveTool is not (ToolMode.Select or ToolMode.MoveContent)) return;
 
+            Focus();
             dragging = true;
             dragStart = e.GetPosition(AnnotationLayer);
             origX = ann.X;
