@@ -631,30 +631,46 @@ public sealed class MainViewModel : ObservableObject
             targetPath = dlg.FileName;
         }
 
+        string? temporaryPath = null;
         try
         {
-            var allAnns = ActiveTab.Pages.SelectMany(p => p.Annotations).ToList();
-            byte[] outputBytes = ActiveTab.WorkingPdfBytes;
+            var tab = ActiveTab;
+            var allAnns = tab.Pages.SelectMany(p => p.Annotations).ToList();
+            byte[] outputBytes = allAnns.Count > 0
+                ? PdfEditorService.BakeAnnotations(tab.WorkingPdfBytes, allAnns)
+                : tab.WorkingPdfBytes;
+
+            // Write beside the destination and replace it only after the complete PDF
+            // has been written. If encoding or disk I/O fails, the existing file and
+            // the in-memory annotation overlays remain available for another save.
+            temporaryPath = targetPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            File.WriteAllBytes(temporaryPath, outputBytes);
+            File.Move(temporaryPath, targetPath, overwrite: true);
+            temporaryPath = null;
+
             if (allAnns.Count > 0)
             {
-                outputBytes = PdfEditorService.BakeAnnotations(outputBytes, allAnns);
-                foreach (var p in ActiveTab.Pages)
-                    p.Annotations.Clear();
-                ActiveTab.SelectedAnnotation = null;
-                ActiveTab.WorkingPdfBytes = outputBytes;
+                foreach (var page in tab.Pages)
+                    page.Annotations.Clear();
+                tab.SelectedAnnotation = null;
+                tab.WorkingPdfBytes = outputBytes;
             }
 
-            File.WriteAllBytes(targetPath, outputBytes);
-            ActiveTab.FilePath = targetPath;
-            ActiveTab.IsDirty = false;
-            ActiveTab.CaptureDiscardBaseline(isDirty: false);
-            _ = ReloadTabPagesAsync(ActiveTab, preserveAnnotations: false);
+            tab.FilePath = targetPath;
+            tab.IsDirty = false;
+            tab.CaptureDiscardBaseline(isDirty: false);
+            _ = ReloadTabPagesAsync(tab, preserveAnnotations: false);
             StatusMessage = $"Saved: {targetPath}";
             AddActivityEntry("Saved PDF", Path.GetFileName(targetPath));
             return true;
         }
         catch (Exception ex)
         {
+            if (temporaryPath is not null)
+            {
+                try { if (File.Exists(temporaryPath)) File.Delete(temporaryPath); }
+                catch { /* Preserve the original save error; a leftover temp file is recoverable. */ }
+            }
             MessageBox.Show($"Failed to save PDF:\n{ex.Message}", "Save Error", MessageBoxButton.OK, MessageBoxImage.Error);
             return false;
         }
