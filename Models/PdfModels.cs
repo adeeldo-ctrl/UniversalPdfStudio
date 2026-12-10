@@ -17,6 +17,7 @@ public enum ToolMode
     Strikeout,
     Ink,
     StickyNote,
+    Stamp,
     ShapeRect,
     ShapeEllipse,
     ShapeLine,
