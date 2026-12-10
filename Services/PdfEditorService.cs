@@ -88,7 +88,7 @@ public static class PdfEditorService
                 throw new ArgumentException($"Crop margins leave no visible content on page {index + 1}.");
 
             // PDF page coordinates use a bottom-left origin.
-            page.CropBox = new PdfRectangle(left, bottom, width - right, height - top);
+            page.CropBox = new PdfRectangle(new XPoint(left, bottom), new XPoint(width - right, height - top));
         }
 
         using var output = new MemoryStream();
