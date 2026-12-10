@@ -1430,7 +1430,14 @@ public partial class MainWindow : Window
             $"Resize the selected pages to {sizeName}? Existing content keeps its original scale and position. Content outside the new page bounds may be clipped. Undo is available.",
             $"Resize Pages to {sizeName}", MessageBoxButton.OKCancel, MessageBoxImage.Warning);
         if (answer != MessageBoxResult.OK) return;
-        await ViewModel.ResizePagesPreserveContentAsync(GetOrganizerSelectedPageIndices(), width, height, sizeName);
+        try
+        {
+            await ViewModel.ResizePagesPreserveContentAsync(GetOrganizerSelectedPageIndices(), width, height, sizeName);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, "Page resize could not be applied", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
     }
 
     private async void CropSelectedPages_Click(object sender, RoutedEventArgs e) =>
