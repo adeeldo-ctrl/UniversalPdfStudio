@@ -245,7 +245,8 @@ public partial class MainWindow : Window
         DocumentWorkspaceGrid.Visibility = Visibility.Visible;
         // All standard PDF tools are exposed from the navigation sidebar; do not restore the old category ribbon.
         NormalActionRibbon.Visibility = Visibility.Collapsed;
-        EditPdfRibbon.Visibility = _isPdfEditMode ? Visibility.Visible : Visibility.Collapsed;
+        EditPdfRibbon.Visibility = Visibility.Collapsed;
+        ExitEditSidebarButton.Visibility = _isPdfEditMode ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void ShowLandingWorkspace(string workspace)
@@ -648,13 +649,10 @@ public partial class MainWindow : Window
             }
             if (_isPdfEditMode)
             {
-                // Escape first cancels an active inline text edit. A second Escape
-                // exits Edit PDF, so the parent window never commits an edit that
-                // the user intended to discard.
-                // Escape exits edit mode even while an inline editor owns keyboard focus.
-                // Commit the current text session, then run the normal save/discard confirmation.
+                // Cancel the active inline session first, then leave Edit PDF using
+                // the normal save/discard decision for the remaining document changes.
                 foreach (var canvas in FindVisualChildren<Controls.PdfPageCanvas>(PagesItemsControl))
-                    canvas.CommitInlineTextEdit();
+                    canvas.CancelInlineTextEdit();
                 e.Handled = true;
                 await RequestExitPdfEditingAsync();
             }
@@ -976,7 +974,8 @@ public partial class MainWindow : Window
         if (ViewModel.ActiveTab is null) return;
         _isPdfEditMode = true;
         NormalActionRibbon.Visibility = Visibility.Collapsed;
-        EditPdfRibbon.Visibility = Visibility.Visible;
+        EditPdfRibbon.Visibility = Visibility.Collapsed;
+        ExitEditSidebarButton.Visibility = Visibility.Visible;
         ToolSelectText.IsChecked = true;
         ViewModel.ActiveTool = ToolMode.EditContent;
         UpdateTextContextToolbar();
@@ -1072,6 +1071,7 @@ public partial class MainWindow : Window
     {
         _isPdfEditMode = false;
         EditPdfRibbon.Visibility = Visibility.Collapsed;
+        ExitEditSidebarButton.Visibility = Visibility.Collapsed;
         bool landingWorkspaceVisible =
             WorkspaceLandingPanel?.Visibility == Visibility.Visible ||
             OrganizePagesPanel?.Visibility == Visibility.Visible ||
