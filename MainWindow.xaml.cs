@@ -1092,24 +1092,25 @@ public partial class MainWindow : Window
 
     private void ReturnToViewMode()
     {
-        bool wasInEditWorkspace = NavEditPdf?.IsChecked == true;
+        // Always force the complete View PDF workspace transition. Do not depend on
+        // NavEditPdf.IsChecked: keyboard Escape, the sidebar Cancel button, and the
+        // Discard path can arrive while the radio-button state is already changing.
         _isPdfEditMode = false;
         EditPdfRibbon.Visibility = Visibility.Collapsed;
         SetEditPdfCommandRowVisibility(Visibility.Collapsed);
         SetExitEditSidebarButtonVisibility(Visibility.Collapsed);
-
-        // Reset the workspace navigation as well as the edit tools. Previously the
-        // internal edit flag and ribbon were reset, but NavEditPdf stayed selected,
-        // leaving the application visually in the Edit PDF workspace after Escape/Exit.
-        if (wasInEditWorkspace && NavViewPdf is not null)
-            NavViewPdf.IsChecked = true;
-
-        // The sidebar is the single navigation surface; never show the legacy duplicate ribbon.
         NormalActionRibbon.Visibility = Visibility.Collapsed;
+
         ToolSelect.IsChecked = true;
         ToolSelectText.IsChecked = false;
         ViewModel.ActiveTool = ToolMode.Select;
         UpdateTextContextToolbar();
+
+        if (NavViewPdf is not null)
+            NavViewPdf.IsChecked = true;
+
+        // Explicitly restore the document surface as well as the navigation state.
+        ShowDocumentWorkspace();
     }
 
     private void CancelTextEdit_PreviewMouseDown(object sender, MouseButtonEventArgs e)
