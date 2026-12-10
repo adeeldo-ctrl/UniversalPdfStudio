@@ -309,7 +309,9 @@ This is the execution checklist for completing the remaining scope. Work in this
 - [ ] Add tests that inspect extracted text/content after redaction, not just its visual appearance.
 
 ### Step 7 — Finish page geometry and document cleanup
-- [ ] Complete page-resize presets/custom dimensions and safe handling of rotated pages, annotations, and form widgets.
+- [x] Provide A4, A3, US Letter, US Legal, custom dimensions, and proportional Fit/Fill page resizing. Fit/Fill rejects rotated pages and pages containing annotations or form fields rather than silently misplacing those objects.
+- [x] Correct PDF content-stream line separators in Fit/Fill transforms; regression assertions now reject literal backslash-n sequences (test execution remains pending).
+- [ ] Extend Fit/Fill to rotated pages and annotations/form widgets with explicit coordinate transformations; until then, retain the safe rejection behavior.
 - [ ] Verify Fit and Fill transforms preserve vector/text content and expected clipping/margins.
 - [ ] Add page labels and bookmarks/outlines editing where supported.
 - [x] Add a read-only metadata/page-geometry inspection service (title, author, subject, keywords, creator, producer, page count, page dimensions, and rotation); it opens in import mode and does not save or alter the source.
