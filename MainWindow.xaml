@@ -257,7 +257,7 @@
                 Background="{DynamicResource BgSecondaryBrush}" BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="0,0,0,1" Padding="10,6">
             <StackPanel>
-                <DockPanel LastChildFill="False" Margin="0,0,0,5">
+                <DockPanel x:Name="EditPdfCommandRow" LastChildFill="False" Margin="0,0,0,5" Visibility="Collapsed">
                     <TextBlock Text="EDIT PDF" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"
                                VerticalAlignment="Center" Margin="0,0,14,0"/>
                     <WrapPanel DockPanel.Dock="Left" VerticalAlignment="Center" Visibility="Collapsed">
@@ -409,7 +409,10 @@
 
                             <TextBlock Text="PDF TOOLS" Foreground="{DynamicResource SidebarMutedBrush}"
                                        FontSize="10" FontWeight="Bold" Margin="12,20,0,8"/>
-                            <Button x:Name="ExitEditSidebarButton" Content="✓  Exit Edit Mode" Visibility="Collapsed"
+                            <Button Content="↶  Cancel Edit Mode" Style="{StaticResource SidebarUtilityButtonStyle}"
+                                          Click="CancelPdfEditing_Click" HorizontalContentAlignment="Left"
+                                          Margin="0,4,0,2"/>
+                             <Button x:Name="ExitEditSidebarButton" Content="✓  Exit Edit Mode" Visibility="Collapsed"
                                           Style="{StaticResource SidebarUtilityButtonStyle}" Click="ExitPdfEditing_Click"
                                           HorizontalContentAlignment="Left" Margin="0,4,0,8"/>
                              <TextBlock Text="Edit &amp; Annotate" Foreground="{DynamicResource SidebarTextBrush}"
