@@ -167,7 +167,7 @@ The comparison target is workflow coverage and reliability, not copying Adobe br
 
 - [ ] **Page organization:** selected-page delete must work from the visible Delete page(s) action, with current-page fallback; retain multi-select, reorder, insert-before/after, duplicate, replace, extract, rotate, and undo.
 - [x] **Page geometry — crop:** add numeric-margin CropBox cropping for the current page; the underlying page content remains recoverable through undo or by clearing the crop.
-- [ ] **Page geometry — resize:** add standard/custom page sizes with fit, fill, and preserve-content choices.
+- [ ] **Page geometry — resize:** finish the workspace dialog, standard/custom size presets, fit/fill transforms, and selection UX. The preserve-content PDF service is implemented with validation; it keeps coordinates unchanged, so shrinking can clip content and it must be clearly labelled.
 - [ ] **Review & comments:** add sticky notes, text highlight/underline/strikeout, freehand ink, stamps, and comment list/navigation with save/reopen support.
 - [ ] **Redaction:** implement true content removal (text, vector and image regions), sanitize metadata/hidden content, preview and confirm, and preserve the untouched source. Never substitute a black overlay.
 - [ ] **Document cleanup:** flatten annotations/forms with a reversible source copy; extract embedded images; add page labels, bookmarks/outlines editing, and attachment management.
