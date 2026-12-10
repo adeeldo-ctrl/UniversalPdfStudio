@@ -134,8 +134,11 @@ No paid cloud conversion API, subscription SDK, or user-document upload service 
 - [x] Bound attachment decoding and extraction; only raw unfiltered streams with an exact, trusted `/Params /Size` match are exposed. Filtered streams are left unavailable rather than inflated, avoiding unbounded decompression of untrusted embedded files.
 - [x] Bound attachment name-tree traversal to 32 levels, 2,048 visited nodes, and 250 listed files so deeply nested or cyclic/malformed trees cannot recurse indefinitely or grow the result list without limit.
 - [ ] Verify attachment add/list/extract/remove after save-close-reopen in PDF EDITOR and a second PDF viewer; test Unicode names, nested name trees, duplicate names, and malformed/encrypted PDFs. Regression tests are added but have not been run.
-- [x] Detect and count page-level FileAttachment annotations without decoding their payloads; the manager explicitly reports that these annotations are not yet manageable here.
-- [ ] Implement safe page-level FileAttachment annotation listing, extraction, and removal with page/annotation identity; do not conflate these with document-level EmbeddedFiles.
+- [x] Detect and count page-level FileAttachment annotations without decoding their payloads.
+- [x] List page-level FileAttachment annotations separately from document-level EmbeddedFiles, with page number and safe filename/description metadata.
+- [x] Extract page-level attachment payloads only when unfiltered bytes match a trusted bounded /Params /Size value; filtered or unverifiable streams remain unavailable.
+- [x] Remove a selected page-level FileAttachment annotation by page and annotation identity while preserving all other annotations on that page.
+- [ ] Verify page-level attachment listing/extraction/removal, duplicate names, malformed references, and save-close-reopen behavior in PDF EDITOR and a second PDF viewer.
 
 ### H. Form input validation
 - [x] Validate required AcroForm values before applying changes.
