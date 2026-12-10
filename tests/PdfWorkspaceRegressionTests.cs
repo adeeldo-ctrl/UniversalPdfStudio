@@ -468,8 +468,14 @@ public sealed class PdfWorkspaceRegressionTests
         Assert.Equal(841.8898, pdf.Pages[0].Height.Point, 1);
         var streams = pdf.Pages[0].Contents.ToList();
         Assert.Equal(2, streams.Count);
-        Assert.Contains("cm", System.Text.Encoding.ASCII.GetString(streams[0].Stream!.UnfilteredValue));
-        Assert.Contains("Q", System.Text.Encoding.ASCII.GetString(streams[1].Stream!.UnfilteredValue));
+        string openingStream = System.Text.Encoding.ASCII.GetString(streams[0].Stream!.UnfilteredValue);
+        string closingStream = System.Text.Encoding.ASCII.GetString(streams[1].Stream!.UnfilteredValue);
+        Assert.Contains("cm", openingStream);
+        Assert.Contains("Q", closingStream);
+        Assert.Contains("\n", openingStream);
+        Assert.Contains("\n", closingStream);
+        Assert.DoesNotContain("\\n", openingStream);
+        Assert.DoesNotContain("\\n", closingStream);
     }
 
     [Fact]
