@@ -670,6 +670,35 @@ public partial class PdfPageCanvas : UserControl
         Panel.SetZIndex(inlineResizeGrip, 100);
         host.Children.Add(inlineResizeGrip);
 
+        // Provide a dedicated move grip so dragging the text box does not compete with
+        // normal caret placement inside the TextBox. This remains available in Edit PDF.
+        var inlineMoveGrip = new Thumb
+        {
+            Width = 24,
+            Height = 12,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Top,
+            Margin = new Thickness(-2, -8, 0, 0),
+            Cursor = Cursors.SizeAll,
+            Background = new SolidColorBrush(Color.FromRgb(29, 78, 216)),
+            BorderBrush = Brushes.White,
+            BorderThickness = new Thickness(1),
+            Focusable = false,
+            ToolTip = "Drag to move this text box"
+        };
+        inlineMoveGrip.DragDelta += (_, e) =>
+        {
+            ann.X = Math.Clamp(ann.X + e.HorizontalChange, 0, Math.Max(0, (_vm?.WidthPt ?? 612) - ann.Width));
+            ann.Y = Math.Clamp(ann.Y + e.VerticalChange, 0, Math.Max(0, (_vm?.HeightPt ?? 792) - ann.Height));
+        };
+        inlineMoveGrip.DragCompleted += (_, _) =>
+        {
+            tb.Focus();
+            Keyboard.Focus(tb);
+        };
+        Panel.SetZIndex(inlineMoveGrip, 101);
+        host.Children.Add(inlineMoveGrip);
+
         void FocusEditorAtPendingCaret()
         {
             if (!tb.IsVisible || !host.IsLoaded) return;
