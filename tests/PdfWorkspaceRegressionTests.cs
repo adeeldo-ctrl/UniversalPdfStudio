@@ -214,6 +214,35 @@ public sealed class PdfWorkspaceRegressionTests
     }
 
     [Fact]
+    public async Task CompareWorkspace_ReportsRepeatedWordInsertionInSequence()
+    {
+        byte[] original = CreateTextPdf("alpha beta");
+        byte[] revised = CreateTextPdf("alpha alpha beta");
+
+        var result = await PdfComparisonService.CompareAsync(original, revised, renderDpi: 72);
+
+        var page = Assert.Single(result.Pages);
+        Assert.Equal(PdfPageDifferenceKind.Changed, page.Difference);
+        Assert.Equal(new[] { "alpha" }, page.AddedText);
+        Assert.Empty(page.RemovedText);
+    }
+
+    [Fact]
+    public async Task CompareWorkspace_ReportsWordReorderingAsOrderedChanges()
+    {
+        byte[] original = CreateTextPdf("alpha beta");
+        byte[] revised = CreateTextPdf("beta alpha");
+
+        var result = await PdfComparisonService.CompareAsync(original, revised, renderDpi: 72);
+
+        var page = Assert.Single(result.Pages);
+        Assert.Equal(PdfPageDifferenceKind.Changed, page.Difference);
+        Assert.Single(page.AddedText);
+        Assert.Single(page.RemovedText);
+        Assert.Equal(page.AddedText[0], page.RemovedText[0]);
+    }
+
+    [Fact]
     public async Task CompareWorkspace_IdenticalPdfsAreReportedUnchanged()
     {
         byte[] source = CreatePdf(100, 110);
@@ -652,6 +681,19 @@ public sealed class PdfWorkspaceRegressionTests
     public void DocumentInfo_RejectsEmptyInput()
     {
         Assert.Throws<InvalidDataException>(() => PdfDocumentInfoService.Inspect([]));
+    }
+
+    private static byte[] CreateTextPdf(string text)
+    {
+        using var document = new PdfDocument();
+        var page = document.AddPage();
+        using (var graphics = XGraphics.FromPdfPage(page))
+        {
+            graphics.DrawString(text, new XFont("Arial", 12), XBrushes.Black, new XPoint(24, 40));
+        }
+        using var output = new MemoryStream();
+        document.Save(output, false);
+        return output.ToArray();
     }
 
     private static byte[] CreatePdf(params double[] pageWidths)
