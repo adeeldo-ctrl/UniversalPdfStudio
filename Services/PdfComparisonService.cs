@@ -128,7 +128,7 @@ public static class PdfComparisonService
             using var newBitmap = SKBitmap.Decode(newPng)
                 ?? throw new InvalidDataException($"Could not decode revised page {newIndex + 1}.");
 
-            byte[] diffPng = CreateDifferenceImage(oldBitmap, newBitmap, threshold, out double visualDifference);
+            byte[] diffPng = CreateDifferenceImage(oldBitmap, newBitmap, threshold, cancellationToken, out double visualDifference);
             bool textChanged = addedText.Count > 0 || removedText.Count > 0;
             bool moved = pair.IsReordered;
             bool changed = moved || sizeChanged || visualDifference > 0.01 || textChanged;
@@ -363,6 +363,7 @@ public static class PdfComparisonService
         SKBitmap original,
         SKBitmap revised,
         byte threshold,
+        CancellationToken cancellationToken,
         out double differencePercent)
     {
         // Normalize each page into a shared canvas while preserving aspect ratio. This
@@ -380,6 +381,7 @@ public static class PdfComparisonService
 
         for (int y = 0; y < height; y++)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             for (int x = 0; x < width; x++)
             {
                 SKColor a = normalizedOld.GetPixel(x, y);
