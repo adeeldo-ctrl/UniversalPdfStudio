@@ -593,6 +593,7 @@ public sealed class PdfWorkspaceRegressionTests
         try
         {
             byte[] source = CreatePdf(612, 420);
+            Assert.Equal(0, PdfAttachmentService.CountPageLevelFileAttachmentAnnotations(source));
             byte[] sourceSnapshot = source.ToArray();
             string attachmentPath = Path.Combine(folder, "notes.txt");
             File.WriteAllText(attachmentPath, "Attachment sample content");
