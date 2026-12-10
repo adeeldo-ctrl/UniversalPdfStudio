@@ -111,8 +111,13 @@ public static class PdfEditorService
         foreach (int index in indices)
         {
             var page = document.Pages[index];
-            // Preserve the page coordinate origin and existing drawing coordinates.
-            page.MediaBox = new PdfRectangle(new XPoint(0, 0), new XPoint(widthPoints, heightPoints));
+            // Keep the original lower-left coordinate origin so existing page content
+            // remains in the same PDF coordinate space, including PDFs with offset boxes.
+            double originX = page.MediaBox.X1;
+            double originY = page.MediaBox.Y1;
+            page.MediaBox = new PdfRectangle(
+                new XPoint(originX, originY),
+                new XPoint(originX + widthPoints, originY + heightPoints));
             page.CropBox = page.MediaBox;
         }
 
