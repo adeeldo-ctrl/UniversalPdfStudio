@@ -5,7 +5,7 @@ using PdfSharp.Pdf.IO;
 
 namespace UniversalPdfStudio.Services;
 
-public sealed record PdfAttachmentInfo(string Name, long SizeBytes, string Description, byte[] Data, bool IsDecoded)
+public sealed record PdfAttachmentInfo(string Name, long SizeBytes, string Description, byte[] Data, bool IsDecoded, string TreeKey)
 {
     public string DisplayName => $"{Name}  ·  {(IsDecoded ? FormatSize(SizeBytes) : "size/content unavailable")}";
     private static string FormatSize(long bytes) => bytes >= 1024 * 1024
@@ -116,18 +116,18 @@ public static class PdfAttachmentService
         return SaveToBytes(document);
     }
 
-    public static byte[] Remove(byte[] pdfBytes, string attachmentName)
+    public static byte[] Remove(byte[] pdfBytes, string treeKey)
     {
         ValidatePdf(pdfBytes);
-        if (string.IsNullOrWhiteSpace(attachmentName))
-            throw new ArgumentException("Choose an attachment to remove.", nameof(attachmentName));
+        if (string.IsNullOrWhiteSpace(treeKey))
+            throw new ArgumentException("Choose an attachment to remove.", nameof(treeKey));
 
         using var input = new MemoryStream(pdfBytes, writable: false);
         using var document = PdfReader.Open(input, PdfDocumentOpenMode.Modify);
         var root = document.Internals.Catalog.Names.Elements.GetDictionary("/EmbeddedFiles");
         int visitedNodes = 0;
-        if (root is null || !RemoveFromNameTree(root, attachmentName, document.Internals.Catalog, depth: 0, ref visitedNodes))
-            throw new FileNotFoundException($"The embedded attachment '{attachmentName}' was not found.");
+        if (root is null || !RemoveFromNameTree(root, treeKey, document.Internals.Catalog, depth: 0, ref visitedNodes))
+            throw new FileNotFoundException("The selected embedded attachment was not found.");
 
         return SaveToBytes(document);
     }
@@ -192,7 +192,7 @@ public static class PdfAttachmentService
                 if (string.IsNullOrWhiteSpace(name))
                     name = key;
                 string description = specification.Elements.GetString("/Desc");
-                result.Add(new PdfAttachmentInfo(name, Math.Max(declaredSize, bytes.LongLength), description, bytes, canDecode));
+                result.Add(new PdfAttachmentInfo(name, Math.Max(declaredSize, bytes.LongLength), description, bytes, canDecode, key));
             }
         }
 
@@ -208,7 +208,7 @@ public static class PdfAttachmentService
         }
     }
 
-    private static bool RemoveFromNameTree(PdfDictionary node, string name, PdfCatalog catalog, int depth, ref int visitedNodes)
+    private static bool RemoveFromNameTree(PdfDictionary node, string treeKey, PdfCatalog catalog, int depth, ref int visitedNodes)
     {
         if (depth > MaxNameTreeDepth)
             throw new InvalidDataException($"The PDF attachment name tree exceeds the safe depth limit ({MaxNameTreeDepth}) during removal.");
@@ -226,8 +226,7 @@ public static class PdfAttachmentService
                 if (string.IsNullOrWhiteSpace(displayName))
                     displayName = specification?.Elements.GetString("/F") ?? key;
 
-                if (!string.Equals(key, name, StringComparison.OrdinalIgnoreCase) &&
-                    !string.Equals(displayName, name, StringComparison.OrdinalIgnoreCase))
+                if (!string.Equals(key, treeKey, StringComparison.Ordinal))
                     continue;
 
                 var associatedFiles = catalog.Elements.GetArray("/AF");
@@ -256,7 +255,7 @@ public static class PdfAttachmentService
             for (int index = 0; index < kids.Elements.Count; index++)
             {
                 var child = kids.Elements.GetDictionary(index);
-                if (child is not null && RemoveFromNameTree(child, name, catalog, depth + 1, ref visitedNodes))
+                if (child is not null && RemoveFromNameTree(child, treeKey, catalog, depth + 1, ref visitedNodes))
                     return true;
             }
         }
