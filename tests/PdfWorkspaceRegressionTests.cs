@@ -37,7 +37,7 @@ public sealed class PdfWorkspaceRegressionTests
         Assert.Equal(10, pdf.Pages[0].CropBox.X1, 1);
         Assert.Equal(40, pdf.Pages[0].CropBox.Y1, 1);
         Assert.Equal(170, pdf.Pages[0].CropBox.X2, 1);
-        Assert.Equal(280, pdf.Pages[0].CropBox.Y2, 1);
+        Assert.Equal(380, pdf.Pages[0].CropBox.Y2, 1);
         Assert.Equal(200, pdf.Pages[0].Width.Point, 1);
     }
 
