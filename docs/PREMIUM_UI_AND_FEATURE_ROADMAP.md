@@ -157,6 +157,7 @@ No paid cloud conversion API, subscription SDK, or user-document upload service 
 - [ ] Verify the animation and OCR workflow on long PDFs, mixed language scans, rotated pages, and failure/retry scenarios.
 - [ ] Implement custom document-specific OpenType/TrueType font synthesis and PDF embedding; the current font selection only uses installed Windows fonts.
 - Add a dedicated **Editable OCR** workflow alongside the existing searchable-text OCR mode; never silently replace the original scan.
+- [x] Manual Scan & OCR now shows page/word progress and supports cancellation before applying the completed OCR result; cancellation leaves the active PDF bytes and undo history unchanged.
 - Keep an untouched page-image backup layer so the user can revert to the original scan.
 - OCR each selected page with word/line bounding boxes and confidence values; allow language selection and page-range selection.
 - Reconstruct selectable/editable text at the detected page positions, retaining line breaks, alignment, columns, and approximate spacing.
