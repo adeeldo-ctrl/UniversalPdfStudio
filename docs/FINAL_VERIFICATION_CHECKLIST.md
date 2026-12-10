@@ -24,6 +24,10 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 - [ ] Excel/Word/PowerPoint → PDF: verify native Office conversion, LibreOffice fallback, and the built-in fallback warning when neither is available.
 - [ ] Open exported files in their target applications and verify package integrity and formatting.
 
+## Document inspection
+- [ ] Open document properties and verify metadata fields and per-page dimensions/rotation are displayed accurately.
+- [ ] Confirm inspection leaves the original file bytes and on-disk document unchanged.
+
 ## Organize and combine
 
 - [ ] Organize Pages: multi-select, rotate, delete, extract, duplicate, insert, replace, drag reorder, undo, and save/reopen.
