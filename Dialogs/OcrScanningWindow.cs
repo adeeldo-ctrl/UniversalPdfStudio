@@ -35,12 +35,23 @@ public sealed class OcrScanningWindow : Window
         Background = new SolidColorBrush(Color.FromRgb(226, 232, 240))
     };
     private readonly TranslateTransform _scanTransform = new();
+    private readonly Button _cancelButton = new()
+    {
+        Content = "Cancel scan",
+        Width = 112,
+        Height = 34,
+        Margin = new Thickness(0, 18, 0, 0),
+        HorizontalAlignment = HorizontalAlignment.Center,
+        Padding = new Thickness(12, 4, 12, 4)
+    };
+
+    public event EventHandler? CancelRequested;
 
     public OcrScanningWindow(int scannedPages, int totalPages)
     {
         Title = "PDF EDITOR — Scanning Document";
         Width = 430;
-        Height = 390;
+        Height = 420;
         ResizeMode = ResizeMode.NoResize;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ShowInTaskbar = false;
@@ -112,6 +123,14 @@ public sealed class OcrScanningWindow : Window
         _pageText.Margin = new Thickness(0, 0, 0, 14);
         root.Children.Add(_pageText);
         root.Children.Add(_progress);
+        _cancelButton.Click += (_, _) =>
+        {
+            _cancelButton.IsEnabled = false;
+            _cancelButton.Content = "Cancelling…";
+            _stageText.Text = "Stopping OCR safely…";
+            CancelRequested?.Invoke(this, EventArgs.Empty);
+        };
+        root.Children.Add(_cancelButton);
         Content = root;
 
         Loaded += (_, _) =>
@@ -143,6 +162,7 @@ public sealed class OcrScanningWindow : Window
     public void Complete(int recognizedWords)
     {
         _allowClose = true;
+        _cancelButton.IsEnabled = false;
         _scanTransform.BeginAnimation(TranslateTransform.YProperty, null);
         _stageText.Text = recognizedWords > 0 ? "Editable text reconstruction complete" : "Scan finished — no readable text found";
         _pageText.Text = recognizedWords > 0
@@ -155,6 +175,7 @@ public sealed class OcrScanningWindow : Window
     public void CloseAfterFailure()
     {
         _allowClose = true;
+        _cancelButton.IsEnabled = false;
         _scanTransform.BeginAnimation(TranslateTransform.YProperty, null);
         Close();
     }
