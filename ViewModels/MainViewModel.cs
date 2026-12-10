@@ -2276,6 +2276,7 @@ public sealed class MainViewModel : ObservableObject
                 throw new OperationCanceledException("The active document changed before OCR could be applied.");
             PushUndoSnapshot();
             tab.WorkingPdfBytes = res.SearchablePdfBytes;
+            tab.IsDirty = true;
             extracted = res.ExtractedText;
             wordCount = res.RecognizedWordCount;
             averageConfidence = res.AverageConfidence;
