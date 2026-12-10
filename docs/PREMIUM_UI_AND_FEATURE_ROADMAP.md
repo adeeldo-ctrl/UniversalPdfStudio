@@ -216,5 +216,5 @@ The comparison target is workflow coverage and reliability, not copying Adobe br
 - [ ] Validate visible reconstruction on plain scans, skewed/faded scans, tables, ruled forms, colored paper, and mixed graphics; add safer fallback when masking would damage page elements.
 - [ ] Add OCR confidence review/correction and improve font-style matching; original font family cannot be guaranteed from raster-only scans.
 - [ ] Implement document-specific OpenType/TrueType font synthesis and PDF embedding when installed-font matching is inadequate (design: docs/OCR_CUSTOM_FONT_RECONSTRUCTION.md).
-- [ ] Consolidated verification (tracked in `docs/FINAL_VERIFICATION_CHECKLIST.md`).
+- [x] Extract embedded PDF images to a selected folder (PNG/JPEG output; unsupported encoded image streams are skipped without modifying the source PDF).\n- [ ] Safely flatten native PDF annotations and AcroForm widgets while preserving their visible appearances; do not use page rasterization as a silent substitute.\n- [ ] Consolidated verification (tracked in `docs/FINAL_VERIFICATION_CHECKLIST.md`).
 - [ ] User approval for final build.
