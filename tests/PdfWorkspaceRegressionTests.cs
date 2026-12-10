@@ -228,6 +228,20 @@ public sealed class PdfWorkspaceRegressionTests
     }
 
     [Fact]
+    public async Task CompareWorkspace_ReportsRepeatedWordDeletionInSequence()
+    {
+        byte[] original = CreateTextPdf("alpha alpha beta");
+        byte[] revised = CreateTextPdf("alpha beta");
+
+        var result = await PdfComparisonService.CompareAsync(original, revised, renderDpi: 72);
+
+        var page = Assert.Single(result.Pages);
+        Assert.Equal(PdfPageDifferenceKind.Changed, page.Difference);
+        Assert.Empty(page.AddedText);
+        Assert.Equal(new[] { "alpha" }, page.RemovedText);
+    }
+
+    [Fact]
     public async Task CompareWorkspace_ReportsWordReorderingAsOrderedChanges()
     {
         byte[] original = CreateTextPdf("alpha beta");
