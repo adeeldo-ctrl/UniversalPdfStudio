@@ -263,3 +263,12 @@ Verification still required:
 Run: https://github.com/adeeldo-ctrl/UniversalPdfStudio/actions/runs/48260992491
 
 - [ ] Crop one page and multiple selected pages; use **Restore Full Page (Reset Crop)** on a selection and confirm all selected pages restore; verify undo restores the previous crop state.
+
+
+## Office-to-PDF fallback acceptance — pending
+
+- [ ] With Microsoft Excel/Word/PowerPoint installed, confirm native export is attempted first and produces a valid PDF for representative workbooks, documents, and presentations.
+- [ ] Simulate or reproduce a native Office automation failure and confirm LibreOffice is attempted next when installed.
+- [ ] With neither Office nor LibreOffice available, confirm Excel and Word use their built-in fallbacks and that limitations are communicated; PowerPoint reports the missing conversion engine clearly.
+- [ ] Confirm user cancellation during LibreOffice conversion is propagated and does not silently continue to a lower-fidelity fallback.
+- [ ] Confirm failures from multiple conversion engines are retained in the final error details and source Office files remain unchanged.
