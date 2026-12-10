@@ -21,7 +21,8 @@ public static class PdfBookmarkService
         using var input = new MemoryStream(pdfBytes, writable: false);
         using var document = PdfReader.Open(input, PdfDocumentOpenMode.Import);
         var result = new List<PdfBookmarkInfo>();
-        AddItems(document.Outlines, document, result, 0, 0);
+        int visited = 0;
+        AddItems(document.Outlines, document, result, 0, ref visited);
         return result;
     }
 
@@ -94,16 +95,17 @@ public static class PdfBookmarkService
         PdfDocument document,
         List<PdfBookmarkInfo> output,
         int depth,
-        int visited)
+        ref int visited)
     {
-        if (depth > 32) return;
-        for (int i = 0; i < collection.Count && visited < 10000; i++, visited++)
+        if (depth > 32 || visited >= 10000) return;
+        for (int i = 0; i < collection.Count && visited < 10000; i++)
         {
+            visited++;
             var item = collection[i];
             int pageNumber = item.DestinationPage is null ? 0 : document.Pages.IndexOf(item.DestinationPage) + 1;
             output.Add(new PdfBookmarkInfo(item.Title, pageNumber, depth));
             if (item.HasChildren)
-                AddItems(item.Outlines, document, output, depth + 1, visited);
+                AddItems(item.Outlines, document, output, depth + 1, ref visited);
         }
     }
 
