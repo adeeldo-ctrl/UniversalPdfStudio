@@ -1710,8 +1710,9 @@ public sealed class MainViewModel : ObservableObject
         if (tab is null) return;
 
         var attachments = new ObservableCollection<PdfAttachmentInfo>(
-            PdfAttachmentService.List(tab.WorkingPdfBytes));
-        int pageLevelAttachmentCount = PdfAttachmentService.CountPageLevelFileAttachmentAnnotations(tab.WorkingPdfBytes);
+            PdfAttachmentService.List(tab.WorkingPdfBytes)
+                .Concat(PdfAttachmentService.ListPageLevel(tab.WorkingPdfBytes)));
+        int pageLevelAttachmentCount = PdfAttachmentService.ListPageLevel(tab.WorkingPdfBytes).Count;
         var list = new ListBox
         {
             ItemsSource = attachments,
@@ -1763,9 +1764,10 @@ public sealed class MainViewModel : ObservableObject
         void RefreshAttachments()
         {
             attachments.Clear();
-            foreach (var item in PdfAttachmentService.List(tab.WorkingPdfBytes))
+            foreach (var item in PdfAttachmentService.List(tab.WorkingPdfBytes)
+                         .Concat(PdfAttachmentService.ListPageLevel(tab.WorkingPdfBytes)))
                 attachments.Add(item);
-            pageLevelAttachmentCount = PdfAttachmentService.CountPageLevelFileAttachmentAnnotations(tab.WorkingPdfBytes);
+            pageLevelAttachmentCount = PdfAttachmentService.ListPageLevel(tab.WorkingPdfBytes).Count;
             status.Text = BuildAttachmentStatus(attachments.Count, pageLevelAttachmentCount);
             list.SelectedItem = null;
         }
@@ -1811,14 +1813,16 @@ public sealed class MainViewModel : ObservableObject
         remove.Click += async (_, _) =>
         {
             if (list.SelectedItem is not PdfAttachmentInfo selected) return;
-            if (MessageBox.Show($"Remove '{selected.Name}' from this PDF?\nThe embedded file will be removed from the document when you save.",
+            string attachmentLocation = selected.IsPageLevel ? $"page {selected.PageNumber}" : "the document";
+            if (MessageBox.Show($"Remove '{selected.Name}' from {attachmentLocation}?\nThe attachment will be removed when you save the PDF.",
                     "Remove Attachment", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
                 return;
 
             await RunBusyAsync("Removing PDF attachment...", async () =>
             {
-                byte[] updated = await Task.Run(() =>
-                    PdfAttachmentService.Remove(tab.WorkingPdfBytes, selected.TreeKey));
+                byte[] updated = await Task.Run(() => selected.IsPageLevel
+                    ? PdfAttachmentService.RemovePageLevel(tab.WorkingPdfBytes, selected.PageNumber, selected.AnnotationIndex)
+                    : PdfAttachmentService.Remove(tab.WorkingPdfBytes, selected.TreeKey));
                 PushUndoSnapshot();
                 tab.WorkingPdfBytes = updated;
                 tab.IsDirty = true;
@@ -1838,7 +1842,7 @@ public sealed class MainViewModel : ObservableObject
             : $"{documentLevelCount} document-level embedded file(s).";
         string pageSummary = pageLevelCount == 0
             ? "No page-level FileAttachment annotations found."
-            : $"{pageLevelCount} page-level FileAttachment annotation(s) detected; these are not yet manageable here.";
+            : $"{pageLevelCount} page-level FileAttachment annotation(s) listed below; select one to extract or remove it.";
         return $"{documentSummary} {pageSummary} Embedded files are data; review them before opening outside this app.";
     }
 
