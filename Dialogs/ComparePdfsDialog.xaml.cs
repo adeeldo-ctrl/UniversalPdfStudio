@@ -20,13 +20,18 @@ public partial class ComparePdfsDialog : Window
     private int _pageSelectionVersion;
     private DispatcherTimer? _blinkTimer;
     private bool _blinkRevisedVisible;
+    private CancellationTokenSource? _comparisonCancellation;
 
     public ComparePdfsDialog()
     {
         InitializeComponent();
         _blinkTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(650) };
         _blinkTimer.Tick += BlinkTimer_Tick;
-        Closed += (_, _) => _blinkTimer?.Stop();
+        Closed += (_, _) =>
+        {
+            _comparisonCancellation?.Cancel();
+            _blinkTimer?.Stop();
+        };
         ApplyPreviewZoom(PreviewZoomSlider.Value);
     }
 
@@ -72,6 +77,11 @@ public partial class ComparePdfsDialog : Window
         if (_originalPath is null || _revisedPath is null) return;
 
         CompareButton.IsEnabled = false;
+        CancelCompareButton.IsEnabled = true;
+        CancelCompareButton.Content = "Cancel";
+        _comparisonCancellation?.Dispose();
+        _comparisonCancellation = new CancellationTokenSource();
+        CancellationToken cancellationToken = _comparisonCancellation.Token;
         _pageSelectionVersion++;
         ExportReportButton.IsEnabled = false;
         PageResultsList.ItemsSource = null;
@@ -86,11 +96,13 @@ public partial class ComparePdfsDialog : Window
 
         try
         {
-            byte[] originalBytes = await File.ReadAllBytesAsync(_originalPath);
-            byte[] revisedBytes = await File.ReadAllBytesAsync(_revisedPath);
+            byte[] originalBytes = await File.ReadAllBytesAsync(_originalPath, cancellationToken);
+            byte[] revisedBytes = await File.ReadAllBytesAsync(_revisedPath, cancellationToken);
             _originalBytes = originalBytes;
             _revisedBytes = revisedBytes;
-            _comparison = await PdfComparisonService.CompareAsync(originalBytes, revisedBytes, pixelThreshold: (byte)Math.Clamp(Math.Round(SensitivitySlider.Value), 1, 255));
+            _comparison = await PdfComparisonService.CompareAsync(originalBytes, revisedBytes,
+                pixelThreshold: (byte)Math.Clamp(Math.Round(SensitivitySlider.Value), 1, 255),
+                cancellationToken: cancellationToken);
 
             var items = _comparison.Pages.Select(page => new PageResultItem(
                 page,
@@ -117,6 +129,11 @@ public partial class ComparePdfsDialog : Window
             StatusText.Text = $"Compared {_comparison.OriginalPageCount} original pages with {_comparison.RevisedPageCount} revised pages. Files were not modified.";
             ExportReportButton.IsEnabled = true;
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            SummaryText.Text = "Comparison cancelled.";
+            StatusText.Text = "The comparison was cancelled. Source PDFs were not modified.";
+        }
         catch (Exception ex)
         {
             SummaryText.Text = "Comparison could not be completed.";
@@ -125,8 +142,21 @@ public partial class ComparePdfsDialog : Window
         }
         finally
         {
+            CancelCompareButton.IsEnabled = false;
+            CancelCompareButton.Content = "Cancel";
+            _comparisonCancellation?.Dispose();
+            _comparisonCancellation = null;
             UpdateCompareAvailability();
         }
+    }
+
+    private void CancelCompare_Click(object sender, RoutedEventArgs e)
+    {
+        if (_comparisonCancellation is null) return;
+        CancelCompareButton.IsEnabled = false;
+        CancelCompareButton.Content = "Cancelling…";
+        StatusText.Text = "Stopping comparison safely…";
+        _comparisonCancellation.Cancel();
     }
 
     private async void PageResultsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
