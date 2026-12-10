@@ -313,7 +313,7 @@ This is the execution checklist for completing the remaining scope. Work in this
 - [x] Correct PDF content-stream line separators in Fit/Fill transforms; regression assertions now reject literal backslash-n sequences (test execution remains pending).
 - [ ] Extend Fit/Fill to rotated pages and annotations/form widgets with explicit coordinate transformations; until then, retain the safe rejection behavior.
 - [ ] Verify Fit and Fill transforms preserve vector/text content and expected clipping/margins.
-- [ ] Add page labels and bookmarks/outlines editing where supported.
+- [ ] Add page labels editing; standard PDF bookmarks/outlines are now listable, addable, renameable, and removable through the Document > Bookmarks manager. Nested bookmark trees are preserved; only top-level entries are editable in the current dialog.
 - [x] Add a read-only metadata/page-geometry inspection service (title, author, subject, keywords, creator, producer, page count, page dimensions, and rotation); it opens in import mode and does not save or alter the source.
 - [x] Expose Document Properties from the Document menu, including a bounded page-geometry summary for long PDFs.
 - [x] Add editable title, author, subject, and keywords with a separate Save Copy workflow; preserve the original file and open the saved copy in a new tab.
