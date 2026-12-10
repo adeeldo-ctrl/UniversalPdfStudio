@@ -1365,6 +1365,20 @@ public partial class MainWindow : Window
         }
     }
 
+    private async void ResizeSelectedPagesFitCustom_Click(object sender, RoutedEventArgs e) =>
+        await ResizeSelectedPagesFitFillCustomAsync(fill: false);
+
+    private async void ResizeSelectedPagesFillCustom_Click(object sender, RoutedEventArgs e) =>
+        await ResizeSelectedPagesFitFillCustomAsync(fill: true);
+
+    private async Task ResizeSelectedPagesFitFillCustomAsync(bool fill)
+    {
+        if (ViewModel.ActiveTab is null) return;
+        var dialog = new UniversalPdfStudio.Dialogs.ResizePageDialog { Owner = this };
+        if (dialog.ShowDialog() != true) return;
+        await ResizeSelectedPagesFitFillAsync(dialog.WidthPoints, dialog.HeightPoints, "custom size", fill);
+    }
+
     private async void ResizeSelectedPagesA4_Click(object sender, RoutedEventArgs e) =>
         await ResizeSelectedPagesPreserveContentAsync(595.2756, 841.8898, "A4");
 
