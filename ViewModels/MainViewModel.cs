@@ -1531,6 +1531,24 @@ public sealed class MainViewModel : ObservableObject
         });
     }
 
+    public async Task ExtractImagesAsync()
+    {
+        if (ActiveTab is null) return;
+        var folderDlg = new OpenFolderDialog { Title = "Select Folder for Extracted PDF Images" };
+        if (folderDlg.ShowDialog() != true) return;
+
+        await RunBusyAsync("Extracting embedded images...", async () =>
+        {
+            byte[] source = BakeForExport(ActiveTab);
+            var images = await Task.Run(() => PdfEditorService.ExtractImages(source, folderDlg.FolderName));
+            StatusMessage = $"Extracted {images.Count} image(s) to {folderDlg.FolderName}.";
+            MessageBox.Show(images.Count == 0
+                ? "No supported embedded PNG or JPEG images were found. Unsupported image encodings were skipped; the PDF was not changed."
+                : $"Extracted {images.Count} image(s) to:\n{folderDlg.FolderName}\n\nPNG and JPEG images are exported in their original image dimensions.",
+                "Extract PDF Images", MessageBoxButton.OK, MessageBoxImage.Information);
+        });
+    }
+
     public async Task SplitPdfAsync()
     {
         if (ActiveTab is null) return;
