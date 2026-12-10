@@ -359,6 +359,7 @@ public partial class PdfPageCanvas : UserControl
         FrameworkElement content = ann.Type switch
         {
             AnnotationType.AddedText or AnnotationType.EditedText => CreateTextVisual(ann),
+            AnnotationType.StickyNote => CreateStickyNoteVisual(ann),
             AnnotationType.AddedImage or AnnotationType.EditedImage or AnnotationType.Signature => CreateImageVisual(ann),
             AnnotationType.Highlight => new Rectangle
             {
@@ -767,6 +768,28 @@ public partial class PdfPageCanvas : UserControl
         Padding = new Thickness(2, 0, 2, 0)
     };
 
+    private static FrameworkElement CreateStickyNoteVisual(PageAnnotation ann)
+    {
+        var border = new Border
+        {
+            Background = ParseBrush(ann.BackgroundColorHex, 1.0),
+            BorderBrush = new SolidColorBrush(Color.FromRgb(202, 138, 4)),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(3),
+            Padding = new Thickness(8),
+            Child = new TextBlock
+            {
+                Text = string.IsNullOrWhiteSpace(ann.Text) ? "Double-click to add a note..." : ann.Text,
+                FontFamily = new FontFamily(ann.FontFamily),
+                FontSize = ann.FontSize,
+                Foreground = ParseBrush(ann.ColorHex, ann.Opacity),
+                TextWrapping = TextWrapping.Wrap,
+                VerticalAlignment = VerticalAlignment.Top
+            }
+        };
+        return border;
+    }
+
     private static FrameworkElement CreateImageVisual(PageAnnotation ann)
     {
         if (ann.ImageBytes is not { Length: > 0 })
@@ -859,6 +882,27 @@ public partial class PdfPageCanvas : UserControl
         if (ActiveTool == ToolMode.Select)
         {
             AnnotationSelected?.Invoke(null!);
+            return;
+        }
+
+        if (ActiveTool == ToolMode.StickyNote)
+        {
+            var note = new PageAnnotation
+            {
+                PageIndex = _vm.PageIndex,
+                Type = AnnotationType.StickyNote,
+                X = Math.Clamp(pos.X, 0, Math.Max(0, _vm.WidthPt - 190)),
+                Y = Math.Clamp(pos.Y, 0, Math.Max(0, _vm.HeightPt - 110)),
+                Width = 190,
+                Height = 110,
+                Text = "Double-click to add a note...",
+                FontFamily = "Segoe UI",
+                FontSize = 11,
+                ColorHex = "#713F12",
+                BackgroundColorHex = "#FFFFD966"
+            };
+            _pendingInlineEditId = note.Id;
+            AnnotationCreated?.Invoke(_vm, note);
             return;
         }
 
