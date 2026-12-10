@@ -1328,14 +1328,26 @@ public partial class MainWindow : Window
     private async void RotateSelectedPagesRight_Click(object sender, RoutedEventArgs e) =>
         await ViewModel.RotatePagesAsync(GetOrganizerSelectedPageIndices(), 90);
 
-    private async void ResizeSelectedPagesToA4_Click(object sender, RoutedEventArgs e)
+    private async void ResizeSelectedPagesA4_Click(object sender, RoutedEventArgs e) =>
+        await ResizeSelectedPagesPreserveContentAsync(595.2756, 841.8898, "A4");
+
+    private async void ResizeSelectedPagesA3_Click(object sender, RoutedEventArgs e) =>
+        await ResizeSelectedPagesPreserveContentAsync(841.8898, 1190.5512, "A3");
+
+    private async void ResizeSelectedPagesLetter_Click(object sender, RoutedEventArgs e) =>
+        await ResizeSelectedPagesPreserveContentAsync(612, 792, "US Letter");
+
+    private async void ResizeSelectedPagesLegal_Click(object sender, RoutedEventArgs e) =>
+        await ResizeSelectedPagesPreserveContentAsync(612, 1008, "US Legal");
+
+    private async Task ResizeSelectedPagesPreserveContentAsync(double width, double height, string sizeName)
     {
         if (ViewModel.ActiveTab is null) return;
         var answer = MessageBox.Show(this,
-            "Resize the selected pages to A4? Existing content will keep its original scale and position. Content outside the new page bounds may be clipped. Undo is available.",
-            "Resize Pages to A4", MessageBoxButton.OKCancel, MessageBoxImage.Warning);
+            $"Resize the selected pages to {sizeName}? Existing content keeps its original scale and position. Content outside the new page bounds may be clipped. Undo is available.",
+            $"Resize Pages to {sizeName}", MessageBoxButton.OKCancel, MessageBoxImage.Warning);
         if (answer != MessageBoxResult.OK) return;
-        await ViewModel.ResizePagesToA4PreserveContentAsync(GetOrganizerSelectedPageIndices());
+        await ViewModel.ResizePagesPreserveContentAsync(GetOrganizerSelectedPageIndices(), width, height, sizeName);
     }
 
     private async void CropSelectedPages_Click(object sender, RoutedEventArgs e) =>
