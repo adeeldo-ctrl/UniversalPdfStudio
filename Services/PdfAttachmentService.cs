@@ -221,11 +221,6 @@ public static class PdfAttachmentService
             {
                 string key = names.Elements.GetString(index);
                 var specItem = names.Elements[index + 1];
-                var specification = names.Elements.GetDictionary(index + 1);
-                string displayName = specification?.Elements.GetString("/UF") ?? string.Empty;
-                if (string.IsNullOrWhiteSpace(displayName))
-                    displayName = specification?.Elements.GetString("/F") ?? key;
-
                 if (!string.Equals(key, treeKey, StringComparison.Ordinal))
                     continue;
 
