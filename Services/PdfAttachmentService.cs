@@ -24,6 +24,7 @@ public static class PdfAttachmentService
     private const int MaxAttachmentCount = 250;
     private const int MaxNameTreeDepth = 32;
     private const int MaxNameTreeNodes = 2048;
+    private const int MaxPageAnnotationEntries = 100_000;
 
     public static IReadOnlyList<PdfAttachmentInfo> List(byte[] pdfBytes)
     {
@@ -47,12 +48,15 @@ public static class PdfAttachmentService
         using var input = new MemoryStream(pdfBytes, writable: false);
         using var document = PdfReader.Open(input, PdfDocumentOpenMode.Import);
         var result = new List<PdfAttachmentInfo>();
+        int visitedAnnotations = 0;
         for (int pageIndex = 0; pageIndex < document.Pages.Count; pageIndex++)
         {
             var annotations = document.Pages[pageIndex].Elements.GetArray("/Annots");
             if (annotations is null) continue;
             for (int annotationIndex = 0; annotationIndex < annotations.Elements.Count; annotationIndex++)
             {
+                if (++visitedAnnotations > MaxPageAnnotationEntries)
+                    throw new InvalidDataException($"The PDF exceeds the safe page-annotation scan limit ({MaxPageAnnotationEntries}).");
                 if (result.Count >= MaxAttachmentCount)
                     throw new InvalidDataException($"This PDF contains more than {MaxAttachmentCount} page-level attachments. The list was stopped for safety.");
                 var annotation = annotations.Elements.GetDictionary(annotationIndex);
@@ -119,12 +123,15 @@ public static class PdfAttachmentService
         using var input = new MemoryStream(pdfBytes, writable: false);
         using var document = PdfReader.Open(input, PdfDocumentOpenMode.Import);
         int count = 0;
+        int visitedAnnotations = 0;
         foreach (PdfPage page in document.Pages)
         {
             var annotations = page.Elements.GetArray("/Annots");
             if (annotations is null) continue;
             for (int index = 0; index < annotations.Elements.Count; index++)
             {
+                if (++visitedAnnotations > MaxPageAnnotationEntries)
+                    throw new InvalidDataException($"The PDF exceeds the safe page-annotation scan limit ({MaxPageAnnotationEntries}).");
                 var annotation = annotations.Elements.GetDictionary(index);
                 if (annotation?.Elements.GetName("/Subtype") == "/FileAttachment")
                     count++;
