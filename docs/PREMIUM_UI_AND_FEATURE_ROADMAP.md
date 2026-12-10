@@ -222,3 +222,100 @@ The comparison target is workflow coverage and reliability, not copying Adobe br
 - [ ] Safely flatten native PDF annotations and AcroForm widgets while preserving their visible appearances; do not use page rasterization as a silent substitute.
 - [ ] Consolidated verification (tracked in `docs/FINAL_VERIFICATION_CHECKLIST.md`).
 - [ ] User approval for final build.
+
+
+## Remaining work — ordered implementation steps
+
+This is the execution checklist for completing the remaining scope. Work in this order, keep changes on `feature/premium-hybrid-workspaces`, preserve existing behavior, and do not create builds or run verification until the implementation checklist is complete.
+
+### Step 1 — Complete object movement and persistence
+- [ ] Review Select-mode selection and drag handling for every placed/copied object type.
+- [ ] Ensure arrow keys move the selected object by 1 PDF point and Shift+Arrow by 10 points, without stealing text-caret navigation.
+- [ ] Ensure detected native PDF text and images become movable/editable overlays without losing the source replacement region.
+- [ ] Verify selection, focus, bounds, z-order, undo/redo, and page-coordinate conversion.
+- [ ] Verify moved objects survive save, close, and reopen.
+
+### Step 2 — Safe annotation and form flattening
+- [ ] Inspect the current PDFsharp/PDFium APIs and existing save pipeline for annotation appearance and AcroForm widget support.
+- [ ] Implement flattening by preserving each annotation/widget's visible appearance as page content; do not rasterize whole pages.
+- [ ] Cover text markup, ink, stamps, notes, signatures, form text, checkboxes, dropdowns, and supported button appearances.
+- [ ] Preserve page geometry, rotation, resources, and unrelated content.
+- [ ] Handle encrypted, malformed, XFA, unsupported, and read-only documents with explicit capability messages.
+- [ ] Keep the original source untouched and provide a separate flattened output or reversible workflow.
+- [ ] Add focused tests for appearance preservation and source preservation.
+
+### Step 3 — Finish OCR detection and scan recovery
+- [ ] Tune text-density and visual-content thresholds using native-text, mixed, faint, blank, rotated, and low-quality scans.
+- [ ] Verify permission prompt, scan animation, page progress, cancellation, failure, and retry behavior.
+- [ ] Validate long documents and mixed-language documents without blocking the UI.
+- [ ] Preserve an untouched original page-image layer and never silently replace the source scan.
+
+### Step 4 — Improve editable OCR reconstruction
+- [ ] Add OCR confidence review and in-place correction before applying reconstruction.
+- [ ] Improve line/word geometry, spacing, columns, alignment, font size, weight, slant, and color estimation.
+- [ ] Add safer masking fallback for tables, ruled forms, colored backgrounds, and graphics so neighboring content is not erased.
+- [ ] Implement script-aware Urdu/Arabic right-to-left shaping, joining, and ligature handling.
+- [ ] Compare against installed fonts and disclose approximate matches; never promise recovery of original font metadata from a raster scan.
+- [ ] Implement and validate document-specific OpenType/TrueType font generation and embedding only where adequate glyph samples exist; otherwise use a disclosed fallback.
+- [ ] Verify edit, save, close, reopen, search, and visual layout retention.
+
+### Step 5 — Complete Compare PDFs
+- [ ] Validate identical files and text-only, image-only, layout, page-size, rotation, insertion, deletion, and reorder changes.
+- [ ] Improve matching for scanned/image-only pages and moved pages.
+- [ ] Verify side-by-side, synchronized pan/zoom, overlay opacity, blink, sensitivity, and page status.
+- [ ] Verify the exported report is accurate and neither source document is modified.
+
+### Step 6 — Implement secure redaction
+- [ ] Design region selection and preview for text, vector graphics, images, and overlapping content.
+- [ ] Remove selected underlying content from the output; never use a black rectangle as a substitute.
+- [ ] Sanitize metadata and hidden content where supported.
+- [ ] Require confirmation, preserve the untouched original, and clearly report unsupported cases.
+- [ ] Add tests that inspect extracted text/content after redaction, not just its visual appearance.
+
+### Step 7 — Finish page geometry and document cleanup
+- [ ] Complete page-resize presets/custom dimensions and safe handling of rotated pages, annotations, and form widgets.
+- [ ] Verify Fit and Fill transforms preserve vector/text content and expected clipping/margins.
+- [ ] Add page labels and bookmarks/outlines editing where supported.
+- [ ] Add attachment management and document metadata inspection.
+- [ ] Verify embedded image extraction and unsupported image-stream reporting.
+
+### Step 8 — Finish forms, protection, and signatures
+- [ ] Validate standard AcroForm fill, apply, save, close, and reopen workflows.
+- [ ] Implement radio-group editing only if the chosen library supports it safely; otherwise keep it explicitly read-only.
+- [ ] Validate password protection, permissions, and encrypted-file error handling.
+- [ ] Distinguish visual signature placement from certificate-backed digital signing; do not claim certificate signing unless implemented and validated.
+- [ ] Verify XFA and unsupported field messaging.
+
+### Step 9 — Improve conversion fidelity
+- [ ] Validate Excel-to-PDF using native Excel when installed, including print area, page setup, scaling, formulas, fonts, and borders.
+- [ ] Validate Word-to-PDF headers/footers, tables, fonts, and pagination.
+- [ ] Validate PowerPoint-to-PDF slide fidelity.
+- [ ] Validate PDF-to-Excel editable tables and visual-preservation workbook mode in Excel/LibreOffice.
+- [ ] Validate PDF-to-Word and PDF-to-PowerPoint modes and label image-based versus editable output accurately.
+- [ ] Validate JPEG/PNG page ranges, DPI, quality, naming, and batch output.
+- [ ] Make every fallback and fidelity limitation visible; never claim exact preservation without evidence.
+
+### Step 10 — Add batch workflows and accessibility inspection
+- [ ] Add multi-file batch rotate, watermark, page numbering, OCR, compression, and protection with per-file results.
+- [ ] Add metadata, font embedding, tagged-PDF, reading-order, and common accessibility checks with actionable findings.
+- [ ] Ensure failures are isolated per file and source files remain unchanged.
+
+### Step 11 — Finish interface and control audit
+- [ ] Add searchable sidebar/tool navigation and clear Workspace, Organize, Edit & Review, Convert, and Protect & Sign groups.
+- [ ] Verify compact navigation, tooltips, keyboard focus, shortcuts, high-DPI/minimum-window behavior, and theme persistence.
+- [ ] Audit every visible button/menu item for a real action, correct enablement, progress, error, confirmation, and undo behavior.
+- [ ] Confirm all existing PDF open/view/edit/save, tabs, print, OCR, watermark, conversion, and page operations remain reachable.
+
+### Step 12 — Consolidated verification (only after Steps 1–11)
+- [ ] Update and execute `docs/FINAL_VERIFICATION_CHECKLIST.md` once as a consolidated pass.
+- [ ] Run the complete relevant automated test suite and one final Release x64 build only when authorized by the user.
+- [ ] Perform GUI acceptance checks for movement, save/reopen, OCR, compare, forms, flattening, redaction, conversions, and core regression paths.
+- [ ] Record actual commands, outcomes, limitations, and any unverified manual checks; never report a pass without evidence.
+- [ ] Update roadmap/status documentation and prepare the completion report.
+
+### Step 13 — Final delivery approval
+- [ ] Present the completion report and remaining known limitations.
+- [ ] Wait for the user's explicit instruction **"Ab build banao"** before creating the final Release x64 build.
+- [ ] Do not merge into `main` unless the user separately approves it.
+
+**Execution rule:** Finish implementation Steps 1–11 first. Do not create intermediate builds or run repeated mini-verification cycles. Step 12 is one consolidated verification pass after implementation. Step 13 requires explicit user approval.
