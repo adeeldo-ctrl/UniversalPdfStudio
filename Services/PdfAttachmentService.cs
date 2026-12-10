@@ -5,9 +5,9 @@ using PdfSharp.Pdf.IO;
 
 namespace UniversalPdfStudio.Services;
 
-public sealed record PdfAttachmentInfo(string Name, long SizeBytes, string Description, byte[] Data, bool IsDecoded, string TreeKey)
+public sealed record PdfAttachmentInfo(string Name, long SizeBytes, string Description, byte[] Data, bool IsDecoded, string TreeKey, bool IsPageLevel = false, int PageNumber = 0, int AnnotationIndex = -1)
 {
-    public string DisplayName => $"{Name}  ·  {(IsDecoded ? FormatSize(SizeBytes) : "size/content unavailable")}";
+    public string DisplayName => $"{(IsPageLevel ? $"Page {PageNumber} · " : string.Empty)}{Name}  ·  {(IsDecoded ? FormatSize(SizeBytes) : "size/content unavailable")}";
     private static string FormatSize(long bytes) => bytes >= 1024 * 1024
         ? $"{bytes / 1024d / 1024d:0.##} MB"
         : bytes >= 1024 ? $"{bytes / 1024d:0.##} KB" : $"{bytes} bytes";
@@ -38,6 +38,71 @@ public static class PdfAttachmentService
             ReadNameTree(root, result, depth: 0, ref visitedNodes);
         }
         return result;
+    }
+
+    /// <summary>Lists page-level FileAttachment annotations without opening their payloads.</summary>
+    public static IReadOnlyList<PdfAttachmentInfo> ListPageLevel(byte[] pdfBytes)
+    {
+        ValidatePdf(pdfBytes);
+        using var input = new MemoryStream(pdfBytes, writable: false);
+        using var document = PdfReader.Open(input, PdfDocumentOpenMode.Import);
+        var result = new List<PdfAttachmentInfo>();
+        for (int pageIndex = 0; pageIndex < document.Pages.Count; pageIndex++)
+        {
+            var annotations = document.Pages[pageIndex].Elements.GetArray("/Annots");
+            if (annotations is null) continue;
+            for (int annotationIndex = 0; annotationIndex < annotations.Elements.Count; annotationIndex++)
+            {
+                if (result.Count >= MaxAttachmentCount)
+                    throw new InvalidDataException($"This PDF contains more than {MaxAttachmentCount} page-level attachments. The list was stopped for safety.");
+                var annotation = annotations.Elements.GetDictionary(annotationIndex);
+                if (annotation?.Elements.GetName("/Subtype") != "/FileAttachment") continue;
+                var fileSpec = annotation.Elements.GetDictionary("/FS");
+                if (fileSpec is null) continue;
+                var embeddedFiles = fileSpec.Elements.GetDictionary("/EF");
+                var stream = embeddedFiles?.Elements.GetDictionary("/F")
+                    ?? embeddedFiles?.Elements.GetDictionary("/UF");
+                var parameters = stream?.Elements.GetDictionary("/Params");
+                bool hasDeclaredSize = parameters?.Elements.ContainsKey("/Size") == true;
+                long declaredSize = hasDeclaredSize ? parameters!.Elements.GetInteger("/Size") : 0;
+                bool canDecode = hasDeclaredSize && declaredSize >= 0 && declaredSize <= MaxAttachmentBytes &&
+                    stream?.Stream is not null && !stream.Elements.ContainsKey("/Filter");
+                byte[] bytes = canDecode ? stream!.Stream!.Value : [];
+                if (canDecode && bytes.LongLength != declaredSize)
+                {
+                    canDecode = false;
+                    bytes = [];
+                }
+                string name = fileSpec.Elements.GetString("/UF");
+                if (string.IsNullOrWhiteSpace(name)) name = fileSpec.Elements.GetString("/F");
+                if (string.IsNullOrWhiteSpace(name)) name = $"Page {pageIndex + 1} attachment {annotationIndex + 1}";
+                string description = fileSpec.Elements.GetString("/Desc");
+                result.Add(new PdfAttachmentInfo(name, Math.Max(declaredSize, bytes.LongLength), description,
+                    bytes, canDecode, string.Empty, IsPageLevel: true, PageNumber: pageIndex + 1,
+                    AnnotationIndex: annotationIndex));
+            }
+        }
+        return result;
+    }
+
+    /// <summary>Removes one page-level file annotation, preserving every other page annotation.</summary>
+    public static byte[] RemovePageLevel(byte[] pdfBytes, int pageNumber, int annotationIndex)
+    {
+        ValidatePdf(pdfBytes);
+        using var input = new MemoryStream(pdfBytes, writable: false);
+        using var document = PdfReader.Open(input, PdfDocumentOpenMode.Modify);
+        if (pageNumber < 1 || pageNumber > document.Pages.Count)
+            throw new ArgumentOutOfRangeException(nameof(pageNumber));
+        var annotations = document.Pages[pageNumber - 1].Elements.GetArray("/Annots");
+        if (annotations is null || annotationIndex < 0 || annotationIndex >= annotations.Elements.Count)
+            throw new FileNotFoundException("The selected page attachment annotation was not found.");
+        var annotation = annotations.Elements.GetDictionary(annotationIndex);
+        if (annotation?.Elements.GetName("/Subtype") != "/FileAttachment")
+            throw new InvalidOperationException("The selected page annotation is no longer a file attachment.");
+        annotations.Elements.RemoveAt(annotationIndex);
+        if (annotations.Elements.Count == 0)
+            document.Pages[pageNumber - 1].Elements.Remove("/Annots");
+        return SaveToBytes(document);
     }
 
     /// <summary>
