@@ -16,6 +16,59 @@ namespace UniversalPdfStudio.Services;
 
 public static class PdfEditorService
 {
+public sealed record ExtractedPdfImage(string FilePath, int PageNumber, int ImageNumber, int Width, int Height, string Format);
+
+    public static IReadOnlyList<ExtractedPdfImage> ExtractImages(byte[] pdfBytes, string outputDirectory)
+    {
+        if (pdfBytes is null || pdfBytes.Length == 0)
+            throw new InvalidDataException("The active PDF is empty.");
+        if (string.IsNullOrWhiteSpace(outputDirectory))
+            throw new ArgumentException("Choose an output folder.", nameof(outputDirectory));
+
+        Directory.CreateDirectory(outputDirectory);
+        using var input = new MemoryStream(pdfBytes, writable: false);
+        using var document = UglyToad.PdfPig.PdfDocument.Open(input);
+        var extracted = new List<ExtractedPdfImage>();
+        const int maxImageBytes = 100 * 1024 * 1024;
+
+        foreach (var page in document.GetPages())
+        {
+            int imageNumber = 0;
+            foreach (var image in page.GetImages())
+            {
+                imageNumber++;
+                byte[] bytes;
+                string extension;
+                string format;
+                if (image.TryGetPng(out var png) && png is { Length: > 0 })
+                {
+                    bytes = png;
+                    extension = ".png";
+                    format = "PNG";
+                }
+                else
+                {
+                    bytes = image.RawBytes.ToArray();
+                    if (bytes.Length < 3 || bytes[0] != 0xFF || bytes[1] != 0xD8 || bytes[2] != 0xFF)
+                        continue; // Do not mislabel undecoded PDF pixel streams as image files.
+                    extension = ".jpg";
+                    format = "JPEG";
+                }
+
+                if (bytes.Length > maxImageBytes)
+                    throw new InvalidDataException($"Image {imageNumber} on page {page.Number} exceeds the 100 MB extraction limit.");
+
+                string fileName = $"page_{page.Number:D3}_image_{imageNumber:D3}{extension}";
+                string path = Path.Combine(outputDirectory, fileName);
+                File.WriteAllBytes(path, bytes);
+                extracted.Add(new ExtractedPdfImage(path, page.Number, imageNumber,
+                    image.WidthInSamples, image.HeightInSamples, format));
+            }
+        }
+
+        return extracted;
+    }
+
     public static byte[] CreateBlankPdf(double widthPt = 612, double heightPt = 792)
     {
         PdfFontHelper.EnsureInitialized();
