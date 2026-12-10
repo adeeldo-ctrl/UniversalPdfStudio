@@ -712,6 +712,8 @@ public static class PdfEditorService
                 break;
             }
 
+            case AnnotationType.Underline:
+            case AnnotationType.Strikeout:
             case AnnotationType.ShapeLine:
             {
                 var pen = new XPen(ParseXColor(ann.ColorHex, ann.Opacity), ann.StrokeThickness);
