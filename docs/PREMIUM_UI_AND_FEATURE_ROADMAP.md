@@ -132,6 +132,7 @@ No paid cloud conversion API, subscription SDK, or user-document upload service 
 - [x] Remove a selected document-level attachment from both the EmbeddedFiles name tree and catalog Associated Files array.
 - [x] Keep changes in the active in-memory PDF with undo support; the user explicitly saves the document to persist them.
 - [x] Bound attachment decoding and extraction; only raw unfiltered streams with an exact, trusted `/Params /Size` match are exposed. Filtered streams are left unavailable rather than inflated, avoiding unbounded decompression of untrusted embedded files.
+- [x] Bound attachment name-tree traversal to 32 levels, 2,048 visited nodes, and 250 listed files so deeply nested or cyclic/malformed trees cannot recurse indefinitely or grow the result list without limit.
 - [ ] Verify attachment add/list/extract/remove after save-close-reopen in PDF EDITOR and a second PDF viewer; test Unicode names, nested name trees, duplicate names, and malformed/encrypted PDFs. Regression tests are added but have not been run.
 - [x] Detect and count page-level FileAttachment annotations without decoding their payloads; the manager explicitly reports that these annotations are not yet manageable here.
 - [ ] Implement safe page-level FileAttachment annotation listing, extraction, and removal with page/annotation identity; do not conflate these with document-level EmbeddedFiles.
