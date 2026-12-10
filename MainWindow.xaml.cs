@@ -246,7 +246,7 @@ public partial class MainWindow : Window
         // All standard PDF tools are exposed from the navigation sidebar; do not restore the old category ribbon.
         NormalActionRibbon.Visibility = Visibility.Collapsed;
         EditPdfRibbon.Visibility = _isPdfEditMode ? Visibility.Visible : Visibility.Collapsed;
-        EditPdfCommandRow.Visibility = Visibility.Collapsed;
+        SetEditPdfCommandRowVisibility(Visibility.Collapsed);
         SetExitEditSidebarButtonVisibility(_isPdfEditMode ? Visibility.Visible : Visibility.Collapsed);
     }
 
@@ -976,7 +976,7 @@ public partial class MainWindow : Window
         _isPdfEditMode = true;
         NormalActionRibbon.Visibility = Visibility.Collapsed;
         EditPdfRibbon.Visibility = Visibility.Visible;
-        EditPdfCommandRow.Visibility = Visibility.Collapsed;
+        SetEditPdfCommandRowVisibility(Visibility.Collapsed);
         SetExitEditSidebarButtonVisibility(Visibility.Visible);
         ToolSelectText.IsChecked = true;
         ViewModel.ActiveTool = ToolMode.EditContent;
@@ -1078,6 +1078,12 @@ public partial class MainWindow : Window
         return result;
     }
 
+    private void SetEditPdfCommandRowVisibility(Visibility visibility)
+    {
+        if (FindName("EditPdfCommandRow") is FrameworkElement row)
+            row.Visibility = visibility;
+    }
+
     private void SetExitEditSidebarButtonVisibility(Visibility visibility)
     {
         if (FindName("ExitEditSidebarButton") is FrameworkElement button)
@@ -1088,7 +1094,7 @@ public partial class MainWindow : Window
     {
         _isPdfEditMode = false;
         EditPdfRibbon.Visibility = Visibility.Collapsed;
-        EditPdfCommandRow.Visibility = Visibility.Collapsed;
+        SetEditPdfCommandRowVisibility(Visibility.Collapsed);
         SetExitEditSidebarButtonVisibility(Visibility.Collapsed);
         bool landingWorkspaceVisible =
             WorkspaceLandingPanel?.Visibility == Visibility.Visible ||
