@@ -85,7 +85,8 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 - [ ] Verify the metric-based installed-font matcher chooses a visually close family across mixed font samples; compare its result with a human-selected family.
 - [ ] Verify visible editable OCR masks word regions, restores sampled background color, and creates visible PDF text objects at the detected locations.
 - [ ] Verify the post-recognition OCR review shows average confidence, total low-confidence count, page-labelled samples (up to 50), and an overflow count when more are flagged.
-- [ ] Implement in-place correction of low-confidence OCR words before reconstruction; the current list is advisory only.
+- [x] Implement per-page pre-apply correction of low-confidence OCR words; accepted replacements are used for visible reconstruction, invisible searchable text, and extracted OCR text. Choosing Use Original Words leaves recognizer output unchanged.
+- [ ] Manually verify correction dialog ordering, page labels, line-count validation, replacement application in editable and searchable-only modes, skip behavior, multi-page review, and save/close/reopen persistence.
 - [ ] Implement and validate document-specific OpenType/TrueType font synthesis and embedding; this remains design-only and is not complete.
 - [ ] Verify OCR text is selectable and editable in Edit PDF, not only searchable/invisible.
 - [ ] Check font matching, font size, estimated weight, sampled text color, line spacing, columns, and alignment against the scan; confirm fallback-font limitations are disclosed.
