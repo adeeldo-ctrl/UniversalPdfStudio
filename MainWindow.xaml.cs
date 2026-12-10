@@ -1328,6 +1328,12 @@ public partial class MainWindow : Window
     private async void RotateSelectedPagesRight_Click(object sender, RoutedEventArgs e) =>
         await ViewModel.RotatePagesAsync(GetOrganizerSelectedPageIndices(), 90);
 
+    private async void CropSelectedPages_Click(object sender, RoutedEventArgs e) =>
+        await ViewModel.CropPagesAsync(GetOrganizerSelectedPageIndices());
+
+    private async void ResetCropSelectedPages_Click(object sender, RoutedEventArgs e) =>
+        await ViewModel.ResetCropPagesAsync(GetOrganizerSelectedPageIndices());
+
     private async void DeleteSelectedPages_Click(object sender, RoutedEventArgs e) =>
         await DeleteOrganizerSelectionOrCurrentPageAsync();
 
