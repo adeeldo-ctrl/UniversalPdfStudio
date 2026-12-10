@@ -21,7 +21,7 @@ public sealed class CropPageDialog : Window
     public double Right => Read(_right);
     public double Bottom => Read(_bottom);
 
-    public CropPageDialog(int pageNumber)
+    public CropPageDialog(string pageDescription)
     {
         Title = "Crop PDF Page";
         Width = 390;
@@ -34,7 +34,7 @@ public sealed class CropPageDialog : Window
         var root = new StackPanel { Margin = new Thickness(0) };
         root.Children.Add(new TextBlock
         {
-            Text = $"Crop page {pageNumber}",
+            Text = $"Crop {pageDescription}",
             FontSize = 20,
             FontWeight = FontWeights.SemiBold,
             Foreground = new SolidColorBrush(Color.FromRgb(25, 42, 68)),
