@@ -42,6 +42,7 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 ## Organize and combine
 
 - [ ] Organize Pages: multi-select, rotate, delete, extract, duplicate, insert, replace, drag reorder, undo, and save/reopen.
+- [ ] Resize pages to A4, A3, US Letter, US Legal, and custom dimensions; verify preserve-content mode, Fit/Fill scale and margins/clipping, valid PDF `q`/`cm`/`Q` content-stream separators, and save/reopen. Confirm rotated pages and pages with annotations/forms are safely rejected by Fit/Fill without changing the source.
 - [ ] Verify each page thumbnail has a left-side + button that opens a PDF picker and inserts every selected source page immediately before that page.
 - [ ] Verify each page thumbnail has a right-side + button that opens a PDF picker and inserts every selected source page immediately after that page.
 - [ ] Verify inserted pages preserve their page sizes/rotation and can be reordered, rotated, saved, closed, and reopened.
