@@ -272,6 +272,17 @@ public sealed class PdfWorkspaceRegressionTests
     }
 
     [Fact]
+    public async Task CompareWorkspace_HonorsCancellationBeforeStarting()
+    {
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            PdfComparisonService.CompareAsync(
+                CreatePdf(100), CreatePdf(100), cancellationToken: cancellation.Token));
+    }
+
+    [Fact]
     public void SignWorkspace_BakesSignatureImageAsPageContent()
     {
         byte[] source = CreatePdf(100);
