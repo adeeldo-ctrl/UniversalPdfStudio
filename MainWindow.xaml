@@ -171,6 +171,8 @@
                         <RadioButton x:Name="ToolAddText" Content="T Text" Style="{StaticResource ToolToggleStyle}" Tag="AddText" Checked="ToolRadio_Checked" ToolTip="Add text (T)"/>
                         <RadioButton x:Name="ToolAddImage" Content="▧ Image" Style="{StaticResource ToolToggleStyle}" Tag="AddImage" Checked="ToolRadio_Checked" ToolTip="Add image (I)"/>
                         <RadioButton x:Name="ToolHighlight" Content="▨ Highlight" Style="{StaticResource ToolToggleStyle}" Tag="Highlight" Checked="ToolRadio_Checked" ToolTip="Highlight text (H)"/>
+                        <RadioButton x:Name="ToolUnderline" Content="U̲ Underline" Style="{StaticResource ToolToggleStyle}" Tag="Underline" Checked="ToolRadio_Checked" ToolTip="Draw an underline across selected text"/>
+                        <RadioButton x:Name="ToolStrikeout" Content="S̶ Strikeout" Style="{StaticResource ToolToggleStyle}" Tag="Strikeout" Checked="ToolRadio_Checked" ToolTip="Draw a strikeout line across selected text"/>
                         <RadioButton x:Name="ToolRect" Content="▭ Rectangle" Style="{StaticResource ToolToggleStyle}" Tag="ShapeRect" Checked="ToolRadio_Checked" ToolTip="Draw a rectangle (R)"/>
                         <RadioButton x:Name="ToolEllipse" Content="◯ Circle" Style="{StaticResource ToolToggleStyle}" Tag="ShapeEllipse" Checked="ToolRadio_Checked"/>
                         <RadioButton x:Name="ToolLine" Content="╱ Line" Style="{StaticResource ToolToggleStyle}" Tag="ShapeLine" Checked="ToolRadio_Checked"/>
