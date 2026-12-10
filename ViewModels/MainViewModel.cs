@@ -1611,7 +1611,12 @@ public sealed class MainViewModel : ObservableObject
             };
             if (outputDialog.ShowDialog() != true) return;
 
-            byte[] source = ActiveTab.WorkingPdfBytes.ToArray();
+            var activeTab = ActiveTab;
+            if (activeTab is null) return;
+            var pendingAnnotations = activeTab.Pages.SelectMany(page => page.Annotations).ToList();
+            byte[] source = pendingAnnotations.Count > 0
+                ? PdfEditorService.BakeAnnotations(activeTab.WorkingPdfBytes, pendingAnnotations)
+                : activeTab.WorkingPdfBytes.ToArray();
             byte[] updated = PdfDocumentInfoService.UpdateMetadata(source, title.Text, author.Text, subject.Text, keywords.Text);
             string tempPath = outputDialog.FileName + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
