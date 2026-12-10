@@ -276,6 +276,32 @@ public sealed class PdfWorkspaceRegressionTests
         Assert.Empty(fields);
     }
 
+    [Fact]
+    public void ResizePagesPreserveContent_ChangesOnlySelectedPageDimensions()
+    {
+        byte[] source = CreatePdf(200, 240, 260);
+        byte[] result = PdfEditorService.ResizePagesPreserveContent(source, new[] { 0, 2, 2 }, 612, 792);
+
+        using var stream = new MemoryStream(result);
+        using var pdf = PdfReader.Open(stream, PdfDocumentOpenMode.Import);
+        Assert.Equal(3, pdf.PageCount);
+        Assert.Equal(612, pdf.Pages[0].Width.Point, 1);
+        Assert.Equal(792, pdf.Pages[0].Height.Point, 1);
+        Assert.Equal(240, pdf.Pages[1].Width.Point, 1);
+        Assert.Equal(260, pdf.Pages[2].Width.Point, 1);
+        Assert.Equal(792, pdf.Pages[2].Height.Point, 1);
+    }
+
+    [Fact]
+    public void ResizePagesPreserveContent_RejectsInvalidDimensionsAndPageSelection()
+    {
+        byte[] source = CreatePdf(200);
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            PdfEditorService.ResizePagesPreserveContent(source, new[] { 0 }, 0, 792));
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            PdfEditorService.ResizePagesPreserveContent(source, new[] { 2 }, 612, 792));
+    }
+
     private static byte[] CreatePdf(params double[] pageWidths)
     {
         using var document = new PdfDocument();
