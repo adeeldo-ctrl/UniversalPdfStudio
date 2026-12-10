@@ -2257,13 +2257,37 @@ public sealed class MainViewModel : ObservableObject
             Owner = Application.Current.MainWindow
         };
 
-        // Closing the review dialog with “Use Original Words” keeps the OCR result
-        // unchanged; accepting it applies only non-empty, edited word replacements.
-        if (reviewDialog.ShowDialog() != true)
-            return null;
+        // Automatic OCR runs behind a separate scanning window while the main
+        // window is disabled. Temporarily hide that progress window and enable its
+        // owner so the modal correction dialog is accessible, then restore both.
+        var mainWindow = Application.Current.MainWindow;
+        bool mainWindowWasEnabled = mainWindow?.IsEnabled ?? true;
+        var scanningWindows = Application.Current.Windows
+            .OfType<Dialogs.OcrScanningWindow>()
+            .Where(window => window.IsVisible)
+            .ToList();
+        foreach (var window in scanningWindows)
+            window.Hide();
+        if (mainWindow is not null)
+            mainWindow.IsEnabled = true;
 
-        string[] correctedLines = reviewDialog.OcrReviewWordLinesResult;
-        if (correctedLines.Length != words.Count)
+        bool accepted;
+        string[] correctedLines;
+        try
+        {
+            accepted = reviewDialog.ShowDialog() == true;
+            correctedLines = reviewDialog.OcrReviewWordLinesResult;
+        }
+        finally
+        {
+            foreach (var window in scanningWindows)
+                window.Show();
+            if (mainWindow is not null)
+                mainWindow.IsEnabled = mainWindowWasEnabled;
+        }
+
+        // “Use Original Words” continues with the recognizer's original result.
+        if (!accepted || correctedLines.Length != words.Count)
             return null;
 
         var corrections = new Dictionary<int, string>();
