@@ -70,6 +70,7 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 - [ ] Enter Edit PDF on a mixed native-text/scanned PDF and confirm scan detection identifies only likely scan/low-text pages.
 - [ ] Confirm the Yes / No / Cancel permission choices behave correctly and no OCR changes occur on No or Cancel.
 - [ ] On Yes, verify the animated scanning window stays responsive and updates the current page, scanned-page count, and recognized-word count across the document.
+- [ ] Click Cancel scan during rendering, first-pass OCR, retry OCR, and editable reconstruction; verify cancellation closes the scan window, restores the main window, leaves the PDF bytes unchanged, and does not add an undo entry. Confirm the current in-flight Windows OCR call is allowed to finish before cancellation is observed.
 - [ ] Verify OCR completes before Edit PDF opens, and the user can immediately select/edit reconstructed text.
 - [ ] Verify OCR errors close the progress window cleanly, restore the main window, and leave the original PDF content recoverable.
 - [ ] Test blank pages, sparse text pages, mixed PDFs, long PDFs, rotated scans, and low-quality scans to tune detection thresholds.
