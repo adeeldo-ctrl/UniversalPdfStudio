@@ -290,7 +290,8 @@ This is the execution checklist for completing the remaining scope. Work in this
 - [ ] Add page labels and bookmarks/outlines editing where supported.
 - [x] Add a read-only metadata/page-geometry inspection service (title, author, subject, keywords, creator, producer, page count, page dimensions, and rotation); it opens in import mode and does not save or alter the source.
 - [x] Expose Document Properties from the Document menu, including a bounded page-geometry summary for long PDFs.
-- [ ] Add attachment management and editable metadata support.
+- [x] Add editable title, author, subject, and keywords with a separate Save Copy workflow; preserve the original file and open the saved copy in a new tab.
+- [ ] Add attachment management.
 - [ ] Add attachment management and expose document metadata inspection in the interface.
 - [ ] Verify embedded image extraction and unsupported image-stream reporting.
 
