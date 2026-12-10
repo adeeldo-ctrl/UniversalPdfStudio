@@ -210,6 +210,7 @@ The comparison target is workflow coverage and reliability, not copying Adobe br
 - [x] Add a dedicated Compare PDFs dialog with independent Original/Revised selectors, page status list, rendered difference preview, side-by-side and adjustable-opacity overlay views, sensitivity control, moved-page labels, and TXT report export.
 - [x] Add text-fingerprint sequence alignment for inserted/removed pages, a moved-page matching pass, page-size-aware image normalization, and an adjustable pixel-difference sensitivity control.
 - [x] Add side-by-side page previews and adjustable-opacity overlay mode. Image-only scanned pages still use same-position fallback; moved-page fingerprinting is strongest when pages contain extractable text.
+- [x] Add compact visual fingerprints for textless scanned pages so inserted and moved image-only pages can participate in page alignment; consolidated acceptance testing remains pending.
 - [x] Add shared zoom and common scroll/pan behavior for side-by-side and overlay previews, plus a timed 650 ms blink mode.
 - [x] Add low-quality scan preprocessing (300 DPI render, grayscale conversion, percentile-based contrast stretch) and a second Otsu-threshold OCR retry when the first pass recognizes very little text; the source PDF page itself remains available beneath editable reconstruction.
 - [x] Rank low-quality OCR retry candidates using both recognized-word count and Windows OCR word-confidence scores, reducing the chance that a noisy thresholded pass wins only by producing more words.
