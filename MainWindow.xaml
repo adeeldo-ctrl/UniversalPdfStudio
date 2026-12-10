@@ -914,6 +914,7 @@
                             <Button Content="A3" Style="{StaticResource ToolbarButtonStyle}" Click="ResizeSelectedPagesA3_Click"/>
                             <Button Content="Letter" Style="{StaticResource ToolbarButtonStyle}" Click="ResizeSelectedPagesLetter_Click"/>
                             <Button Content="Legal" Style="{StaticResource ToolbarButtonStyle}" Click="ResizeSelectedPagesLegal_Click"/>
+                            <Button Content="Custom size..." Style="{StaticResource ToolbarButtonStyle}" Click="ResizeSelectedPagesCustom_Click"/>
                             <Button Content="Crop selected..." Style="{StaticResource ToolbarButtonStyle}" Click="CropSelectedPages_Click"/>
                             <Button Content="Reset crop selected" Style="{StaticResource ToolbarButtonStyle}" Click="ResetCropSelectedPages_Click"/>
                             <Button Content="↑ Move up" Style="{StaticResource ToolbarButtonStyle}" Click="MoveUp_Click"/>
