@@ -58,6 +58,33 @@ public static class PdfEditorService
         return outMs.ToArray();
     }
 
+    /// <summary>Rotates a validated set of pages in one document pass.</summary>
+    public static byte[] RotatePages(byte[] pdfBytes, IReadOnlyCollection<int> pageIndices, int deltaDegrees)
+    {
+        ArgumentNullException.ThrowIfNull(pdfBytes);
+        ArgumentNullException.ThrowIfNull(pageIndices);
+        if (pdfBytes.Length == 0)
+            throw new InvalidDataException("The source PDF is empty.");
+        if (deltaDegrees % 90 != 0)
+            throw new ArgumentOutOfRangeException(nameof(deltaDegrees), "Page rotation must be a multiple of 90 degrees.");
+
+        using var input = new MemoryStream(pdfBytes, writable: false);
+        using var document = PdfReader.Open(input, PdfDocumentOpenMode.Modify);
+        var indices = pageIndices.Distinct().Order().ToArray();
+        if (indices.Length == 0 || indices.Any(index => index < 0 || index >= document.PageCount))
+            throw new ArgumentOutOfRangeException(nameof(pageIndices), "Select at least one valid page.");
+
+        foreach (int index in indices)
+        {
+            var page = document.Pages[index];
+            page.Rotate = ((page.Rotate + deltaDegrees) % 360 + 360) % 360;
+        }
+
+        using var output = new MemoryStream();
+        document.Save(output, false);
+        return output.ToArray();
+    }
+
     /// <summary>
     /// Changes the physical page dimensions while keeping existing PDF coordinates unchanged.
     /// Enlarging adds page area; shrinking may clip content outside the new page bounds.
