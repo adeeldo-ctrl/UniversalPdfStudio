@@ -39,7 +39,9 @@ public enum AnnotationType
     ShapeEllipse,
     ShapeLine,
     ShapeArrow,
-    Signature
+    Signature,
+    StickyNote,
+    Stamp
 }
 
 public enum WatermarkLayoutMode
