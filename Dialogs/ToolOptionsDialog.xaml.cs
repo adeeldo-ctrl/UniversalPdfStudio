@@ -12,6 +12,7 @@ public enum ToolDialogKind
     CompressPdf,
     OcrPdf,
     ShowOcrText,
+    ReviewOcrWords,
     ExportDocument,
     ExportExcel,
     ExportImages,
@@ -35,6 +36,9 @@ public partial class ToolOptionsDialog : Window
     public string SelectedOcrFontFamily => OcrFontCombo.SelectedItem?.ToString() ?? "Arial";
     public bool OcrVisibleEditableResult => OcrEditableCheck.IsChecked == true;
     public string OcrRangeResult => OcrRangeBox.Text;
+    public string[] OcrReviewWordLinesResult => OcrResultBox.Text.Replace("\r\n", "\n").Split('\n');
+    private int _expectedReviewWordCount;
+    private bool _copyOcrTextOnAccept;
     public bool ExportAllPages => ExportAllRadio.IsChecked == true;
     public string ExportPageRangeText => ExportRangeBox.Text;
     public bool ExcelSeparateSheets => ExcelSeparateSheetsRadio.IsChecked == true;
@@ -48,7 +52,7 @@ public partial class ToolOptionsDialog : Window
         int.TryParse(ci.Tag?.ToString(), out int dpi)
             ? dpi : 200;
 
-    public ToolOptionsDialog(ToolDialogKind kind, int pageCount, IReadOnlyList<string>? ocrLanguages = null, string? ocrText = null, ExportImageFormat defaultImgFmt = ExportImageFormat.Png, int initialPageIndex = 0, string? ocrQualitySummary = null)
+    public ToolOptionsDialog(ToolDialogKind kind, int pageCount, IReadOnlyList<string>? ocrLanguages = null, string? ocrText = null, ExportImageFormat defaultImgFmt = ExportImageFormat.Png, int initialPageIndex = 0, string? ocrQualitySummary = null, IReadOnlyList<OcrWordReview>? ocrReviewWords = null)
     {
         InitializeComponent();
 
@@ -125,6 +129,21 @@ public partial class ToolOptionsDialog : Window
                 OcrQualityText.Text = ocrQualitySummary ?? "Recognition confidence is not available for this result.";
                 CancelBtn.Content = "Close";
                 OkBtn.Content = "Copy Text";
+                _copyOcrTextOnAccept = true;
+                break;
+
+            case ToolDialogKind.ReviewOcrWords:
+                Title = $"Review OCR — Page {initialPageIndex + 1}";
+                HeaderTitle.Text = $"Correct Low-Confidence Words — Page {initialPageIndex + 1}";
+                SubTitle.Text = "Edit any incorrect word below. Keep one word on each line and do not add or remove lines. Choose “Use Original Words” to continue without corrections.";
+                OcrResultPanel.Visibility = Visibility.Visible;
+                _expectedReviewWordCount = ocrReviewWords?.Count ?? 0;
+                OcrResultBox.Text = string.Join(Environment.NewLine, ocrReviewWords?.Select(word => word.Text) ?? []);
+                OcrQualityText.Text = $"{_expectedReviewWordCount} word(s) need review. Confidence is shown in the review list below the text.";
+                OcrQualityText.Text += Environment.NewLine + string.Join(Environment.NewLine,
+                    ocrReviewWords?.Select(word => $"{word.Confidence:P0} confidence") ?? []);
+                CancelBtn.Content = "Use Original Words";
+                OkBtn.Content = "Apply Corrections";
                 break;
 
             case ToolDialogKind.ExportDocument:
@@ -198,7 +217,17 @@ public partial class ToolOptionsDialog : Window
 
     private void Ok_Click(object sender, RoutedEventArgs e)
     {
-        if (OcrResultPanel.Visibility == Visibility.Visible)
+        if (_expectedReviewWordCount > 0 && OcrReviewWordLinesResult.Length != _expectedReviewWordCount)
+        {
+            MessageBox.Show(
+                $"Keep exactly {_expectedReviewWordCount} lines so each correction stays linked to its recognized word.",
+                "Review OCR Words",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+            return;
+        }
+
+        if (_copyOcrTextOnAccept)
             Clipboard.SetText(OcrResultBox.Text);
         DialogResult = true;
         Close();
