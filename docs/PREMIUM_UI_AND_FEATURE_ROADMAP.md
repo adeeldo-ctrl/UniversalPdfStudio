@@ -200,7 +200,7 @@ The comparison target is workflow coverage and reliability, not copying Adobe br
 - [ ] **Page geometry — resize:** standard/custom size presets and selected-page UX are implemented. Preserve-content resize keeps drawing coordinates and non-zero MediaBox origins. Proportional Fit and Fill to A4 and custom dimensions are now wired into Organize Pages: Fit keeps all page content with possible margins; Fill covers the target and clips overflow. Both use a PDF content-stream transform rather than rasterizing the page, create an undo snapshot, and explicitly reject rotated pages and pages with annotations/form fields until those independent coordinate systems can be transformed safely. Regression coverage has been added; consolidated verification remains pending.
 - [x] **Review & comments:** visual highlight, underline, strikeout, freehand ink, sticky notes, and text stamps are implemented as page annotations and baked into saved PDFs. Sticky notes can be placed, edited in-place, moved, and resized. The Inspector includes a Comments tab grouped by page; selecting an item jumps to its page and selects the annotation. Stamp presets include Approved, Draft, Confidential, Reviewed, Rejected, and Copy. Freehand ink stores page-relative stroke points, renders in the canvas, and is included when annotations are saved.
 - [ ] **Redaction:** implement true content removal (text, vector and image regions), sanitize metadata/hidden content, preview and confirm, and preserve the untouched source. Never substitute a black overlay.
-- [ ] **Document cleanup:** flatten annotations/forms with a reversible source copy; extract embedded images; add page labels, bookmarks/outlines editing, and attachment management.
+- [ ] **Document cleanup:** add page labels and bookmarks/outlines editing. Annotation/form flattening, embedded image extraction, and attachment management are implemented; consolidated verification remains pending.
 - [ ] **Accessibility & quality:** inspect document metadata, reading order, tagged-PDF status, font embedding, and common accessibility issues; provide actionable checks rather than a decorative score.
 - [ ] **Batch workflows:** apply rotate, watermark, page numbering, OCR, compression, and protection to multiple files with per-file results and safe failure handling.
 - [ ] **Sidebar redesign:** add live search across workspaces/tools, clearer groups (Workspace, Organize, Edit & Review, Convert, Protect & Sign), compact icon mode, recent/pinned shortcuts, and contextual enable/disable states. Keep all actions discoverable without a long unstructured list.
@@ -314,8 +314,8 @@ This is the execution checklist for completing the remaining scope. Work in this
 - [x] Add a read-only metadata/page-geometry inspection service (title, author, subject, keywords, creator, producer, page count, page dimensions, and rotation); it opens in import mode and does not save or alter the source.
 - [x] Expose Document Properties from the Document menu, including a bounded page-geometry summary for long PDFs.
 - [x] Add editable title, author, subject, and keywords with a separate Save Copy workflow; preserve the original file and open the saved copy in a new tab.
-- [ ] Add attachment management.
-- [ ] Add attachment management and expose document metadata inspection in the interface.
+- [x] Add document-level and page-level attachment management.
+- [x] Add attachment management and expose document metadata inspection in the interface.
 - [ ] Verify embedded image extraction and unsupported image-stream reporting.
 
 ### Step 8 — Finish forms, protection, and signatures
