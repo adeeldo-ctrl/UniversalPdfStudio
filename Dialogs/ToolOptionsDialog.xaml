@@ -54,7 +54,9 @@
 
         <StackPanel x:Name="OcrResultPanel" Visibility="Collapsed" Margin="0,0,0,12">
             <TextBlock x:Name="OcrResultLabel" Text="Extracted OCR Text:" Margin="0,0,0,4"/>
-            <TextBlock x:Name="OcrQualityText" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,8"/>
+            <ScrollViewer MaxHeight="110" VerticalScrollBarVisibility="Auto" Margin="0,0,0,8">
+                <TextBlock x:Name="OcrQualityText" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"/>
+            </ScrollViewer>
             <TextBox x:Name="OcrResultBox" Height="220" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" TextWrapping="Wrap"/>
         </StackPanel>
 
