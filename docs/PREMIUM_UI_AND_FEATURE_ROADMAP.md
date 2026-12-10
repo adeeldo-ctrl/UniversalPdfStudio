@@ -242,7 +242,7 @@ The comparison target is workflow coverage and reliability, not copying Adobe br
 - [x] Add an optional visible editable OCR reconstruction mode: mask recognized word regions using sampled nearby background color, then place editable PDF text using OCR word geometry, estimated text color/weight, and the selected local font.
 - [x] Guard visible OCR masking with a nearby-background consistency check; when the word boundary is uneven (for example near table rules or graphics), preserve the scan and add searchable invisible text for that word instead of painting over the region.
 - [ ] Validate visible reconstruction on plain scans, skewed/faded scans, tables, ruled forms, colored paper, and mixed graphics; add safer fallback when masking would damage page elements.
-- [ ] Add OCR confidence review/correction and improve font-style matching; original font family cannot be guaranteed from raster-only scans.
+- [x] Add pre-apply low-confidence OCR word correction; accepted edits update the generated OCR text layers. Font-style matching and raster-font limitations still need validation.
 - [ ] Implement document-specific OpenType/TrueType font synthesis and PDF embedding when installed-font matching is inadequate (design: docs/OCR_CUSTOM_FONT_RECONSTRUCTION.md).
 - [x] Extract embedded PDF images to a selected folder (PNG/JPEG output; unsupported encoded image streams are skipped without modifying the source PDF).
 - [x] Remove document-level embedded attachments by their exact PDF name-tree key rather than display filename, so duplicate filenames cannot cause the wrong attachment to be removed.
@@ -280,7 +280,7 @@ This is the execution checklist for completing the remaining scope. Work in this
 
 ### Step 4 — Improve editable OCR reconstruction
 - [x] Add aggregate OCR confidence reporting and a page-labelled list of the first 50 words below 50% confidence to the post-recognition review.
-- [ ] Add editable in-place correction of recognized words before reconstruction is applied; the current review list is advisory and does not alter OCR output.
+- [x] Add editable in-place correction of low-confidence recognized words before reconstruction is applied; accepted corrections flow into extracted, visible editable, and invisible searchable OCR text.
 - [ ] Improve line/word geometry, spacing, columns, alignment, font size, weight, slant, and color estimation.
 - [ ] Add safer masking fallback for tables, ruled forms, colored backgrounds, and graphics so neighboring content is not erased.
 - [ ] Implement script-aware Urdu/Arabic right-to-left shaping, joining, and ligature handling.
@@ -289,7 +289,7 @@ This is the execution checklist for completing the remaining scope. Work in this
 - [ ] Verify edit, save, close, reopen, search, and visual layout retention.
 
 ### Step 5 — Complete Compare PDFs
-- [ ] Validate identical files and text-only, image-only, layout, page-size, rotation, insertion, deletion, and reorder changes.
+- [x] Replace frequency-only text comparison with bounded ordered word diff; repeated insertions, deletions, and reordering are covered by regression tests (execution remains pending).\n- [ ] Validate identical files and text-only, image-only, layout, page-size, rotation, insertion, deletion, and reorder changes.
 - [ ] Improve matching for scanned/image-only pages and moved pages.
 - [ ] Verify side-by-side, synchronized pan/zoom, overlay opacity, blink, sensitivity, and page status.
 - [ ] Verify the exported report is accurate and neither source document is modified.
