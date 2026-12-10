@@ -156,6 +156,7 @@ No paid cloud conversion API, subscription SDK, or user-document upload service 
 - [x] Add reversible current-page cropping through a validated CropBox workflow; underlying page content and MediaBox remain intact, with undo support.
 - [x] Add a current-page **Restore Full Page (Reset Crop)** action that restores the visible CropBox to the original MediaBox without discarding content.
 - [x] Extend crop and crop-reset operations to multiple selected pages in Organize Pages, with a single margin dialog and one undo snapshot.
+- [x] Process multi-page rotation in one PDF document pass, validate page selections and right-angle increments, and cover the behavior with regression tests.
 - Evaluate and implement remaining high-value tools where supported: page resize, flatten annotations/forms, extract images, redact sensitive content, repair/recover readable pages, and batch operations. PDF compression and page split/merge are already available.
 - Redaction must permanently remove selected content from the saved output (not merely draw a black rectangle); provide a confirmation and preserve the untouched source.
 - Add clear capability messages for unsupported, encrypted, malformed, XFA, and image-only documents. Do not expose decorative or nonfunctional buttons.
@@ -165,7 +166,7 @@ No paid cloud conversion API, subscription SDK, or user-document upload service 
 
 The comparison target is workflow coverage and reliability, not copying Adobe branding or promising identical proprietary behavior.
 
-- [ ] **Page organization:** selected-page delete must work from the visible Delete page(s) action, with current-page fallback; retain multi-select, reorder, insert-before/after, duplicate, replace, extract, rotate, and undo.
+- [x] **Page organization:** selected-page delete works from the visible Delete page(s) action with current-page fallback; multi-select, reorder, insert, duplicate, replace, extract, rotate, and undo are wired. Multi-page rotation now validates selections and updates all selected pages in one document pass. Remaining consolidated verification is still pending.
 - [x] **Page geometry — crop:** add numeric-margin CropBox cropping for the current page; the underlying page content remains recoverable through undo or by clearing the crop.
 - [ ] **Page geometry — resize:** finish the workspace dialog, standard/custom size presets, fit/fill transforms, and selection UX. The preserve-content PDF service and selected-page presets for A3, A4, US Letter, and US Legal are implemented with validation, confirmation, and undo. It keeps coordinates unchanged, so shrinking can clip content and is clearly labelled. Custom dimensions are now available in points with validation; Fit/Fill transforms remain outstanding.
 - [ ] **Review & comments:** add sticky notes, text highlight/underline/strikeout, freehand ink, stamps, and comment list/navigation with save/reopen support.
