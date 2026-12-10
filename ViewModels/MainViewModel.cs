@@ -2401,7 +2401,7 @@ public sealed class MainViewModel : ObservableObject
             if (scanWindow.IsVisible) scanWindow.CloseAfterFailure();
             StatusMessage = "OCR could not be completed.";
             MessageBox.Show(
-                "OCR could not finish. No completed OCR result was applied to the active PDF.\n\n" + ex.Message,
+                "OCR could not finish cleanly. Review the active document; if the OCR result was applied, use Undo to restore the previous version.\n\n" + ex.Message,
                 "OCR Failed", MessageBoxButton.OK, MessageBoxImage.Error);
             return;
         }
