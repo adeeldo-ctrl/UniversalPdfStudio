@@ -102,7 +102,18 @@ public static class PdfBookmarkService
         {
             visited++;
             var item = collection[i];
-            int pageNumber = item.DestinationPage is null ? 0 : document.Pages.IndexOf(item.DestinationPage) + 1;
+            int pageNumber = 0;
+            if (item.DestinationPage is not null)
+            {
+                for (int pageIndex = 0; pageIndex < document.PageCount; pageIndex++)
+                {
+                    if (ReferenceEquals(document.Pages[pageIndex], item.DestinationPage))
+                    {
+                        pageNumber = pageIndex + 1;
+                        break;
+                    }
+                }
+            }
             output.Add(new PdfBookmarkInfo(item.Title, pageNumber, depth));
             if (item.HasChildren)
                 AddItems(item.Outlines, document, output, depth + 1, ref visited);
