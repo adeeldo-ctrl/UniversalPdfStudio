@@ -296,6 +296,7 @@ This is the execution checklist for completing the remaining scope. Work in this
 ### Step 5 — Complete Compare PDFs
 - [x] Replace frequency-only text comparison with bounded ordered word diff; repeated insertions, deletions, and reordering are covered by regression tests (execution remains pending).\n- [ ] Validate identical files and text-only, image-only, layout, page-size, rotation, insertion, deletion, and reorder changes.
 - [x] Add bounded visual fingerprints to help match scanned/image-only pages and moved pages; alignment and moved-page matching now observe cancellation between rows/pages.
+- [x] Add a Cancel action to Compare PDFs and propagate cancellation through input loading, fingerprinting, page alignment, moved-page matching, and rendering.
 - [ ] Improve matching quality for low-contrast scans, visually similar pages, and moved/cropped scans.
 - [ ] Verify side-by-side, synchronized pan/zoom, overlay opacity, blink, sensitivity, and page status.
 - [ ] Verify the exported report is accurate and neither source document is modified.
