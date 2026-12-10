@@ -57,10 +57,10 @@ public static class PdfAttachmentService
             {
                 if (++visitedAnnotations > MaxPageAnnotationEntries)
                     throw new InvalidDataException($"The PDF exceeds the safe page-annotation scan limit ({MaxPageAnnotationEntries}).");
-                if (result.Count >= MaxAttachmentCount)
-                    throw new InvalidDataException($"This PDF contains more than {MaxAttachmentCount} page-level attachments. The list was stopped for safety.");
                 var annotation = annotations.Elements.GetDictionary(annotationIndex);
                 if (annotation?.Elements.GetName("/Subtype") != "/FileAttachment") continue;
+                if (result.Count >= MaxAttachmentCount)
+                    throw new InvalidDataException($"This PDF contains more than {MaxAttachmentCount} page-level attachments. The list was stopped for safety.");
                 var fileSpec = annotation.Elements.GetDictionary("/FS");
                 var embeddedFiles = fileSpec?.Elements.GetDictionary("/EF");
                 var stream = embeddedFiles?.Elements.GetDictionary("/F")
