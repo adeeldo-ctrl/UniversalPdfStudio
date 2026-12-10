@@ -14,6 +14,7 @@ public sealed class MainViewModel : ObservableObject
     private PdfDocumentTab? _activeTab;
     private ToolMode _activeTool = ToolMode.Select;
     private string _activeColorHex = "#EF4444";
+    private string _activeStampText = "APPROVED";
     private string _statusMessage = "Ready — Open a PDF, Word, Excel, or image file to begin.";
     private bool _isBusy;
     private int _sidebarTabIndex; // 0 = Thumbnails, 1 = Search
@@ -98,6 +99,12 @@ public sealed class MainViewModel : ObservableObject
     {
         get => _activeColorHex;
         set => SetProperty(ref _activeColorHex, value);
+    }
+
+    public string ActiveStampText
+    {
+        get => _activeStampText;
+        set => SetProperty(ref _activeStampText, string.IsNullOrWhiteSpace(value) ? "APPROVED" : value.Trim().ToUpperInvariant());
     }
 
     public string StatusMessage
