@@ -1238,6 +1238,9 @@ public partial class MainWindow : Window
     private void PageCanvas_AnnotationCreated(PdfPageViewModel page, PageAnnotation ann)
     {
         ViewModel.AddAnnotationWithUndo(page, ann);
+        if (ViewModel.ActiveTab is { } tab)
+            tab.SelectedAnnotation = ann;
+
         if (ViewModel.ActiveTool is not (ToolMode.EditContent or ToolMode.SelectImage))
         {
             if (_isPdfEditMode) ToolSelectText.IsChecked = true;
