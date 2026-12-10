@@ -39,6 +39,7 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 - [ ] Verify Cancel only discards the active inline text edit and does not accidentally exit the workspace or commit it.
 - [ ] On first opening each PDF tab, automatically fit the whole page inside the available viewing area without clipping; retain manual zoom afterwards.
 - [ ] Verify Fit Page and Fit Width, zoom slider, zoom in/out, Ctrl+mouse-wheel, and page navigation work together.
+- [ ] Simulate a destination write/replace failure during Save; confirm the existing PDF remains intact and in-memory annotations/edits are not cleared.
 - [ ] Verify workspace cards size to their text and buttons; no labels or action buttons are clipped, overlapped, or positioned outside the card.
 - [ ] Verify shared button and text layout across Export PDF and other workspaces at minimum and typical supported window sizes.
 
@@ -58,6 +59,8 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 - [ ] Verify OCR errors close the progress window cleanly, restore the main window, and leave the original PDF content recoverable.
 - [ ] Test blank pages, sparse text pages, mixed PDFs, long PDFs, rotated scans, and low-quality scans to tune detection thresholds.
 - [ ] Test clean, skewed, low-resolution, faded, multi-column, table, mixed-language, and rotated scans.
+- [ ] Confirm OCR retry selection prefers a stronger confidence/word-count combination rather than simply the pass with the most recognized words.
+- [ ] Confirm visible editable OCR skips masking where nearby background pixels are inconsistent (table rules, graphics, or uneven regions) and retains the original scan with searchable text for those words.
 - [ ] Confirm the original scan remains recoverable and the workflow never overwrites the source file.
 - [ ] Verify the installed-font selector populates, defaults safely, and embeds the chosen font family in OCR text.
 - [ ] Verify OCR font matching runs per line/style band, including bold and italic estimates, rather than forcing one document-wide font; compare headings, captions, and body text on mixed-font scans.
@@ -74,6 +77,7 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 
 ## Compare Two PDFs
 - [ ] Compare identical PDFs and confirm no false differences.
+- [ ] Compare scanned/image-only PDFs with inserted, removed, and reordered pages; confirm visual fingerprints align matching pages and the rendered diff still reports actual content changes.
 - [ ] Compare text-only, image-only, layout, rotation, page-size, page-order, inserted-page, and removed-page changes.
 - [ ] Verify the Compare PDFs dialog selects two independent files, shows page statuses, side-by-side previews, visual diff preview, text differences, and exports a TXT report.
 - [ ] Verify shared zoom/pan, side-by-side, adjustable-opacity overlay, timed blink, adjustable visual-difference sensitivity, and inserted/reordered-page alignment.
