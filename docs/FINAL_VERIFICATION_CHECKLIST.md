@@ -273,3 +273,5 @@ Run: https://github.com/adeeldo-ctrl/UniversalPdfStudio/actions/runs/48260992491
 - [ ] With neither Office nor LibreOffice available, confirm Excel and Word use their built-in fallbacks and that limitations are communicated; PowerPoint reports the missing conversion engine clearly.
 - [ ] Confirm user cancellation during LibreOffice conversion is propagated and does not silently continue to a lower-fidelity fallback.
 - [ ] Confirm failures from multiple conversion engines are retained in the final error details and source Office files remain unchanged.
+
+- [ ] Document > Bookmarks: list existing outline entries with page destinations, add a bookmark to the selected page, rename/remove top-level entries, preserve nested entries, and verify Undo plus save/close/reopen in a PDF reader. Confirm unsupported action-based destinations are shown without corrupting the source.
