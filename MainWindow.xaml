@@ -409,7 +409,10 @@
 
                             <TextBlock Text="PDF TOOLS" Foreground="{DynamicResource SidebarMutedBrush}"
                                        FontSize="10" FontWeight="Bold" Margin="12,20,0,8"/>
-                            <TextBlock Text="Edit &amp; Annotate" Foreground="{DynamicResource SidebarTextBrush}"
+                            <Button x:Name="ExitEditSidebarButton" Content="✓  Exit Edit Mode" Visibility="Collapsed"
+                                          Style="{StaticResource SidebarUtilityButtonStyle}" Click="ExitPdfEditing_Click"
+                                          HorizontalContentAlignment="Left" Margin="0,4,0,8"/>
+                             <TextBlock Text="Edit &amp; Annotate" Foreground="{DynamicResource SidebarTextBrush}"
                                        FontSize="11" FontWeight="SemiBold" Margin="12,4,0,5"/>
                             <RadioButton x:Name="SideToolSelect" GroupName="SidebarPdfTools" IsChecked="True" Tag="Select"
                                          Style="{StaticResource SidebarNavItemStyle}" Checked="ToolRadio_Checked">
