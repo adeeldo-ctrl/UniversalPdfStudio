@@ -35,6 +35,30 @@ public static class PdfAttachmentService
         return result;
     }
 
+    /// <summary>
+    /// Counts page-level FileAttachment annotations without decoding or opening their payloads.
+    /// These are intentionally reported separately from the document-level EmbeddedFiles name tree.
+    /// </summary>
+    public static int CountPageLevelFileAttachmentAnnotations(byte[] pdfBytes)
+    {
+        ValidatePdf(pdfBytes);
+        using var input = new MemoryStream(pdfBytes, writable: false);
+        using var document = PdfReader.Open(input, PdfDocumentOpenMode.Import);
+        int count = 0;
+        foreach (PdfPage page in document.Pages)
+        {
+            var annotations = page.Elements.GetArray("/Annots");
+            if (annotations is null) continue;
+            for (int index = 0; index < annotations.Elements.Count; index++)
+            {
+                var annotation = annotations.Elements.GetDictionary(index);
+                if (annotation?.Elements.GetName("/Subtype") == "/FileAttachment")
+                    count++;
+            }
+        }
+        return count;
+    }
+
     public static byte[] Add(byte[] pdfBytes, IEnumerable<string> filePaths)
     {
         ValidatePdf(pdfBytes);
