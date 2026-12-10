@@ -1968,7 +1968,7 @@ public sealed class MainViewModel : ObservableObject
     // Watermark Management System
     public async Task OpenWatermarkManagerAsync()
     {
-        var tab = tab;
+        var tab = ActiveTab;
         if (tab is null) return;
         var selectedPages = tab.Pages.Where(p => p.IsSelectedThumbnail).Select(p => p.PageIndex).ToList();
         var dlg = new WatermarkDialog(
