@@ -1733,7 +1733,7 @@ public sealed class MainViewModel : ObservableObject
         var close = new Button { Content = "Close", MinWidth = 80, Padding = new Thickness(12, 6, 12, 6), IsCancel = true };
         list.SelectionChanged += (_, _) =>
         {
-            extract.IsEnabled = list.SelectedItem is PdfAttachmentInfo;
+            extract.IsEnabled = list.SelectedItem is PdfAttachmentInfo selected && selected.IsDecoded;
             remove.IsEnabled = list.SelectedItem is PdfAttachmentInfo;
         };
 
