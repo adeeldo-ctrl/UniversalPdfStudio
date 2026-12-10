@@ -1340,6 +1340,15 @@ public partial class MainWindow : Window
     private async void ResizeSelectedPagesLegal_Click(object sender, RoutedEventArgs e) =>
         await ResizeSelectedPagesPreserveContentAsync(612, 1008, "US Legal");
 
+    private async void ResizeSelectedPagesCustom_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel.ActiveTab is null) return;
+        var dialog = new UniversalPdfStudio.Dialogs.ResizePageDialog { Owner = this };
+        if (dialog.ShowDialog() != true) return;
+        await ResizeSelectedPagesPreserveContentAsync(
+            dialog.WidthPoints, dialog.HeightPoints, "custom size");
+    }
+
     private async Task ResizeSelectedPagesPreserveContentAsync(double width, double height, string sizeName)
     {
         if (ViewModel.ActiveTab is null) return;
