@@ -175,6 +175,17 @@
                         <RadioButton x:Name="ToolStrikeout" Content="S̶ Strikeout" Style="{StaticResource ToolToggleStyle}" Tag="Strikeout" Checked="ToolRadio_Checked" ToolTip="Draw a strikeout line across selected text"/>
                         <RadioButton x:Name="ToolInk" Content="✎ Freehand" Style="{StaticResource ToolToggleStyle}" Tag="Ink" Checked="ToolRadio_Checked" ToolTip="Draw freehand ink strokes on the page"/>
                         <RadioButton x:Name="ToolStickyNote" Content="▤ Sticky Note" Style="{StaticResource ToolToggleStyle}" Tag="StickyNote" Checked="ToolRadio_Checked" ToolTip="Place a note on the page; double-click to edit"/>
+                        <RadioButton x:Name="ToolStamp" Content="▣ Stamp" Style="{StaticResource ToolToggleStyle}" Tag="Stamp" Checked="ToolRadio_Checked" ToolTip="Place the selected review stamp"/>
+                        <ComboBox Width="126" Margin="4,0,8,0" VerticalAlignment="Center"
+                                  SelectedValuePath="Content" SelectedValue="{Binding ActiveStampText, Mode=TwoWay}"
+                                  ToolTip="Choose stamp text">
+                            <ComboBoxItem Content="APPROVED"/>
+                            <ComboBoxItem Content="DRAFT"/>
+                            <ComboBoxItem Content="CONFIDENTIAL"/>
+                            <ComboBoxItem Content="REVIEWED"/>
+                            <ComboBoxItem Content="REJECTED"/>
+                            <ComboBoxItem Content="COPY"/>
+                        </ComboBox>
                         <RadioButton x:Name="ToolRect" Content="▭ Rectangle" Style="{StaticResource ToolToggleStyle}" Tag="ShapeRect" Checked="ToolRadio_Checked" ToolTip="Draw a rectangle (R)"/>
                         <RadioButton x:Name="ToolEllipse" Content="◯ Circle" Style="{StaticResource ToolToggleStyle}" Tag="ShapeEllipse" Checked="ToolRadio_Checked"/>
                         <RadioButton x:Name="ToolLine" Content="╱ Line" Style="{StaticResource ToolToggleStyle}" Tag="ShapeLine" Checked="ToolRadio_Checked"/>
@@ -649,6 +660,7 @@
                                 Zoom="{Binding DataContext.ActiveTab.Zoom, RelativeSource={RelativeSource AncestorType=Window}}"
                                 ActiveTool="{Binding DataContext.ActiveTool, RelativeSource={RelativeSource AncestorType=Window}}"
                                 ActiveColorHex="{Binding DataContext.ActiveColorHex, RelativeSource={RelativeSource AncestorType=Window}}"
+                                ActiveStampText="{Binding DataContext.ActiveStampText, RelativeSource={RelativeSource AncestorType=Window}}"
                                 SelectedAnnotation="{Binding DataContext.ActiveTab.SelectedAnnotation, RelativeSource={RelativeSource AncestorType=Window}}"
                                 AnnotationCreated="PageCanvas_AnnotationCreated"
                                 AnnotationSelected="PageCanvas_AnnotationSelected"
