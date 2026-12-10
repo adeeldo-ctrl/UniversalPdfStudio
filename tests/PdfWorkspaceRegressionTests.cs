@@ -97,7 +97,8 @@ public sealed class PdfWorkspaceRegressionTests
         Assert.Equal(5, pdf.Pages[0].CropBox.X1, 1);
         Assert.Equal(10, pdf.Pages[0].CropBox.Y2, 1);
         Assert.Equal(5, pdf.Pages[2].CropBox.X1, 1);
-        Assert.Equal(10, pdf.Pages[2].CropBox.Y2, 1);
+        // CropBox uses a bottom-left origin: a 10pt top margin leaves Y2 at height - 10.
+        Assert.Equal(390, pdf.Pages[2].CropBox.Y2, 1);
         Assert.Equal(pdf.Pages[1].MediaBox.X1, pdf.Pages[1].CropBox.X1, 1);
     }
 
