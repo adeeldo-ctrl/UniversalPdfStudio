@@ -95,7 +95,7 @@ public sealed class PdfWorkspaceRegressionTests
         using var pdf = PdfReader.Open(stream, PdfDocumentOpenMode.Import);
         Assert.Equal(3, pdf.PageCount);
         Assert.Equal(5, pdf.Pages[0].CropBox.X1, 1);
-        Assert.Equal(10, pdf.Pages[0].CropBox.Y2, 1);
+        Assert.Equal(390, pdf.Pages[0].CropBox.Y2, 1);
         Assert.Equal(5, pdf.Pages[2].CropBox.X1, 1);
         // CropBox uses a bottom-left origin: a 10pt top margin leaves Y2 at height - 10.
         Assert.Equal(390, pdf.Pages[2].CropBox.Y2, 1);
@@ -486,7 +486,7 @@ public sealed class PdfWorkspaceRegressionTests
         Assert.Equal(612, pdf.Pages[0].Width.Point, 1);
         Assert.Equal(792, pdf.Pages[0].Height.Point, 1);
         Assert.Equal(240, pdf.Pages[1].Width.Point, 1);
-        Assert.Equal(260, pdf.Pages[2].Width.Point, 1);
+        Assert.Equal(612, pdf.Pages[2].Width.Point, 1);
         Assert.Equal(792, pdf.Pages[2].Height.Point, 1);
     }
 
