@@ -212,6 +212,7 @@ The comparison target is workflow coverage and reliability, not copying Adobe br
 - [x] Add side-by-side page previews and adjustable-opacity overlay mode. Image-only scanned pages still use same-position fallback; moved-page fingerprinting is strongest when pages contain extractable text.
 - [x] Add shared zoom and common scroll/pan behavior for side-by-side and overlay previews, plus a timed 650 ms blink mode.
 - [x] Add low-quality scan preprocessing (300 DPI render, grayscale conversion, percentile-based contrast stretch) and a second Otsu-threshold OCR retry when the first pass recognizes very little text; the source PDF page itself remains available beneath editable reconstruction.
+- [x] Rank low-quality OCR retry candidates using both recognized-word count and Windows OCR word-confidence scores, reducing the chance that a noisy thresholded pass wins only by producing more words.
 - [x] Add an OCR font-family preference populated from locally installed Windows fonts and embed OCR text using the selected family.
 - [x] Compare OCR word-box width/height against installed Windows font metrics and select the closest available family for visible editable reconstruction.
 - [x] Add an optional visible editable OCR reconstruction mode: mask recognized word regions using sampled nearby background color, then place editable PDF text using OCR word geometry, estimated text color/weight, and the selected local font.
