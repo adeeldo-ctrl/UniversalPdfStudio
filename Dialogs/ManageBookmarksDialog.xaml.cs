@@ -34,7 +34,7 @@ public partial class ManageBookmarksDialog : Window
             .Select(pair => new BookmarkListItem(pair.index, pair.item.Title, pair.item.PageNumber))
             .ToList();
         if (selectIndex.HasValue)
-            BookmarkList.SelectedItem = ((IEnumerable<BookmarkListItem>)BookmarkList.ItemsSource)
+            BookmarkList.SelectedItem = BookmarkList.Items.Cast<BookmarkListItem>()
                 .FirstOrDefault(item => item.Index == selectIndex.Value);
     }
 
