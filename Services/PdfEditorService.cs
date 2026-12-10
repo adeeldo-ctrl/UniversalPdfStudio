@@ -82,13 +82,18 @@ public static class PdfEditorService
         foreach (int index in indices)
         {
             var page = document.Pages[index];
-            double width = page.Width.Point;
-            double height = page.Height.Point;
+            // Use the current visible box so repeated crops are cumulative and
+            // pages with non-zero MediaBox origins remain correctly positioned.
+            var visibleBox = page.CropBox;
+            double width = visibleBox.Width;
+            double height = visibleBox.Height;
             if (left + right >= width || top + bottom >= height)
                 throw new ArgumentException($"Crop margins leave no visible content on page {index + 1}.");
 
             // PDF page coordinates use a bottom-left origin.
-            page.CropBox = new PdfRectangle(new XPoint(left, bottom), new XPoint(width - right, height - top));
+            page.CropBox = new PdfRectangle(
+                new XPoint(visibleBox.X1 + left, visibleBox.Y1 + bottom),
+                new XPoint(visibleBox.X2 - right, visibleBox.Y2 - top));
         }
 
         using var output = new MemoryStream();
