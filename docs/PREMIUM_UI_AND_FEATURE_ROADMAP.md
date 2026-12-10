@@ -46,6 +46,7 @@
 - Organize Pages uses page thumbnails, multi-select, drag-and-drop reorder, selection count, contextual actions, and clear undo/confirmation behavior.
 - Edit PDF retains its existing dedicated text/image/move tools and formatting inspector.
 - Every placed or copied page object (text, images, signatures, stamps, circles/ellipses, rectangles, lines, arrows, highlights, ink, and notes) can be selected and repositioned by dragging with the mouse in Select mode; arrow keys move the selected object by 1 PDF point and Shift+Arrow by 10 points. Text editing keeps arrow keys for caret navigation.
+- Saving now writes the completed PDF to a same-directory temporary file and replaces the destination only after the write succeeds; annotation overlays are cleared from the open document only after the replacement succeeds.
 - Existing detected PDF text and images can also be selected in Select mode and converted into editable/movable overlays; the source region is preserved as a replacement area when the edit is saved.
 - Navigation must support collapsed icon-only mode, tooltips, keyboard focus, and selected/hover/pressed/disabled states.
 
