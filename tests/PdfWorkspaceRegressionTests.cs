@@ -603,6 +603,7 @@ public sealed class PdfWorkspaceRegressionTests
             var attachments = PdfAttachmentService.List(withAttachment);
             var attachment = Assert.Single(attachments);
             Assert.Equal("notes.txt", attachment.Name);
+            Assert.True(attachment.IsDecoded);
             Assert.Equal("Attachment sample content".Length, attachment.SizeBytes);
             Assert.Equal("Attachment sample content", System.Text.Encoding.UTF8.GetString(attachment.Data));
 
