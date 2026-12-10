@@ -1711,6 +1711,7 @@ public sealed class MainViewModel : ObservableObject
 
         var attachments = new ObservableCollection<PdfAttachmentInfo>(
             PdfAttachmentService.List(tab.WorkingPdfBytes));
+        int pageLevelAttachmentCount = PdfAttachmentService.CountPageLevelFileAttachmentAnnotations(tab.WorkingPdfBytes);
         var list = new ListBox
         {
             ItemsSource = attachments,
@@ -1721,9 +1722,7 @@ public sealed class MainViewModel : ObservableObject
         };
         var status = new TextBlock
         {
-            Text = attachments.Count == 0
-                ? "No document-level embedded files found."
-                : $"{attachments.Count} embedded file(s). Attachments are data files; review them before opening outside this app.",
+            Text = BuildAttachmentStatus(attachments.Count, pageLevelAttachmentCount),
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 0, 0, 8)
         };
@@ -1766,9 +1765,8 @@ public sealed class MainViewModel : ObservableObject
             attachments.Clear();
             foreach (var item in PdfAttachmentService.List(tab.WorkingPdfBytes))
                 attachments.Add(item);
-            status.Text = attachments.Count == 0
-                ? "No document-level embedded files found."
-                : $"{attachments.Count} embedded file(s). Attachments are data files; review them before opening outside this app.";
+            pageLevelAttachmentCount = PdfAttachmentService.CountPageLevelFileAttachmentAnnotations(tab.WorkingPdfBytes);
+            status.Text = BuildAttachmentStatus(attachments.Count, pageLevelAttachmentCount);
             list.SelectedItem = null;
         }
 
@@ -1831,6 +1829,17 @@ public sealed class MainViewModel : ObservableObject
         };
 
         window.ShowDialog();
+    }
+
+    private static string BuildAttachmentStatus(int documentLevelCount, int pageLevelCount)
+    {
+        string documentSummary = documentLevelCount == 0
+            ? "No document-level embedded files found."
+            : $"{documentLevelCount} document-level embedded file(s).";
+        string pageSummary = pageLevelCount == 0
+            ? "No page-level FileAttachment annotations found."
+            : $"{pageLevelCount} page-level FileAttachment annotation(s) detected; these are not yet manageable here.";
+        return $"{documentSummary} {pageSummary} Embedded files are data; review them before opening outside this app.";
     }
 
     public void ShowDocumentInfo()
