@@ -244,6 +244,7 @@ The comparison target is workflow coverage and reliability, not copying Adobe br
 - [ ] Add OCR confidence review/correction and improve font-style matching; original font family cannot be guaranteed from raster-only scans.
 - [ ] Implement document-specific OpenType/TrueType font synthesis and PDF embedding when installed-font matching is inadequate (design: docs/OCR_CUSTOM_FONT_RECONSTRUCTION.md).
 - [x] Extract embedded PDF images to a selected folder (PNG/JPEG output; unsupported encoded image streams are skipped without modifying the source PDF).
+- [x] Bound both embedded-file name-tree listing and removal traversal to 32 levels and 2,048 visited nodes, so malformed/deep/cyclic structures fail safely in either operation.
 - [ ] Safely flatten native PDF annotations and AcroForm widgets while preserving their visible appearances; do not use page rasterization as a silent substitute.
 - [ ] Consolidated verification (tracked in `docs/FINAL_VERIFICATION_CHECKLIST.md`).
 - [ ] User approval for final build.
