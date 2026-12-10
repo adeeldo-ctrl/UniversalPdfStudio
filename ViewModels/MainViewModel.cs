@@ -1818,7 +1818,7 @@ public sealed class MainViewModel : ObservableObject
             await RunBusyAsync("Removing PDF attachment...", async () =>
             {
                 byte[] updated = await Task.Run(() =>
-                    PdfAttachmentService.Remove(tab.WorkingPdfBytes, selected.Name));
+                    PdfAttachmentService.Remove(tab.WorkingPdfBytes, selected.TreeKey));
                 PushUndoSnapshot();
                 tab.WorkingPdfBytes = updated;
                 tab.IsDirty = true;
