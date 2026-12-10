@@ -164,7 +164,9 @@ public static class OcrService
                     totalWords,
                     "Low-confidence scan — comparing enhanced and thresholded OCR passes"));
 
-                int bestWordCount = firstPassWords;
+                // Word count alone can prefer a noisy thresholded pass. Rank each OCR
+                // candidate by both recognized word volume and the recognizer's confidence.
+                double bestRecognitionScore = ScoreRecognition(ocrResult);
                 byte[] binaryPng = CreateBinaryOcrImage(enhancedPng);
                 foreach (byte[] candidatePng in new[] { binaryPng, InvertOcrImage(binaryPng) })
                 {
@@ -174,11 +176,10 @@ public static class OcrService
                     var retryDecoder = await BitmapDecoder.CreateAsync(retryStream);
                     using var retryBitmap = await retryDecoder.GetSoftwareBitmapAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied);
                     var retryResult = await engine.RecognizeAsync(retryBitmap);
-                    int retryWords = retryResult.Lines.Sum(line =>
-                        line.Words.Count(word => !string.IsNullOrWhiteSpace(word.Text)));
-                    if (retryWords > bestWordCount)
+                    double retryScore = ScoreRecognition(retryResult);
+                    if (retryScore > bestRecognitionScore)
                     {
-                        bestWordCount = retryWords;
+                        bestRecognitionScore = retryScore;
                         ocrResult = retryResult;
                     }
                 }
@@ -321,6 +322,20 @@ public static class OcrService
         using var outMs = new MemoryStream();
         doc.Save(outMs, false);
         return (outMs.ToArray(), sb.ToString().Trim(), totalWords, documentUsedFallbackFont);
+    }
+
+    private static double ScoreRecognition(OcrResult result)
+    {
+        var words = result.Lines
+            .SelectMany(line => line.Words)
+            .Where(word => !string.IsNullOrWhiteSpace(word.Text))
+            .ToList();
+        if (words.Count == 0) return 0;
+
+        // Confidence is supplied by Windows OCR on a 0..1 scale. Keep word count
+        // as the dominant signal, while allowing confidence to break close ties.
+        double averageConfidence = words.Average(word => Math.Clamp((double)word.Confidence, 0, 1));
+        return words.Count * (0.75 + averageConfidence * 0.25);
     }
 
     private static byte[] EnhanceForOcr(byte[] sourcePng)
