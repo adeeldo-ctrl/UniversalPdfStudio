@@ -273,8 +273,8 @@ This is the execution checklist for completing the remaining scope. Work in this
 
 ### Step 3 — Finish OCR detection and scan recovery
 - [ ] Tune text-density and visual-content thresholds using native-text, mixed, faint, blank, rotated, and low-quality scans.
-- [ ] Verify permission prompt, scan animation, page progress, cancellation, failure, and retry behavior.
-- [ ] Validate long documents and mixed-language documents without blocking the UI.
+- [x] Implement a Cancel scan action with cooperative cancellation checks during page rendering, Windows OCR passes, retries, and editable reconstruction. Cancelled automatic OCR does not replace the working PDF or create an undo snapshot.
+- [ ] Manually verify the permission prompt, scan animation, page progress, cancellation responsiveness, failure/retry behavior, long documents, and mixed-language documents without blocking the UI.
 - [ ] Preserve an untouched original page-image layer and never silently replace the source scan.
 
 ### Step 4 — Improve editable OCR reconstruction
