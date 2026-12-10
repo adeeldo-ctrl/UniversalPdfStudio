@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.IO;
 using System.IO.Compression;
+using System.Text;
 using PdfSharp;
 using PdfSharp.Drawing;
 using PdfSharp.Pdf;
@@ -119,6 +120,68 @@ public static class PdfEditorService
                 new XPoint(originX, originY),
                 new XPoint(originX + widthPoints, originY + heightPoints));
             page.CropBox = page.MediaBox;
+        }
+
+        using var output = new MemoryStream();
+        document.Save(output, false);
+        return output.ToArray();
+    }
+
+    /// <summary>
+    /// Scales page content to a target page size. Fit preserves all content with possible margins;
+    /// Fill covers the target page and clips overflow. Pages with annotations or rotation are rejected
+    /// because their independent coordinate systems require separate transformation handling.
+    /// </summary>
+    public static byte[] ResizePagesWithContentTransform(byte[] pdfBytes,
+        IReadOnlyCollection<int> pageIndices, double widthPoints, double heightPoints, bool fill)
+    {
+        ArgumentNullException.ThrowIfNull(pdfBytes);
+        ArgumentNullException.ThrowIfNull(pageIndices);
+        if (pdfBytes.Length == 0)
+            throw new InvalidDataException("The source PDF is empty.");
+        if (!double.IsFinite(widthPoints) || !double.IsFinite(heightPoints) ||
+            widthPoints <= 0 || heightPoints <= 0 || widthPoints > 14400 || heightPoints > 14400)
+            throw new ArgumentOutOfRangeException(nameof(widthPoints),
+                "Page dimensions must be positive finite values no larger than 14,400 points.");
+
+        using var input = new MemoryStream(pdfBytes, writable: false);
+        using var document = PdfReader.Open(input, PdfDocumentOpenMode.Modify);
+        var indices = pageIndices.Distinct().Order().ToArray();
+        if (indices.Length == 0 || indices.Any(index => index < 0 || index >= document.PageCount))
+            throw new ArgumentOutOfRangeException(nameof(pageIndices), "Select at least one valid page.");
+
+        foreach (int index in indices)
+        {
+            var page = document.Pages[index];
+            if (page.Rotate != 0)
+                throw new InvalidOperationException($"Page {index + 1} is rotated. Reset its rotation before using Fit or Fill.");
+            if (page.Annotations.Count > 0)
+                throw new InvalidOperationException($"Page {index + 1} contains annotations or form fields. Flatten or remove them before using Fit or Fill.");
+
+            var sourceBox = page.CropBox;
+            double sourceWidth = sourceBox.Width;
+            double sourceHeight = sourceBox.Height;
+            if (!double.IsFinite(sourceWidth) || !double.IsFinite(sourceHeight) || sourceWidth <= 0 || sourceHeight <= 0)
+                throw new InvalidDataException($"Page {index + 1} has invalid page dimensions.");
+
+            double scaleX = widthPoints / sourceWidth;
+            double scaleY = heightPoints / sourceHeight;
+            double scale = fill ? Math.Max(scaleX, scaleY) : Math.Min(scaleX, scaleY);
+            double translateX = (widthPoints - sourceWidth * scale) / 2d - sourceBox.X1 * scale;
+            double translateY = (heightPoints - sourceHeight * scale) / 2d - sourceBox.Y1 * scale;
+            string matrix = string.Join(" ", new[] { scale, 0d, 0d, scale, translateX, translateY }
+                .Select(value => value.ToString("0.########", CultureInfo.InvariantCulture)));
+
+            var opening = page.Contents.PrependContent();
+            opening.CreateStream(Encoding.ASCII.GetBytes($"q\\n{matrix} cm\\n"));
+            var closing = page.Contents.AppendContent();
+            closing.CreateStream(Encoding.ASCII.GetBytes("\\nQ\\n"));
+
+            page.MediaBox = new PdfRectangle(new XPoint(0, 0), new XPoint(widthPoints, heightPoints));
+            page.CropBox = page.MediaBox;
+            page.Elements.Remove("/ArtBox");
+            page.Elements.Remove("/BleedBox");
+            page.Elements.Remove("/TrimBox");
         }
 
         using var output = new MemoryStream();
