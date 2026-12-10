@@ -458,6 +458,20 @@ public sealed class PdfWorkspaceRegressionTests
     }
 
     [Fact]
+    public void FormsWorkspace_FillFieldsRejectsInvalidValuesAtServiceBoundary()
+    {
+        byte[] source = CreatePdf(100);
+        var required = new PdfFormFieldViewModel(
+            "customer", "Customer", "Text", value: "",
+            isTextField: true, isRequired: true);
+
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            PdfFormService.FillFields(source, new[] { required }));
+
+        Assert.Contains("Customer", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void FormsWorkspace_ValidationRejectsUnknownNonEditableChoice()
     {
         var field = new PdfFormFieldViewModel(
