@@ -66,6 +66,7 @@
                             <MenuItem Header="Rotate Left" Click="RotateLeft_Click"/>
                             <MenuItem Header="Rotate Right" Click="RotateRight_Click"/>
                             <MenuItem Header="Crop Current Page..." Click="CropPage_Click"/>
+                            <MenuItem Header="Restore Full Page (Reset Crop)" Click="ResetCropPage_Click"/>
                             <MenuItem Header="Move Page Up" Click="MoveUp_Click"/>
                             <MenuItem Header="Move Page Down" Click="MoveDown_Click"/>
                             <MenuItem Header="Insert Blank Page" Click="InsertPage_Click"/>
