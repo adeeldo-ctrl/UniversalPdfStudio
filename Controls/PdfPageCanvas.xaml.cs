@@ -448,8 +448,12 @@ public partial class PdfPageCanvas : UserControl
             };
             resizeThumb.DragDelta += (_, e) =>
             {
-                ann.Width = Math.Max(12, ann.Width + e.HorizontalChange);
-                ann.Height = Math.Max(12, ann.Height + e.VerticalChange);
+                double minWidth = ann.IsTextType ? 160 : 12;
+                double minHeight = ann.IsTextType ? 30 : 12;
+                double maxWidth = Math.Max(minWidth, (_vm?.WidthPt ?? 612) - ann.X);
+                double maxHeight = Math.Max(minHeight, (_vm?.HeightPt ?? 792) - ann.Y);
+                ann.Width = Math.Clamp(ann.Width + e.HorizontalChange, minWidth, maxWidth);
+                ann.Height = Math.Clamp(ann.Height + e.VerticalChange, minHeight, maxHeight);
             };
             resizeThumb.DragCompleted += (_, _) => AnnotationChanged?.Invoke(ann);
             host.Children.Add(resizeThumb);
@@ -549,8 +553,8 @@ public partial class PdfPageCanvas : UserControl
             BorderThickness = new Thickness(1.2),
             BorderBrush = new SolidColorBrush(Color.FromRgb(59, 130, 246)),
             Padding = new Thickness(2, 0, 2, 0),
-            MinHeight = Math.Max(30, ann.Height),
-            MinWidth = Math.Max(160, ann.Width),
+            MinHeight = 30,
+            MinWidth = 160,
             VerticalContentAlignment = VerticalAlignment.Top
         };
         ApplyTextFormattingToTextBox(tb, ann);
@@ -561,7 +565,7 @@ public partial class PdfPageCanvas : UserControl
 
         _activeInlineBox = tb;
         _activeInlineAnnotation = ann;
-        tb.Width = Math.Max(160, ann.Width);
+        tb.Width = Math.Clamp(ann.Width, 160, Math.Max(160, (_vm?.WidthPt ?? 612) - ann.X));
         tb.Height = Math.Max(30, ann.Height);
         tb.HorizontalAlignment = HorizontalAlignment.Left;
         tb.VerticalAlignment = VerticalAlignment.Top;
@@ -585,8 +589,8 @@ public partial class PdfPageCanvas : UserControl
         };
         inlineResizeGrip.DragDelta += (_, e) =>
         {
-            ann.Width = Math.Clamp(ann.Width + e.HorizontalChange, 40, Math.Max(40, (_vm?.WidthPt ?? 612) - ann.X));
-            ann.Height = Math.Clamp(ann.Height + e.VerticalChange, 20, Math.Max(20, (_vm?.HeightPt ?? 792) - ann.Y));
+            ann.Width = Math.Clamp(ann.Width + e.HorizontalChange, 160, Math.Max(160, (_vm?.WidthPt ?? 612) - ann.X));
+            ann.Height = Math.Clamp(ann.Height + e.VerticalChange, 30, Math.Max(30, (_vm?.HeightPt ?? 792) - ann.Y));
             tb.Width = ann.Width;
             tb.Height = ann.Height;
         };
@@ -671,9 +675,19 @@ public partial class PdfPageCanvas : UserControl
 
             if (textChanged) ann.Text = finalText;
 
-            tb.Measure(new Size(Math.Max(ann.Width, 60), double.PositiveInfinity));
-            if (tb.DesiredSize.Height > ann.Height)
-                ann.Height = tb.DesiredSize.Height + 4;
+            // Fit newly entered text to its natural line width when the user did not
+            // manually resize the box. Long text is capped to the remaining page width
+            // and wraps; height then grows to fit all wrapped lines.
+            double availableWidth = Math.Max(160, (_vm?.WidthPt ?? 612) - ann.X);
+            if (!geometryChanged)
+            {
+                tb.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                ann.Width = Math.Clamp(tb.DesiredSize.Width + 12, 160, availableWidth);
+            }
+            tb.Width = ann.Width;
+            tb.Measure(new Size(ann.Width, double.PositiveInfinity));
+            ann.Height = Math.Max(ann.Height, tb.DesiredSize.Height + 6);
+            ann.Height = Math.Min(ann.Height, Math.Max(30, (_vm?.HeightPt ?? 792) - ann.Y));
 
             if (textChanged || formattingChanged || geometryChanged) AnnotationChanged?.Invoke(ann);
             RebuildAnnotationLayer();
