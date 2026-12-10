@@ -683,6 +683,23 @@ public static class PdfEditorService
                 break;
             }
 
+            case AnnotationType.Ink:
+            {
+                if (ann.InkPoints.Count < 2) break;
+                var pen = new XPen(ParseXColor(ann.ColorHex, ann.Opacity), ann.StrokeThickness)
+                {
+                    LineCap = XLineCap.Round
+                };
+                for (int i = 1; i < ann.InkPoints.Count; i++)
+                {
+                    var previous = ann.InkPoints[i - 1];
+                    var current = ann.InkPoints[i];
+                    gfx.DrawLine(pen, ann.X + previous.X, ann.Y + previous.Y,
+                        ann.X + current.X, ann.Y + current.Y);
+                }
+                break;
+            }
+
             case AnnotationType.Highlight:
             {
                 var fill = ParseXColor(ann.ColorHex, Math.Min(0.45, ann.Opacity));
