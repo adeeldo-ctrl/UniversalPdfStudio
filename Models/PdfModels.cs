@@ -13,6 +13,8 @@ public enum ToolMode
     AddText,
     AddImage,
     Highlight,
+    Underline,
+    Strikeout,
     ShapeRect,
     ShapeEllipse,
     ShapeLine,
@@ -27,6 +29,8 @@ public enum AnnotationType
     AddedImage,
     EditedImage,
     Highlight,
+    Underline,
+    Strikeout,
     ShapeRect,
     ShapeEllipse,
     ShapeLine,
@@ -182,7 +186,7 @@ public sealed class PageAnnotation : ObservableObject
 
     public bool IsTextType => Type is AnnotationType.AddedText or AnnotationType.EditedText;
     public bool IsImageType => Type is AnnotationType.AddedImage or AnnotationType.EditedImage or AnnotationType.Signature;
-    public bool IsShapeType => Type is AnnotationType.Highlight or AnnotationType.ShapeRect or AnnotationType.ShapeEllipse or AnnotationType.ShapeLine or AnnotationType.ShapeArrow;
+    public bool IsShapeType => Type is AnnotationType.Highlight or AnnotationType.Underline or AnnotationType.Strikeout or AnnotationType.ShapeRect or AnnotationType.ShapeEllipse or AnnotationType.ShapeLine or AnnotationType.ShapeArrow;
 
     public PageAnnotation Clone() => new()
     {
