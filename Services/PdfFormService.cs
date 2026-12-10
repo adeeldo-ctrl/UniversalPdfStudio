@@ -145,6 +145,15 @@ public static class PdfFormService
     {
         if (pdfBytes is null || pdfBytes.Length == 0)
             throw new InvalidDataException("The active PDF is empty.");
+        ArgumentNullException.ThrowIfNull(fields);
+
+        // Keep validation at the service boundary as well as in the UI so
+        // non-UI callers cannot write invalid values into a PDF form.
+        var fieldItems = fields.ToList();
+        var validationErrors = ValidateFields(fieldItems);
+        if (validationErrors.Count > 0)
+            throw new InvalidOperationException(
+                "PDF form validation failed: " + string.Join(" ", validationErrors));
 
         PdfFontHelper.EnsureInitialized();
         using var input = new MemoryStream(pdfBytes, writable: false);
@@ -152,7 +161,7 @@ public static class PdfFormService
         var acroForm = document.Internals.Catalog.Elements.GetValue("/AcroForm", PdfSharp.Pdf.VCF.None) as PdfAcroForm
             ?? throw new InvalidOperationException("This PDF does not contain interactive AcroForm fields.");
 
-        foreach (var item in fields.Where(field => field.IsModified && field.IsEnabled && !field.IsUnsupported))
+        foreach (var item in fieldItems.Where(field => field.IsModified && field.IsEnabled && !field.IsUnsupported))
         {
             var field = acroForm.Fields[item.Name];
             if (field is null || field.ReadOnly)
