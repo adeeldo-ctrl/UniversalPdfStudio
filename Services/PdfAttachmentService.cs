@@ -94,8 +94,8 @@ public static class PdfAttachmentService
         ArgumentNullException.ThrowIfNull(attachment);
         if (string.IsNullOrWhiteSpace(outputPath))
             throw new ArgumentException("Choose an output file path.", nameof(outputPath));
-        if (attachment.Data.LongLength > MaxAttachmentBytes)
-            throw new InvalidDataException("This attachment exceeds the 25 MB extraction limit.");
+        if (attachment.SizeBytes > MaxAttachmentBytes || (attachment.SizeBytes > 0 && attachment.Data.Length == 0))
+            throw new InvalidDataException("This attachment exceeds the 25 MB extraction limit or could not be safely decoded.");
 
         string safeName = Path.GetFileName(attachment.Name);
         if (string.IsNullOrWhiteSpace(safeName) || safeName is "." or "..")
@@ -124,14 +124,20 @@ public static class PdfAttachmentService
                 var embeddedFiles = specification.Elements.GetDictionary("/EF");
                 var stream = embeddedFiles?.Elements.GetDictionary("/F")
                     ?? embeddedFiles?.Elements.GetDictionary("/UF");
-                byte[] bytes = stream?.Stream?.UnfilteredValue ?? [];
+                long declaredSize = stream?.Elements.GetDictionary("/Params")?.Elements.GetInteger("/Size") ?? 0;
+                if (declaredSize == 0)
+                    declaredSize = stream?.Elements.GetInteger("/Length") ?? 0;
+                // Do not decode arbitrarily large embedded streams merely to populate the list.
+                byte[] bytes = declaredSize > MaxAttachmentBytes
+                    ? []
+                    : stream?.Stream?.UnfilteredValue ?? [];
                 string name = specification.Elements.GetString("/UF");
                 if (string.IsNullOrWhiteSpace(name))
                     name = specification.Elements.GetString("/F");
                 if (string.IsNullOrWhiteSpace(name))
                     name = key;
                 string description = specification.Elements.GetString("/Desc");
-                result.Add(new PdfAttachmentInfo(name, bytes.LongLength, description, bytes));
+                result.Add(new PdfAttachmentInfo(name, Math.Max(declaredSize, bytes.LongLength), description, bytes));
             }
         }
 
