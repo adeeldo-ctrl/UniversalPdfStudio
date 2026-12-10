@@ -26,6 +26,30 @@ public sealed class PdfWorkspaceRegressionTests
     }
 
     [Fact]
+    public void CropPages_SetsVisibleCropBoxAndKeepsPageCount()
+    {
+        byte[] source = CreatePdf(200, 240);
+        byte[] result = PdfEditorService.CropPages(source, new[] { 0 }, 10, 20, 30, 40);
+
+        using var stream = new MemoryStream(result);
+        using var pdf = PdfReader.Open(stream, PdfDocumentOpenMode.Import);
+        Assert.Equal(2, pdf.PageCount);
+        Assert.Equal(10, pdf.Pages[0].CropBox.X1, 1);
+        Assert.Equal(40, pdf.Pages[0].CropBox.Y1, 1);
+        Assert.Equal(170, pdf.Pages[0].CropBox.X2, 1);
+        Assert.Equal(280, pdf.Pages[0].CropBox.Y2, 1);
+        Assert.Equal(200, pdf.Pages[0].Width.Point, 1);
+    }
+
+    [Fact]
+    public void CropPages_RejectsMarginsThatRemoveTheWholePage()
+    {
+        byte[] source = CreatePdf(200);
+        Assert.Throws<ArgumentException>(() =>
+            PdfEditorService.CropPages(source, new[] { 0 }, 100, 0, 100, 0));
+    }
+
+    [Fact]
     public void ReplacePagesFromPdf_ReplacesMatchingTargetRangeInOrder()
     {
         byte[] destination = CreatePdf(100, 110, 120);
