@@ -154,6 +154,7 @@ No paid cloud conversion API, subscription SDK, or user-document upload service 
 - [x] Add Bates/page numbering with prefix, suffix, zero-padding, optional total-page count, font size, and top/bottom alignment.
 - [x] Add optional per-page header and footer text in the same source-preserving export workflow.
 - [x] Add reversible current-page cropping through a validated CropBox workflow; underlying page content and MediaBox remain intact, with undo support.
+- [x] Add a current-page **Restore Full Page (Reset Crop)** action that restores the visible CropBox to the original MediaBox without discarding content.
 - Evaluate and implement remaining high-value tools where supported: page resize, flatten annotations/forms, extract images, redact sensitive content, repair/recover readable pages, and batch operations. PDF compression and page split/merge are already available.
 - Redaction must permanently remove selected content from the saved output (not merely draw a black rectangle); provide a confirmation and preserve the untouched source.
 - Add clear capability messages for unsupported, encrypted, malformed, XFA, and image-only documents. Do not expose decorative or nonfunctional buttons.
