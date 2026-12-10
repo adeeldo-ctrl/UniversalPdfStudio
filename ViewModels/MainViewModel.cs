@@ -905,6 +905,34 @@ public sealed class MainViewModel : ObservableObject
         StatusMessage = $"Rotated page {idx + 1} by {deltaDeg}°.";
     }
 
+    public async Task CropCurrentPageAsync()
+    {
+        var tab = ActiveTab;
+        if (tab is null)
+        {
+            MessageBox.Show("Open a PDF before cropping a page.", "Crop Page",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var dialog = new CropPageDialog(tab.CurrentPageIndex + 1)
+        {
+            Owner = Application.Current.MainWindow
+        };
+        if (dialog.ShowDialog() != true) return;
+
+        int pageIndex = tab.CurrentPageIndex;
+        byte[] source = tab.WorkingPdfBytes;
+        byte[] cropped = await Task.Run(() => PdfEditorService.CropPages(
+            source, new[] { pageIndex }, dialog.Left, dialog.Top, dialog.Right, dialog.Bottom));
+
+        PushUndoSnapshot();
+        tab.WorkingPdfBytes = cropped;
+        tab.IsDirty = true;
+        await ReloadTabPagesAsync(tab, preserveAnnotations: true);
+        StatusMessage = $"Applied a reversible CropBox to page {pageIndex + 1}. Save to keep the change.";
+    }
+
     public async Task RotatePagesAsync(IReadOnlyCollection<int> pageIndices, int deltaDegrees)
     {
         if (ActiveTab is null) return;
