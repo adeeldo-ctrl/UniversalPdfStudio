@@ -228,3 +228,5 @@ Verification still required:
 - [ ] Do not mark the product release-ready until the remaining manual/runtime and custom-font gates above are resolved.
 
 Run: https://github.com/adeeldo-ctrl/UniversalPdfStudio/actions/runs/48260992491
+
+- [ ] Crop a page, use **Restore Full Page (Reset Crop)**, and confirm the full page is visible again; verify undo restores the cropped view.
