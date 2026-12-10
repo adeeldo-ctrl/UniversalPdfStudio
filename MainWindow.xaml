@@ -646,8 +646,8 @@
                 </TabControl>
             </Border>
 
-            <GridSplitter Grid.Column="0" Width="5" HorizontalAlignment="Right"
-                          VerticalAlignment="Stretch" Background="{DynamicResource BorderBrush}"
+            <GridSplitter x:Name="LeftSidebarSplitter" Grid.Column="0" Width="5" HorizontalAlignment="Right"
+                          VerticalAlignment="Stretch" Background="{DynamicResource BorderBrush}" Visibility="Collapsed"
                           ShowsPreview="True" ResizeBehavior="PreviousAndNext"
                           ToolTip="Drag to resize the navigation sidebar"/>
 
@@ -678,8 +678,8 @@
                 </ItemsControl>
             </ScrollViewer>
 
-            <GridSplitter Grid.Column="2" Width="5" HorizontalAlignment="Left"
-                          VerticalAlignment="Stretch" Background="{DynamicResource BorderBrush}"
+            <GridSplitter x:Name="InspectorSplitter" Grid.Column="2" Width="5" HorizontalAlignment="Left"
+                          VerticalAlignment="Stretch" Background="{DynamicResource BorderBrush}" Visibility="Collapsed"
                           ShowsPreview="True" ResizeBehavior="PreviousAndNext"
                           ToolTip="Drag to resize the properties panel"/>
 
