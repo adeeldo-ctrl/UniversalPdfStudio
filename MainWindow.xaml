@@ -65,6 +65,7 @@
                         <MenuItem Header="Organize">
                             <MenuItem Header="Rotate Left" Click="RotateLeft_Click"/>
                             <MenuItem Header="Rotate Right" Click="RotateRight_Click"/>
+                            <MenuItem Header="Crop Current Page..." Click="CropPage_Click"/>
                             <MenuItem Header="Move Page Up" Click="MoveUp_Click"/>
                             <MenuItem Header="Move Page Down" Click="MoveDown_Click"/>
                             <MenuItem Header="Insert Blank Page" Click="InsertPage_Click"/>
@@ -438,6 +439,7 @@
                                        FontSize="10" FontWeight="Bold" Margin="12,18,0,6"/>
                             <Button Content="↶  Rotate Left" Style="{StaticResource SidebarUtilityButtonStyle}" Click="RotateLeft_Click" HorizontalContentAlignment="Left"/>
                             <Button Content="↷  Rotate Right" Style="{StaticResource SidebarUtilityButtonStyle}" Click="RotateRight_Click" HorizontalContentAlignment="Left"/>
+                            <Button Content="✂  Crop Current Page" Style="{StaticResource SidebarUtilityButtonStyle}" Click="CropPage_Click" HorizontalContentAlignment="Left"/>
                             <Button Content="↑  Move Page Up" Style="{StaticResource SidebarUtilityButtonStyle}" Click="MoveUp_Click" HorizontalContentAlignment="Left"/>
                             <Button Content="↓  Move Page Down" Style="{StaticResource SidebarUtilityButtonStyle}" Click="MoveDown_Click" HorizontalContentAlignment="Left"/>
                             <Button Content="＋  Insert Page" Style="{StaticResource SidebarUtilityButtonStyle}" Click="InsertPage_Click" HorizontalContentAlignment="Left"/>
