@@ -203,6 +203,8 @@ The following code changes are present on `feature/premium-hybrid-workspaces`; t
 - Sidebar utility buttons now wrap long labels and stretch their content area to reduce clipping in the Export PDF and other sidebar groups.
 - Initial PDF Fit Page now retries when the central viewport receives its first usable size, avoiding a missed auto-fit when the canvas loads before layout completes.
 
+- [ ] Open the PDF document workspace and confirm the thumbnail/search sidebar and right Inspector/Properties panel are hidden by default; show, hide, and resize each independently.
+
 Verification still required:
 - [ ] Run the Windows x64 verification workflow and resolve all compile/test failures.
 - [ ] Open the generated DOCX in Microsoft Word and compare headings, tables, images, mixed page sizes, columns, and positioning against source PDFs.
