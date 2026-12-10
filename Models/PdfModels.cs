@@ -84,6 +84,8 @@ public enum ExportImageFormat
 
 public sealed record RectPt(double X, double Y, double Width, double Height);
 
+public sealed record InkPoint(double X, double Y);
+
 public sealed class DetectedTextBlock
 {
     public string Id { get; init; } = Guid.NewGuid().ToString("N");
@@ -154,6 +156,7 @@ public sealed class PageAnnotation : ObservableObject
     private TextAlignMode _textAlign = TextAlignMode.Left;
     private double _originalNativeFontSize;
     private string _originalNativeColorHex = string.Empty;
+    private List<InkPoint> _inkPoints = [];
 
     public string Id { get; init; } = Guid.NewGuid().ToString("N");
     public int PageIndex { get; set; }
@@ -164,6 +167,7 @@ public sealed class PageAnnotation : ObservableObject
     public bool IsNativePdfTextEdit { get; set; }
     public double OriginalNativeFontSize { get => _originalNativeFontSize; set => SetProperty(ref _originalNativeFontSize, value); }
     public string OriginalNativeColorHex { get => _originalNativeColorHex; set => SetProperty(ref _originalNativeColorHex, value); }
+    public List<InkPoint> InkPoints { get => _inkPoints; set => SetProperty(ref _inkPoints, value ?? []); }
 
     public double X { get => _x; set => SetProperty(ref _x, value); }
     public double Y { get => _y; set => SetProperty(ref _y, value); }
@@ -186,7 +190,7 @@ public sealed class PageAnnotation : ObservableObject
 
     public bool IsTextType => Type is AnnotationType.AddedText or AnnotationType.EditedText;
     public bool IsImageType => Type is AnnotationType.AddedImage or AnnotationType.EditedImage or AnnotationType.Signature;
-    public bool IsShapeType => Type is AnnotationType.Highlight or AnnotationType.Underline or AnnotationType.Strikeout or AnnotationType.ShapeRect or AnnotationType.ShapeEllipse or AnnotationType.ShapeLine or AnnotationType.ShapeArrow;
+    public bool IsShapeType => Type is AnnotationType.Highlight or AnnotationType.Underline or AnnotationType.Strikeout or AnnotationType.ShapeRect or AnnotationType.ShapeEllipse or AnnotationType.ShapeLine or AnnotationType.ShapeArrow or AnnotationType.Ink;
 
     public PageAnnotation Clone() => new()
     {
@@ -213,6 +217,7 @@ public sealed class PageAnnotation : ObservableObject
         StrokeThickness = StrokeThickness,
         Opacity = Opacity,
         ImageBytes = ImageBytes?.ToArray(),
+        InkPoints = [.. InkPoints],
         BackgroundColorHex = BackgroundColorHex,
         IsDeletedReplacement = IsDeletedReplacement,
         TextAlign = TextAlign,
