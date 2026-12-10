@@ -58,6 +58,36 @@ public sealed class PdfWorkspaceRegressionTests
     }
 
     [Fact]
+    public void CropPages_AppliesSameMarginsToMultipleSelectedPages()
+    {
+        byte[] source = CreatePdf(200, 240, 260);
+        byte[] result = PdfEditorService.CropPages(source, new[] { 0, 2, 2 }, 5, 10, 15, 20);
+
+        using var stream = new MemoryStream(result);
+        using var pdf = PdfReader.Open(stream, PdfDocumentOpenMode.Import);
+        Assert.Equal(3, pdf.PageCount);
+        Assert.Equal(5, pdf.Pages[0].CropBox.X1, 1);
+        Assert.Equal(10, pdf.Pages[0].CropBox.Y2, 1);
+        Assert.Equal(5, pdf.Pages[2].CropBox.X1, 1);
+        Assert.Equal(10, pdf.Pages[2].CropBox.Y2, 1);
+        Assert.Equal(pdf.Pages[1].MediaBox.X1, pdf.Pages[1].CropBox.X1, 1);
+    }
+
+    [Fact]
+    public void ResetCropPages_RestoresOnlyRequestedPages()
+    {
+        byte[] source = CreatePdf(200, 240, 260);
+        byte[] cropped = PdfEditorService.CropPages(source, new[] { 0, 1 }, 5, 10, 15, 20);
+        byte[] restored = PdfEditorService.ResetCropPages(cropped, new[] { 1 });
+
+        using var stream = new MemoryStream(restored);
+        using var pdf = PdfReader.Open(stream, PdfDocumentOpenMode.Import);
+        Assert.NotEqual(pdf.Pages[0].MediaBox.X1, pdf.Pages[0].CropBox.X1);
+        Assert.Equal(pdf.Pages[1].MediaBox.X1, pdf.Pages[1].CropBox.X1, 1);
+        Assert.Equal(pdf.Pages[2].MediaBox.X1, pdf.Pages[2].CropBox.X1, 1);
+    }
+
+    [Fact]
     public void CropPages_RejectsMarginsThatRemoveTheWholePage()
     {
         byte[] source = CreatePdf(200);
