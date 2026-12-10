@@ -29,7 +29,7 @@ public static class PdfiumFlatteningService
 
             using var memory = new PinnedBytes(pdfBytes);
             var document = fpdfview.FPDF_LoadMemDocument64(memory.Pointer, (ulong)pdfBytes.Length, null);
-            if (document.__Instance == IntPtr.Zero)
+            if (document is null || document.__Instance == IntPtr.Zero)
                 throw new InvalidDataException($"PDFium could not open this PDF for flattening (error {fpdfview.FPDF_GetLastError()}). The source PDF has not been changed.");
 
             try
