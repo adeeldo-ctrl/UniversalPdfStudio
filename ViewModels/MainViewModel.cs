@@ -1724,7 +1724,7 @@ public sealed class MainViewModel : ObservableObject
         };
         var status = new TextBlock
         {
-            Text = BuildAttachmentStatus(attachments.Count, pageLevelAttachmentCount),
+            Text = BuildAttachmentStatus(documentLevelAttachmentCount, pageLevelAttachmentCount),
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 0, 0, 8)
         };
