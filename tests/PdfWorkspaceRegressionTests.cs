@@ -587,6 +587,66 @@ public sealed class PdfWorkspaceRegressionTests
     }
 
     [Fact]
+    public void PdfAttachments_AddListAndRemovePreserveSourceAndPageGeometry()
+    {
+        string folder = CreateTempFolder();
+        try
+        {
+            byte[] source = CreatePdf(612, 420);
+            byte[] sourceSnapshot = source.ToArray();
+            string attachmentPath = Path.Combine(folder, "notes.txt");
+            File.WriteAllText(attachmentPath, "Attachment sample content");
+
+            byte[] withAttachment = PdfAttachmentService.Add(source, new[] { attachmentPath });
+            Assert.Equal(sourceSnapshot, source);
+
+            var attachments = PdfAttachmentService.List(withAttachment);
+            var attachment = Assert.Single(attachments);
+            Assert.Equal("notes.txt", attachment.Name);
+            Assert.Equal("Attachment sample content".Length, attachment.SizeBytes);
+            Assert.Equal("Attachment sample content", System.Text.Encoding.UTF8.GetString(attachment.Data));
+
+            string extractedPath = Path.Combine(folder, "extracted.txt");
+            PdfAttachmentService.Extract(attachment, extractedPath);
+            Assert.Equal("Attachment sample content", File.ReadAllText(extractedPath));
+
+            byte[] withoutAttachment = PdfAttachmentService.Remove(withAttachment, attachment.Name);
+            Assert.Empty(PdfAttachmentService.List(withoutAttachment));
+            using var stream = new MemoryStream(withoutAttachment);
+            using var pdf = PdfReader.Open(stream, PdfDocumentOpenMode.Import);
+            Assert.Equal(2, pdf.PageCount);
+            Assert.Equal(612, pdf.Pages[0].Width.Point, 1);
+            Assert.Equal(420, pdf.Pages[1].Width.Point, 1);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void PdfAttachments_RejectOversizedFilesWithoutChangingSource()
+    {
+        string folder = CreateTempFolder();
+        try
+        {
+            byte[] source = CreatePdf(612);
+            byte[] snapshot = source.ToArray();
+            string attachmentPath = Path.Combine(folder, "oversized.bin");
+            using (var file = File.Create(attachmentPath))
+                file.SetLength(25L * 1024 * 1024 + 1);
+
+            Assert.Throws<InvalidDataException>(() =>
+                PdfAttachmentService.Add(source, new[] { attachmentPath }));
+            Assert.Equal(snapshot, source);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
     public void DocumentInfo_RejectsEmptyInput()
     {
         Assert.Throws<InvalidDataException>(() => PdfDocumentInfoService.Inspect([]));
