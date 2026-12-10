@@ -229,6 +229,7 @@ The comparison target is workflow coverage and reliability, not copying Adobe br
 - [x] Complete Forms workspace UI polish: required-field markers/validation, password and unsupported-field safeguards, editable combo support, field search, and unsaved-change prompts.
 - [ ] Continue conversion fidelity improvements and validate the visual Excel workbook package in Excel/LibreOffice.
 - [x] Add an initial local PDF comparison engine for ordinal page-by-page text and rendered-pixel differences; expose per-page diff images and added/removed text tokens.
+- [x] Use a bounded longest-common-subsequence word diff for ordinary page text so repeated-word insertions and word reordering are reported in sequence; retain a multiset fallback when the page text exceeds the safe comparison bound. Regression cases added; execution remains pending.
 - [x] Add a dedicated Compare PDFs dialog with independent Original/Revised selectors, page status list, rendered difference preview, side-by-side and adjustable-opacity overlay views, sensitivity control, moved-page labels, and TXT report export.
 - [x] Add text-fingerprint sequence alignment for inserted/removed pages, a moved-page matching pass, page-size-aware image normalization, and an adjustable pixel-difference sensitivity control.
 - [x] Add side-by-side page previews and adjustable-opacity overlay mode. Image-only scanned pages still use same-position fallback; moved-page fingerprinting is strongest when pages contain extractable text.
