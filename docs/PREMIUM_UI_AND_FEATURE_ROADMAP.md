@@ -133,7 +133,8 @@ No paid cloud conversion API, subscription SDK, or user-document upload service 
 - [x] Keep changes in the active in-memory PDF with undo support; the user explicitly saves the document to persist them.
 - [x] Bound attachment decoding and extraction; oversized or unsupported embedded streams are shown as unavailable instead of being decoded automatically.
 - [ ] Verify attachment add/list/extract/remove after save-close-reopen in PDF EDITOR and a second PDF viewer; test Unicode names, nested name trees, duplicate names, and malformed/encrypted PDFs. Regression tests are added but have not been run.
-- [ ] Inspect page-level FileAttachment annotations separately; this workflow currently manages document-level embedded files only.
+- [x] Detect and count page-level FileAttachment annotations without decoding their payloads; the manager explicitly reports that these annotations are not yet manageable here.
+- [ ] Implement safe page-level FileAttachment annotation listing, extraction, and removal with page/annotation identity; do not conflate these with document-level EmbeddedFiles.
 
 ### H. Form input validation
 - [x] Validate required AcroForm values before applying changes.
