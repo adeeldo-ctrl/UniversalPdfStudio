@@ -8,6 +8,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Media3D;
+using UniversalPdfStudio.Dialogs;
 using UniversalPdfStudio.Infrastructure;
 using UniversalPdfStudio.Models;
 using UniversalPdfStudio.Services;
