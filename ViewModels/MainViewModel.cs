@@ -2372,6 +2372,9 @@ public sealed class MainViewModel : ObservableObject
             if (ActiveTab != tab)
                 throw new OperationCanceledException("The active document changed before OCR could be applied.", cancellation.Token);
 
+            // Recognition and PDF reconstruction have finished; close the cancellable
+            // scan phase before applying the completed result to the active tab.
+            scanWindow.Complete(result.RecognizedWordCount);
             PushUndoSnapshot();
             tab.WorkingPdfBytes = result.SearchablePdfBytes;
             tab.IsDirty = true;
@@ -2386,17 +2389,16 @@ public sealed class MainViewModel : ObservableObject
                 page.DetectedImages.Clear();
             }
             await ReloadTabPagesAsync(tab, preserveAnnotations: true);
-            scanWindow.Complete(wordCount);
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {
-            scanWindow.CloseAfterFailure();
+            if (scanWindow.IsVisible) scanWindow.CloseAfterFailure();
             StatusMessage = "OCR cancelled. The active PDF was not changed.";
             return;
         }
         catch (Exception ex)
         {
-            scanWindow.CloseAfterFailure();
+            if (scanWindow.IsVisible) scanWindow.CloseAfterFailure();
             StatusMessage = "OCR could not be completed.";
             MessageBox.Show(
                 "OCR could not finish. No completed OCR result was applied to the active PDF.\n\n" + ex.Message,
