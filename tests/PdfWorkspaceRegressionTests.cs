@@ -341,6 +341,39 @@ public sealed class PdfWorkspaceRegressionTests
         Assert.Equal(822, box.Y2, 1);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ResizePagesWithContentTransform_ScalesSelectedPageAndSetsTargetBounds(bool fill)
+    {
+        byte[] source = CreatePdf(400);
+        byte[] result = PdfEditorService.ResizePagesWithContentTransform(
+            source, new[] { 0 }, 595.2756, 841.8898, fill);
+
+        using var stream = new MemoryStream(result);
+        using var pdf = PdfReader.Open(stream, PdfDocumentOpenMode.Import);
+        Assert.Single(pdf.Pages);
+        Assert.Equal(595.2756, pdf.Pages[0].Width.Point, 1);
+        Assert.Equal(841.8898, pdf.Pages[0].Height.Point, 1);
+        var streams = pdf.Pages[0].Contents.ToList();
+        Assert.Equal(2, streams.Count);
+        Assert.Contains("cm", System.Text.Encoding.ASCII.GetString(streams[0].Stream!.UnfilteredValue));
+        Assert.Contains("Q", System.Text.Encoding.ASCII.GetString(streams[1].Stream!.UnfilteredValue));
+    }
+
+    [Fact]
+    public void ResizePagesWithContentTransform_RejectsRotatedPages()
+    {
+        using var sourceDocument = new PdfDocument();
+        var page = sourceDocument.AddPage();
+        page.Rotate = 90;
+        using var sourceStream = new MemoryStream();
+        sourceDocument.Save(sourceStream, false);
+
+        Assert.Throws<InvalidOperationException>(() =>
+            PdfEditorService.ResizePagesWithContentTransform(sourceStream.ToArray(), new[] { 0 }, 595, 842, false));
+    }
+
     [Fact]
     public void ResizePagesPreserveContent_RejectsInvalidDimensionsAndPageSelection()
     {
