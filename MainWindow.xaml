@@ -967,6 +967,8 @@
                                     ToolTip="Scale all content proportionally to fit inside A4; margins may remain."/>
                             <Button Content="Fill A4 (crop overflow)" Style="{StaticResource ToolbarButtonStyle}" Click="ResizeSelectedPagesFillA4_Click"
                                     ToolTip="Scale content proportionally to cover A4; content outside the page is clipped."/>
+                            <Button Content="Fit custom..." Style="{StaticResource ToolbarButtonStyle}" Click="ResizeSelectedPagesFitCustom_Click"/>
+                            <Button Content="Fill custom..." Style="{StaticResource ToolbarButtonStyle}" Click="ResizeSelectedPagesFillCustom_Click"/>
                             <Button Content="A3" Style="{StaticResource ToolbarButtonStyle}" Click="ResizeSelectedPagesA3_Click"/>
                             <Button Content="Letter" Style="{StaticResource ToolbarButtonStyle}" Click="ResizeSelectedPagesLetter_Click"/>
                             <Button Content="Legal" Style="{StaticResource ToolbarButtonStyle}" Click="ResizeSelectedPagesLegal_Click"/>
