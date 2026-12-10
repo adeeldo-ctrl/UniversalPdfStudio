@@ -209,15 +209,17 @@ public sealed class MainViewModel : ObservableObject
             return Task.CompletedTask;
         }
 
-        var missingRequired = FormFields.Where(field =>
-            field.IsRequired && field.IsEnabled && !field.IsUnsupported &&
-            (field.IsCheckBox ? !field.IsChecked : string.IsNullOrWhiteSpace(field.Value))).ToList();
-        if (missingRequired.Count > 0)
+        var validationErrors = PdfFormService.ValidateFields(FormFields);
+        if (validationErrors.Count > 0)
         {
-            string names = string.Join(Environment.NewLine, missingRequired.Take(8).Select(field => "• " + field.DisplayName));
+            string details = string.Join(Environment.NewLine, validationErrors.Take(8).Select(error => "• " + error));
+            string remaining = validationErrors.Count > 8
+                ? Environment.NewLine + $"And {validationErrors.Count - 8} more issue(s)."
+                : string.Empty;
             MessageBox.Show(
-                "Complete the required fields before applying changes:" + Environment.NewLine + names,
-                "Required PDF Fields", MessageBoxButton.OK, MessageBoxImage.Warning);
+                "Review the PDF form values before applying changes:" + Environment.NewLine + details + remaining,
+                "PDF Form Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+            StatusMessage = $"Form validation found {validationErrors.Count} issue(s).";
             return Task.CompletedTask;
         }
 
