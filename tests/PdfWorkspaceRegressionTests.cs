@@ -259,6 +259,25 @@ public sealed class PdfWorkspaceRegressionTests
     }
 
     [Fact]
+    public void ExtractImages_ReturnsEmptyForPdfWithoutImagesAndLeavesSourceUnchanged()
+    {
+        byte[] source = CreatePdf(100);
+        string folder = CreateTempFolder();
+        try
+        {
+            byte[] original = source.ToArray();
+            var extracted = PdfEditorService.ExtractImages(source, folder);
+            Assert.Empty(extracted);
+            Assert.Equal(original, source);
+            Assert.Empty(Directory.GetFiles(folder));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
     public void FormsWorkspace_RejectsFillWhenPdfHasNoAcroForm()
     {
         byte[] source = CreatePdf(100);
