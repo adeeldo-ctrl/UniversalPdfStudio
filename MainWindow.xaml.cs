@@ -1234,6 +1234,19 @@ public partial class MainWindow : Window
             UpdateTextContextToolbar();
     }
 
+    private void ReviewAnnotation_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: PageAnnotation annotation } ||
+            ViewModel.ActiveTab is not { } tab ||
+            annotation.PageIndex < 0 || annotation.PageIndex >= tab.Pages.Count)
+            return;
+
+        tab.CurrentPageIndex = annotation.PageIndex;
+        tab.SelectedAnnotation = annotation;
+        ScrollToPage(annotation.PageIndex);
+        UpdateTextContextToolbar();
+    }
+
     private void PageCanvas_InlineTextEditorFocused(PageAnnotation ann)
     {
         if (ReferenceEquals(ViewModel.ActiveTab?.SelectedAnnotation, ann))
