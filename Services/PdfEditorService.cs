@@ -59,6 +59,42 @@ public static class PdfEditorService
     }
 
     /// <summary>
+    /// Changes the physical page dimensions while keeping existing PDF coordinates unchanged.
+    /// Enlarging adds page area; shrinking may clip content outside the new page bounds.
+    /// Existing content is never scaled or distorted.
+    /// </summary>
+    public static byte[] ResizePagesPreserveContent(byte[] pdfBytes, IReadOnlyCollection<int> pageIndices,
+        double widthPoints, double heightPoints)
+    {
+        ArgumentNullException.ThrowIfNull(pdfBytes);
+        ArgumentNullException.ThrowIfNull(pageIndices);
+        if (pdfBytes.Length == 0)
+            throw new InvalidDataException("The source PDF is empty.");
+        if (!double.IsFinite(widthPoints) || !double.IsFinite(heightPoints) ||
+            widthPoints <= 0 || heightPoints <= 0 || widthPoints > 14400 || heightPoints > 14400)
+            throw new ArgumentOutOfRangeException(nameof(widthPoints),
+                "Page dimensions must be positive finite values no larger than 14,400 points.");
+
+        using var input = new MemoryStream(pdfBytes, writable: false);
+        using var document = PdfReader.Open(input, PdfDocumentOpenMode.Modify);
+        var indices = pageIndices.Distinct().Order().ToList();
+        if (indices.Count == 0 || indices.Any(index => index < 0 || index >= document.PageCount))
+            throw new ArgumentOutOfRangeException(nameof(pageIndices), "Select at least one valid page.");
+
+        foreach (int index in indices)
+        {
+            var page = document.Pages[index];
+            // Preserve the page coordinate origin and existing drawing coordinates.
+            page.MediaBox = new PdfRectangle(new XPoint(0, 0), new XPoint(widthPoints, heightPoints));
+            page.CropBox = page.MediaBox;
+        }
+
+        using var output = new MemoryStream();
+        document.Save(output, false);
+        return output.ToArray();
+    }
+
+    /// <summary>
     /// Applies a non-destructive PDF page CropBox to the requested pages.
     /// The underlying MediaBox and page content remain intact and can be restored by clearing the CropBox.
     /// Margins are measured in PDF points from the visible page edges.
