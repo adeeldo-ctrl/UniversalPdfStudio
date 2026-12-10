@@ -162,6 +162,15 @@ public sealed record ExtractedPdfImage(string FilePath, int PageNumber, int Imag
         if (indices.Count == 0 || indices.Any(index => index < 0 || index >= document.PageCount))
             throw new ArgumentOutOfRangeException(nameof(pageIndices), "Select at least one valid page.");
 
+        // MediaBox is an inheritable page-tree entry. Materialize each page's
+        // original value locally before resizing, otherwise changing an inherited
+        // value can unintentionally resize sibling pages that were not selected.
+        foreach (var page in document.Pages)
+        {
+            var originalMediaBox = page.MediaBox;
+            page.Elements["/MediaBox"] = originalMediaBox;
+        }
+
         foreach (int index in indices)
         {
             var page = document.Pages[index];
@@ -173,8 +182,6 @@ public sealed record ExtractedPdfImage(string FilePath, int PageNumber, int Imag
                 new XPoint(originX, originY),
                 new XPoint(originX + widthPoints, originY + heightPoints));
             // Do not materialize a CropBox when the source relied on the PDF default.
-            // An absent CropBox follows MediaBox automatically; writing it here can
-            // introduce an inherited box that affects unselected sibling pages.
         }
 
         using var output = new MemoryStream();
