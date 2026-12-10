@@ -722,7 +722,13 @@ public sealed record ExtractedPdfImage(string FilePath, int PageNumber, int Imag
         // path so every word and space is retained in the saved PDF.
         var effectiveAnnotations = annotations.Select(annotation =>
         {
-            if (!annotation.IsNativePdfTextEdit || !annotation.Text.Any(char.IsWhiteSpace))
+            bool hasMultiWordText = annotation.Text.Any(char.IsWhiteSpace);
+            bool hasMovedOrResized = annotation.OriginalBounds is { } originalBounds &&
+                (Math.Abs(annotation.X - originalBounds.X) > 0.5 ||
+                 Math.Abs(annotation.Y - originalBounds.Y) > 0.5 ||
+                 Math.Abs(annotation.Width - originalBounds.Width) > 0.5 ||
+                 Math.Abs(annotation.Height - originalBounds.Height) > 0.5);
+            if (!annotation.IsNativePdfTextEdit || (!hasMultiWordText && !hasMovedOrResized))
                 return annotation;
 
             var replacement = annotation.Clone();
