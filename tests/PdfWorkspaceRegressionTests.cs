@@ -13,6 +13,33 @@ namespace UniversalPdfStudio.Tests;
 public sealed class PdfWorkspaceRegressionTests
 {
     [Fact]
+    public void RotatePages_RotatesOnlySelectedPagesAndNormalizesAngles()
+    {
+        byte[] source = CreatePdf(100, 110, 120);
+        byte[] once = PdfEditorService.RotatePages(source, new[] { 0, 2, 2 }, 90);
+        byte[] twice = PdfEditorService.RotatePages(once, new[] { 0 }, 270);
+
+        using var stream = new MemoryStream(twice);
+        using var pdf = PdfReader.Open(stream, PdfDocumentOpenMode.Import);
+        Assert.Equal(3, pdf.PageCount);
+        Assert.Equal(0, pdf.Pages[0].Rotate);
+        Assert.Equal(0, pdf.Pages[1].Rotate);
+        Assert.Equal(90, pdf.Pages[2].Rotate);
+    }
+
+    [Fact]
+    public void RotatePages_RejectsInvalidSelectionAndNonRightAngleRotation()
+    {
+        byte[] source = CreatePdf(100, 110);
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            PdfEditorService.RotatePages(source, Array.Empty<int>(), 90));
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            PdfEditorService.RotatePages(source, new[] { 0, 4 }, 90));
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            PdfEditorService.RotatePages(source, new[] { 0 }, 45));
+    }
+
+    [Fact]
     public void DeletePages_RemovesSelectedPagesAndPreservesRemainingOrder()
     {
         byte[] source = CreatePdf(100, 110, 120, 130);
