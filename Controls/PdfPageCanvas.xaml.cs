@@ -261,8 +261,8 @@ public partial class PdfPageCanvas : UserControl
                     OriginalBounds = new RectPt(tb.X, tb.Y, tb.Width, tb.Height),
                     X = tb.X,
                     Y = tb.Y,
-                    Width = Math.Max(80, tb.Width + 28),
-                    Height = Math.Max(tb.FontSize * 1.45, tb.Height + 6),
+                    Width = Math.Max(180, tb.Width + 48),
+                    Height = Math.Max(tb.FontSize * 1.8, tb.Height + 14),
                     Text = tb.Text,
                     FontFamily = tb.FontName,
                     FontSize = tb.FontSize,
@@ -549,8 +549,8 @@ public partial class PdfPageCanvas : UserControl
             BorderThickness = new Thickness(1.2),
             BorderBrush = new SolidColorBrush(Color.FromRgb(59, 130, 246)),
             Padding = new Thickness(2, 0, 2, 0),
-            MinHeight = Math.Max(20, ann.Height),
-            MinWidth = Math.Max(60, ann.Width),
+            MinHeight = Math.Max(30, ann.Height),
+            MinWidth = Math.Max(160, ann.Width),
             VerticalContentAlignment = VerticalAlignment.Top
         };
         ApplyTextFormattingToTextBox(tb, ann);
@@ -561,8 +561,8 @@ public partial class PdfPageCanvas : UserControl
 
         _activeInlineBox = tb;
         _activeInlineAnnotation = ann;
-        tb.Width = ann.Width;
-        tb.Height = ann.Height;
+        tb.Width = Math.Max(160, ann.Width);
+        tb.Height = Math.Max(30, ann.Height);
         tb.HorizontalAlignment = HorizontalAlignment.Left;
         tb.VerticalAlignment = VerticalAlignment.Top;
         host.Children.Add(tb);
@@ -996,8 +996,8 @@ public partial class PdfPageCanvas : UserControl
                 Type = AnnotationType.AddedText,
                 X = pos.X,
                 Y = pos.Y,
-                Width = 170,
-                Height = 32,
+                Width = 260,
+                Height = 64,
                 Text = "Type text...",
                 FontFamily = "Segoe UI",
                 FontSize = 14,

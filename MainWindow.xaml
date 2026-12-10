@@ -279,11 +279,8 @@
                         <Button x:Name="ToggleInspectorEditButton" Content="▤ Hide Inspector" Style="{StaticResource ToolbarButtonStyle}"
                                 Click="ToggleInspector_Click" ToolTip="Hide the Inspector panel"/>
                         <Button Content="Save (Ctrl+S)" Style="{StaticResource ToolbarButtonStyle}" Click="Save_Click" ToolTip="Save all pending PDF changes (Ctrl+S)"/>
-                        <Button Content="Cancel" Style="{StaticResource SecondaryButtonStyle}"
-                                PreviewMouseDown="CancelTextEdit_PreviewMouseDown" Click="CancelTextEdit_Click"
-                                ToolTip="Discard the active inline text edit"/>
-                        <Button Content="Exit Editing (Esc)" Style="{StaticResource SecondaryButtonStyle}" Click="ExitPdfEditing_Click"
-                                ToolTip="Exit Edit PDF mode (Esc)"/>
+                        <Button Content="Exit Edit Mode" Style="{StaticResource SecondaryButtonStyle}" Click="ExitPdfEditing_Click"
+                                ToolTip="Finish editing and return to View PDF (Esc)"/>
                     </StackPanel>
                 </DockPanel>
 

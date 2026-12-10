@@ -651,15 +651,10 @@ public partial class MainWindow : Window
                 // Escape first cancels an active inline text edit. A second Escape
                 // exits Edit PDF, so the parent window never commits an edit that
                 // the user intended to discard.
-                var inlineEditor = FindVisualChildren<Controls.PdfPageCanvas>(PagesItemsControl)
-                    .FirstOrDefault(canvas => canvas.IsInlineTextEditorKeyboardFocused);
-                if (inlineEditor is not null)
-                {
-                    e.Handled = true;
-                    inlineEditor.CancelInlineTextEdit();
-                    return;
-                }
-
+                // Escape exits edit mode even while an inline editor owns keyboard focus.
+                // Commit the current text session, then run the normal save/discard confirmation.
+                foreach (var canvas in FindVisualChildren<Controls.PdfPageCanvas>(PagesItemsControl))
+                    canvas.CommitInlineTextEdit();
                 e.Handled = true;
                 await RequestExitPdfEditingAsync();
             }
@@ -1082,7 +1077,8 @@ public partial class MainWindow : Window
             OrganizePagesPanel?.Visibility == Visibility.Visible ||
             FormsWorkspacePanel?.Visibility == Visibility.Visible ||
             CombineFilesPanel?.Visibility == Visibility.Visible;
-        NormalActionRibbon.Visibility = landingWorkspaceVisible ? Visibility.Collapsed : Visibility.Visible;
+        // The sidebar is the single navigation surface; never show the legacy duplicate ribbon.
+        NormalActionRibbon.Visibility = Visibility.Collapsed;
         ToolSelect.IsChecked = true;
         ToolSelectText.IsChecked = false;
         ViewModel.ActiveTool = ToolMode.Select;
