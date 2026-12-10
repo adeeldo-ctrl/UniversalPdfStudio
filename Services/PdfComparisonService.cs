@@ -78,9 +78,15 @@ public static class PdfComparisonService
             .Select(page => NormalizeText(originalTextPdf.GetPage(page).Text)).ToArray();
         var revisedTexts = Enumerable.Range(1, revisedCount)
             .Select(page => NormalizeText(revisedTextPdf.GetPage(page).Text)).ToArray();
+        // Textless scans need a visual fingerprint so inserted/reordered scanned pages
+        // can be matched instead of relying only on their ordinal position.
+        var originalVisualHashes = ComputeVisualFingerprints(originalPdf, originalTexts, cancellationToken);
+        var revisedVisualHashes = ComputeVisualFingerprints(revisedPdf, revisedTexts, cancellationToken);
 
-        var aligned = AlignPages(originalTexts, revisedTexts, originalMetas, revisedMetas);
-        MatchMovedPages(aligned, originalTexts, revisedTexts, originalMetas, revisedMetas);
+        var aligned = AlignPages(originalTexts, revisedTexts, originalMetas, revisedMetas,
+            originalVisualHashes, revisedVisualHashes);
+        MatchMovedPages(aligned, originalTexts, revisedTexts, originalMetas, revisedMetas,
+            originalVisualHashes, revisedVisualHashes);
         aligned = aligned.OrderBy(pair => pair.OriginalIndex ?? int.MaxValue)
             .ThenBy(pair => pair.RevisedIndex ?? int.MaxValue).ToList();
 
@@ -143,11 +149,52 @@ public static class PdfComparisonService
             results);
     }
 
+    private static ulong?[] ComputeVisualFingerprints(
+        byte[] pdfBytes,
+        IReadOnlyList<string> pageTexts,
+        CancellationToken cancellationToken)
+    {
+        var hashes = new ulong?[pageTexts.Count];
+        for (int pageIndex = 0; pageIndex < pageTexts.Count; pageIndex++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!string.IsNullOrWhiteSpace(pageTexts[pageIndex])) continue;
+
+            byte[] png = PdfRenderService.RenderPagePngBytes(pdfBytes, pageIndex, 48);
+            using var bitmap = SKBitmap.Decode(png)
+                ?? throw new InvalidDataException($"Could not decode scanned page {pageIndex + 1} for comparison.");
+            Span<double> samples = stackalloc double[64];
+            double average = 0;
+            for (int y = 0; y < 8; y++)
+            {
+                for (int x = 0; x < 8; x++)
+                {
+                    int px = Math.Clamp((int)((x + 0.5) * bitmap.Width / 8), 0, bitmap.Width - 1);
+                    int py = Math.Clamp((int)((y + 0.5) * bitmap.Height / 8), 0, bitmap.Height - 1);
+                    SKColor pixel = bitmap.GetPixel(px, py);
+                    double luminance = 0.2126 * pixel.Red + 0.7152 * pixel.Green + 0.0722 * pixel.Blue;
+                    samples[y * 8 + x] = luminance;
+                    average += luminance;
+                }
+            }
+
+            average /= samples.Length;
+            ulong hash = 0;
+            for (int i = 0; i < samples.Length; i++)
+                if (samples[i] >= average) hash |= 1UL << i;
+            hashes[pageIndex] = hash;
+        }
+
+        return hashes;
+    }
+
     private static List<PagePair> AlignPages(
         string[] original,
         string[] revised,
         IReadOnlyList<(double WidthPt, double HeightPt, int Rotation)> oldMetas,
-        IReadOnlyList<(double WidthPt, double HeightPt, int Rotation)> newMetas)
+        IReadOnlyList<(double WidthPt, double HeightPt, int Rotation)> newMetas,
+        ulong?[] oldVisualHashes,
+        ulong?[] newVisualHashes)
     {
         int m = original.Length, n = revised.Length;
         if ((long)(m + 1) * (n + 1) > 25_000_000)
@@ -167,7 +214,8 @@ public static class PdfComparisonService
             for (int j = 1; j <= n; j++)
             {
                 double similarity = PageSimilarity(original[i - 1], revised[j - 1],
-                    oldMetas[i - 1], newMetas[j - 1], i - 1 == j - 1);
+                    oldMetas[i - 1], newMetas[j - 1], i - 1 == j - 1,
+                    oldVisualHashes[i - 1], newVisualHashes[j - 1]);
                 double matchCost = previous[j - 1] + (1.08 - similarity);
                 double removeCost = previous[j] + GapCost;
                 double addCost = current[j - 1] + GapCost;
@@ -244,7 +292,9 @@ public static class PdfComparisonService
         string[] original,
         string[] revised,
         IReadOnlyList<(double WidthPt, double HeightPt, int Rotation)> oldMetas,
-        IReadOnlyList<(double WidthPt, double HeightPt, int Rotation)> newMetas)
+        IReadOnlyList<(double WidthPt, double HeightPt, int Rotation)> newMetas,
+        ulong?[] oldVisualHashes,
+        ulong?[] newVisualHashes)
     {
         var removed = pairs.Where(p => p.OriginalIndex.HasValue && !p.RevisedIndex.HasValue).ToList();
         var added = pairs.Where(p => !p.OriginalIndex.HasValue && p.RevisedIndex.HasValue).ToList();
@@ -253,7 +303,8 @@ public static class PdfComparisonService
             int oldIndex = oldPair.OriginalIndex!.Value;
             var best = added.Select(candidate =>
                 (Pair: candidate, Score: PageSimilarity(original[oldIndex], revised[candidate.RevisedIndex!.Value],
-                    oldMetas[oldIndex], newMetas[candidate.RevisedIndex.Value], false)))
+                    oldMetas[oldIndex], newMetas[candidate.RevisedIndex.Value], false,
+                    oldVisualHashes[oldIndex], newVisualHashes[candidate.RevisedIndex.Value])))
                 .OrderByDescending(item => item.Score).FirstOrDefault();
             if (best.Pair is null || best.Score < ReorderMatchThreshold) continue;
             pairs.Remove(oldPair);
@@ -268,7 +319,9 @@ public static class PdfComparisonService
         string revised,
         (double WidthPt, double HeightPt, int Rotation) oldMeta,
         (double WidthPt, double HeightPt, int Rotation) newMeta,
-        bool sameOrdinal)
+        bool sameOrdinal,
+        ulong? oldVisualHash,
+        ulong? newVisualHash)
     {
         var oldWords = original.Split(' ', StringSplitOptions.RemoveEmptyEntries)
             .ToHashSet(StringComparer.Ordinal);
@@ -276,7 +329,17 @@ public static class PdfComparisonService
             .ToHashSet(StringComparer.Ordinal);
         double textScore;
         if (oldWords.Count == 0 && newWords.Count == 0)
-            textScore = sameOrdinal ? 0.72 : 0.05;
+        {
+            if (oldVisualHash.HasValue && newVisualHash.HasValue)
+            {
+                int differingBits = System.Numerics.BitOperations.PopCount(oldVisualHash.Value ^ newVisualHash.Value);
+                textScore = 1d - differingBits / 64d;
+            }
+            else
+            {
+                textScore = sameOrdinal ? 0.72 : 0.05;
+            }
+        }
         else if (oldWords.Count == 0 || newWords.Count == 0)
             textScore = 0;
         else
