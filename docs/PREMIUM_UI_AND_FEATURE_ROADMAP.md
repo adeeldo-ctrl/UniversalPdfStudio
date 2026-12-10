@@ -129,6 +129,8 @@ No paid cloud conversion API, subscription SDK, or user-document upload service 
 - [x] Enforce text-field maximum lengths and reject unknown values in non-editable choice fields.
 - [x] Keep editable choice fields and explicitly unsupported field types from being incorrectly rejected.
 - [x] Add focused regression tests for required fields, text limits, choice values, and unsupported fields. Tests are added but have not yet been run.
+- [x] Enforce the same validation again inside the PDF form service boundary so callers outside the UI cannot bypass it.
+- [x] Add a regression test proving invalid required values are rejected by the service API before writing.
 
 ### G. Scanned-document recovery and editable OCR
 - [x] Detect textless / very-low-text-density pages when the user enters Edit PDF and ask permission before automatic OCR.
