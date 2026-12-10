@@ -933,6 +933,26 @@ public sealed class MainViewModel : ObservableObject
         StatusMessage = $"Applied a reversible CropBox to page {pageIndex + 1}. Save to keep the change.";
     }
 
+    public async Task ResetCropCurrentPageAsync()
+    {
+        var tab = ActiveTab;
+        if (tab is null)
+        {
+            MessageBox.Show("Open a PDF before restoring a page crop.", "Restore Page Crop",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        int pageIndex = tab.CurrentPageIndex;
+        byte[] source = tab.WorkingPdfBytes;
+        byte[] restored = await Task.Run(() => PdfEditorService.ResetCropPages(source, new[] { pageIndex }));
+        PushUndoSnapshot();
+        tab.WorkingPdfBytes = restored;
+        tab.IsDirty = true;
+        await ReloadTabPagesAsync(tab, preserveAnnotations: true);
+        StatusMessage = $"Restored the full MediaBox view on page {pageIndex + 1}.";
+    }
+
     public async Task RotatePagesAsync(IReadOnlyCollection<int> pageIndices, int deltaDegrees)
     {
         if (ActiveTab is null) return;
