@@ -26,6 +26,33 @@ public sealed record PdfDocumentInspection(
 /// </summary>
 public static class PdfDocumentInfoService
 {
+    /// <summary>
+    /// Writes standard document information fields to a new PDF byte array.
+    /// The supplied source bytes are never modified.
+    /// </summary>
+    public static byte[] UpdateMetadata(
+        byte[] pdfBytes,
+        string? title,
+        string? author,
+        string? subject,
+        string? keywords)
+    {
+        ArgumentNullException.ThrowIfNull(pdfBytes);
+        if (pdfBytes.Length == 0)
+            throw new InvalidDataException("The source PDF is empty.");
+
+        using var input = new MemoryStream(pdfBytes, writable: false);
+        using var document = PdfReader.Open(input, PdfDocumentOpenMode.Modify);
+        document.Info.Title = title?.Trim() ?? string.Empty;
+        document.Info.Author = author?.Trim() ?? string.Empty;
+        document.Info.Subject = subject?.Trim() ?? string.Empty;
+        document.Info.Keywords = keywords?.Trim() ?? string.Empty;
+
+        using var output = new MemoryStream();
+        document.Save(output, false);
+        return output.ToArray();
+    }
+
     public static PdfDocumentInspection Inspect(byte[] pdfBytes)
     {
         ArgumentNullException.ThrowIfNull(pdfBytes);
