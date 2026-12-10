@@ -1968,13 +1968,14 @@ public sealed class MainViewModel : ObservableObject
     // Watermark Management System
     public async Task OpenWatermarkManagerAsync()
     {
-        if (ActiveTab is null) return;
-        var selectedPages = ActiveTab.Pages.Where(p => p.IsSelectedThumbnail).Select(p => p.PageIndex).ToList();
+        var tab = tab;
+        if (tab is null) return;
+        var selectedPages = tab.Pages.Where(p => p.IsSelectedThumbnail).Select(p => p.PageIndex).ToList();
         var dlg = new WatermarkDialog(
-            ActiveTab.WorkingPdfBytes,
-            ActiveTab.Pages,
-            ActiveTab.Watermarks,
-            ActiveTab.CurrentPageIndex,
+            tab.WorkingPdfBytes,
+            tab.Pages,
+            tab.Watermarks,
+            tab.CurrentPageIndex,
             selectedPages)
         {
             Owner = Application.Current.MainWindow
@@ -1988,14 +1989,14 @@ public sealed class MainViewModel : ObservableObject
             var newList = dlg.Watermarks.Select(w => w.Clone()).ToList();
             byte[] updated = await Task.Run(() =>
                 WatermarkService.SyncWatermarksToPdf(
-                    ActiveTab.WorkingPdfBytes,
+                    tab.WorkingPdfBytes,
                     newList,
-                    ActiveTab.CurrentPageIndex,
+                    tab.CurrentPageIndex,
                     selectedPages));
 
-            ActiveTab.WorkingPdfBytes = updated;
-            ActiveTab.Watermarks.Clear();
-            foreach (var wm in newList) ActiveTab.Watermarks.Add(wm);
+            tab.WorkingPdfBytes = updated;
+            tab.Watermarks.Clear();
+            foreach (var wm in newList) tab.Watermarks.Add(wm);
             await ReloadTabPagesAsync(tab, preserveAnnotations: true);
             StatusMessage = $"Watermarks updated ({newList.Count(w => w.IsEnabled)} active).";
         });
