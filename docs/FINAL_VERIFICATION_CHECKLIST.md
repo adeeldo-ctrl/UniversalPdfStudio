@@ -229,4 +229,4 @@ Verification still required:
 
 Run: https://github.com/adeeldo-ctrl/UniversalPdfStudio/actions/runs/48260992491
 
-- [ ] Crop a page, use **Restore Full Page (Reset Crop)**, and confirm the full page is visible again; verify undo restores the cropped view.
+- [ ] Crop one page and multiple selected pages; use **Restore Full Page (Reset Crop)** on a selection and confirm all selected pages restore; verify undo restores the previous crop state.
