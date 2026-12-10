@@ -963,6 +963,10 @@
                             <Button Content="↶ Rotate selected" Style="{StaticResource ToolbarButtonStyle}" Click="RotateSelectedPagesLeft_Click"/>
                             <Button Content="↷ Rotate selected" Style="{StaticResource ToolbarButtonStyle}" Click="RotateSelectedPagesRight_Click"/>
                             <Button Content="Resize selected: A4" Style="{StaticResource ToolbarButtonStyle}" Click="ResizeSelectedPagesA4_Click"/>
+                            <Button Content="Fit content to A4" Style="{StaticResource ToolbarButtonStyle}" Click="ResizeSelectedPagesFitA4_Click"
+                                    ToolTip="Scale all content proportionally to fit inside A4; margins may remain."/>
+                            <Button Content="Fill A4 (crop overflow)" Style="{StaticResource ToolbarButtonStyle}" Click="ResizeSelectedPagesFillA4_Click"
+                                    ToolTip="Scale content proportionally to cover A4; content outside the page is clipped."/>
                             <Button Content="A3" Style="{StaticResource ToolbarButtonStyle}" Click="ResizeSelectedPagesA3_Click"/>
                             <Button Content="Letter" Style="{StaticResource ToolbarButtonStyle}" Click="ResizeSelectedPagesLetter_Click"/>
                             <Button Content="Legal" Style="{StaticResource ToolbarButtonStyle}" Click="ResizeSelectedPagesLegal_Click"/>
