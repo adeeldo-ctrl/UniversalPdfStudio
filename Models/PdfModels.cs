@@ -16,6 +16,7 @@ public enum ToolMode
     Underline,
     Strikeout,
     Ink,
+    StickyNote,
     ShapeRect,
     ShapeEllipse,
     ShapeLine,
@@ -190,7 +191,7 @@ public sealed class PageAnnotation : ObservableObject
     public bool IsSelected { get => _isSelected; set => SetProperty(ref _isSelected, value); }
     public TextAlignMode TextAlign { get => _textAlign; set => SetProperty(ref _textAlign, value); }
 
-    public bool IsTextType => Type is AnnotationType.AddedText or AnnotationType.EditedText;
+    public bool IsTextType => Type is AnnotationType.AddedText or AnnotationType.EditedText or AnnotationType.StickyNote;
     public bool IsImageType => Type is AnnotationType.AddedImage or AnnotationType.EditedImage or AnnotationType.Signature;
     public bool IsShapeType => Type is AnnotationType.Highlight or AnnotationType.Underline or AnnotationType.Strikeout or AnnotationType.ShapeRect or AnnotationType.ShapeEllipse or AnnotationType.ShapeLine or AnnotationType.ShapeArrow or AnnotationType.Ink;
 
