@@ -1,6 +1,7 @@
 using System.IO;
 using PdfSharp;
 using PdfSharp.Drawing;
+using PdfSharp.Pdf.Advanced;
 using PdfSharp.Pdf;
 using PdfSharp.Pdf.IO;
 using UniversalPdfStudio.Services;
@@ -402,7 +403,8 @@ public sealed class PdfWorkspaceRegressionTests
 
         using var document = new PdfDocument();
         var page = document.AddPage();
-        using (var image = XImage.FromStream(() => new MemoryStream(pngBytes, writable: false)))
+        using (var imageStream = new MemoryStream(pngBytes, writable: false))
+        using (var image = XImage.FromStream(imageStream))
         using (var graphics = XGraphics.FromPdfPage(page))
             graphics.DrawImage(image, 10, 10, 80, 60);
         using var pdfStream = new MemoryStream();
@@ -525,8 +527,10 @@ public sealed class PdfWorkspaceRegressionTests
         Assert.Equal(841.8898, pdf.Pages[0].Height.Point, 1);
         var streams = pdf.Pages[0].Contents.ToList();
         Assert.Equal(2, streams.Count);
-        string openingStream = System.Text.Encoding.ASCII.GetString(streams[0].Stream!.UnfilteredValue);
-        string closingStream = System.Text.Encoding.ASCII.GetString(streams[1].Stream!.UnfilteredValue);
+        var openingContent = (PdfDictionary)((PdfReference)streams[0]).Value;
+        var closingContent = (PdfDictionary)((PdfReference)streams[1]).Value;
+        string openingStream = System.Text.Encoding.ASCII.GetString(openingContent.Stream!.UnfilteredValue);
+        string closingStream = System.Text.Encoding.ASCII.GetString(closingContent.Stream!.UnfilteredValue);
         Assert.Contains("cm", openingStream);
         Assert.Contains("Q", closingStream);
         Assert.Contains("\n", openingStream);
