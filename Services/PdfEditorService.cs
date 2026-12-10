@@ -646,6 +646,25 @@ public static class PdfEditorService
 
         switch (ann.Type)
         {
+            case AnnotationType.StickyNote:
+            {
+                var noteBackground = ParseXColor(ann.BackgroundColorHex, 1.0);
+                var noteBorder = new XPen(XColor.FromArgb(255, 202, 138, 4), 0.8);
+                gfx.DrawRectangle(noteBorder, new XSolidBrush(noteBackground), ann.X, ann.Y, ann.Width, ann.Height);
+                var noteFont = PdfFontHelper.CreateXFont(ann.FontFamily, ann.FontSize, ann.IsBold, ann.IsItalic);
+                var noteBrush = new XSolidBrush(ParseXColor(ann.ColorHex, ann.Opacity));
+                var noteLines = ann.Text.Replace("\r\n", "\n").Split('\n');
+                double noteY = ann.Y + 8;
+                foreach (var line in noteLines)
+                {
+                    gfx.DrawString(line, noteFont, noteBrush,
+                        new XRect(ann.X + 8, noteY, Math.Max(10, ann.Width - 16), ann.FontSize * 1.3),
+                        XStringFormats.TopLeft);
+                    noteY += ann.FontSize * 1.3;
+                }
+                break;
+            }
+
             case AnnotationType.AddedText:
             case AnnotationType.EditedText:
             {
