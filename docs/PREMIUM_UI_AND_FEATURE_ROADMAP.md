@@ -161,7 +161,7 @@ No paid cloud conversion API, subscription SDK, or user-document upload service 
 - Do not claim exact original-font recovery: raster scans contain no original font metadata. Generated fonts are visual approximations and require enough clean examples of each character.
 - Handle Urdu/Arabic joining, ligatures, right-to-left shaping, and mixed scripts with script-aware segmentation and shaping; never use a Latin-only glyph segmentation fallback for these scripts.
 - Preserve the original page size, rotation, margins, graphics, tables, and non-text regions. Avoid painting over neighboring content when masking scanned text.
-- Provide an OCR review step for low-confidence words and a way to correct text before saving.
+- [x] Add a per-page pre-apply OCR review for low-confidence words. Users can edit one word per line, apply corrections to visible editable text and invisible searchable text, or continue with the original recognizer output. The untouched scan remains the source page image.
 - Clearly explain that an exact original font cannot always be recovered from a raster scan; use the closest available font and retain the original page image as the visual reference.
 - Acceptance: edit OCR text in Edit PDF, save, close, reopen, and verify text remains editable/searchable and the page layout remains legible.
 
