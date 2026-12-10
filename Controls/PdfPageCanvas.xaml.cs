@@ -436,27 +436,93 @@ public partial class PdfPageCanvas : UserControl
                 IsHitTestVisible = false
             });
 
-            var resizeThumb = new Thumb
+            bool isLineLike = ann.Type is AnnotationType.ShapeLine or AnnotationType.ShapeArrow
+                or AnnotationType.Underline or AnnotationType.Strikeout;
+            if (isLineLike)
             {
-                Width = 9,
-                Height = 9,
-                HorizontalAlignment = HorizontalAlignment.Right,
-                VerticalAlignment = VerticalAlignment.Bottom,
-                Margin = new Thickness(0, 0, -4, -4),
-                Cursor = Cursors.SizeNWSE,
-                Background = new SolidColorBrush(Color.FromRgb(59, 130, 246))
-            };
-            resizeThumb.DragDelta += (_, e) =>
+                AddGeometryHandle(HorizontalAlignment.Left, VerticalAlignment.Top, Cursors.Cross,
+                    (dx, dy) =>
+                    {
+                        double oldRight = ann.X + ann.Width;
+                        double oldBottom = ann.Y + ann.Height;
+                        double nx = Math.Clamp(ann.X + dx, 0, Math.Max(0, oldRight - 4));
+                        double ny = Math.Clamp(ann.Y + dy, 0, Math.Max(0, oldBottom - 4));
+                        ann.Width = Math.Max(4, oldRight - nx);
+                        ann.Height = Math.Max(4, oldBottom - ny);
+                        ann.X = nx;
+                        ann.Y = ny;
+                    });
+                AddGeometryHandle(HorizontalAlignment.Right, VerticalAlignment.Bottom, Cursors.Cross,
+                    (dx, dy) =>
+                    {
+                        ann.Width = Math.Clamp(ann.Width + dx, 4, Math.Max(4, (_vm?.WidthPt ?? 612) - ann.X));
+                        ann.Height = Math.Clamp(ann.Height + dy, 4, Math.Max(4, (_vm?.HeightPt ?? 792) - ann.Y));
+                    });
+            }
+            else
             {
-                double minWidth = ann.IsTextType ? 160 : 12;
-                double minHeight = ann.IsTextType ? 30 : 12;
-                double maxWidth = Math.Max(minWidth, (_vm?.WidthPt ?? 612) - ann.X);
-                double maxHeight = Math.Max(minHeight, (_vm?.HeightPt ?? 792) - ann.Y);
-                ann.Width = Math.Clamp(ann.Width + e.HorizontalChange, minWidth, maxWidth);
-                ann.Height = Math.Clamp(ann.Height + e.VerticalChange, minHeight, maxHeight);
-            };
-            resizeThumb.DragCompleted += (_, _) => AnnotationChanged?.Invoke(ann);
-            host.Children.Add(resizeThumb);
+                AddResizeHandle(HorizontalAlignment.Left, VerticalAlignment.Top, Cursors.SizeNWSE, -1, -1);
+                AddResizeHandle(HorizontalAlignment.Center, VerticalAlignment.Top, Cursors.SizeNS, 0, -1);
+                AddResizeHandle(HorizontalAlignment.Right, VerticalAlignment.Top, Cursors.SizeNESW, 1, -1);
+                AddResizeHandle(HorizontalAlignment.Left, VerticalAlignment.Center, Cursors.SizeWE, -1, 0);
+                AddResizeHandle(HorizontalAlignment.Right, VerticalAlignment.Center, Cursors.SizeWE, 1, 0);
+                AddResizeHandle(HorizontalAlignment.Left, VerticalAlignment.Bottom, Cursors.SizeNESW, -1, 1);
+                AddResizeHandle(HorizontalAlignment.Center, VerticalAlignment.Bottom, Cursors.SizeNS, 0, 1);
+                AddResizeHandle(HorizontalAlignment.Right, VerticalAlignment.Bottom, Cursors.SizeNWSE, 1, 1);
+            }
+
+            void AddResizeHandle(HorizontalAlignment horizontal, VerticalAlignment vertical,
+                Cursor cursor, int horizontalEdge, int verticalEdge)
+            {
+                AddGeometryHandle(horizontal, vertical, cursor, (dx, dy) =>
+                {
+                    double minWidth = ann.IsTextType ? 160 : 12;
+                    double minHeight = ann.IsTextType ? 30 : 12;
+                    double left = ann.X, top = ann.Y, width = ann.Width, height = ann.Height;
+                    if (horizontalEdge < 0)
+                    {
+                        double shift = Math.Clamp(dx, -left, width - minWidth);
+                        left += shift; width -= shift;
+                    }
+                    else if (horizontalEdge > 0)
+                        width = Math.Clamp(width + dx, minWidth, Math.Max(minWidth, (_vm?.WidthPt ?? 612) - left));
+
+                    if (verticalEdge < 0)
+                    {
+                        double shift = Math.Clamp(dy, -top, height - minHeight);
+                        top += shift; height -= shift;
+                    }
+                    else if (verticalEdge > 0)
+                        height = Math.Clamp(height + dy, minHeight, Math.Max(minHeight, (_vm?.HeightPt ?? 792) - top));
+
+                    ann.X = left; ann.Y = top; ann.Width = width; ann.Height = height;
+                });
+            }
+
+            void AddGeometryHandle(HorizontalAlignment horizontal, VerticalAlignment vertical,
+                Cursor cursor, Action<double, double> resize)
+            {
+                var handle = new Thumb
+                {
+                    Width = 9,
+                    Height = 9,
+                    HorizontalAlignment = horizontal,
+                    VerticalAlignment = vertical,
+                    Margin = new Thickness(horizontal == HorizontalAlignment.Left ? -4 :
+                        horizontal == HorizontalAlignment.Right ? -4 : 0,
+                        vertical == VerticalAlignment.Top ? -4 :
+                        vertical == VerticalAlignment.Bottom ? -4 : 0, 0, 0),
+                    Cursor = cursor,
+                    Background = new SolidColorBrush(Color.FromRgb(59, 130, 246)),
+                    BorderBrush = Brushes.White,
+                    BorderThickness = new Thickness(0.8),
+                    ToolTip = isLineLike ? "Drag endpoint" : "Resize object"
+                };
+                handle.DragDelta += (_, e) => resize(e.HorizontalChange, e.VerticalChange);
+                handle.DragCompleted += (_, _) => AnnotationChanged?.Invoke(ann);
+                Panel.SetZIndex(handle, 20);
+                host.Children.Add(handle);
+            }
         }
 
         // Drag to move
