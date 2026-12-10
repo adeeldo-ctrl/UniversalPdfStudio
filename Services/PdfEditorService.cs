@@ -717,14 +717,28 @@ public sealed record ExtractedPdfImage(string FilePath, int PageNumber, int Imag
         if (annotations.Count == 0) return pdfBytes;
         PdfFontHelper.EnsureInitialized();
 
-        var nativeTextEdits = annotations.Where(a => a.IsNativePdfTextEdit).ToList();
+        // PDFium's native text-object replacement can collapse whitespace for some
+        // embedded/subset fonts. Multi-word replacements use the existing cover-and-redraw
+        // path so every word and space is retained in the saved PDF.
+        var effectiveAnnotations = annotations.Select(annotation =>
+        {
+            if (!annotation.IsNativePdfTextEdit || !annotation.Text.Any(char.IsWhiteSpace))
+                return annotation;
+
+            var replacement = annotation.Clone();
+            replacement.IsNativePdfTextEdit = false;
+            replacement.PdfiumObjectIndex = -1;
+            return replacement;
+        }).ToList();
+
+        var nativeTextEdits = effectiveAnnotations.Where(a => a.IsNativePdfTextEdit).ToList();
         if (nativeTextEdits.Count > 0)
             pdfBytes = PdfiumTextEditingService.ApplyEdits(pdfBytes, nativeTextEdits);
 
         using var inMs = new MemoryStream(pdfBytes);
         using var doc = PdfReader.Open(inMs, PdfDocumentOpenMode.Modify);
 
-        foreach (var group in annotations.GroupBy(a => a.PageIndex))
+        foreach (var group in effectiveAnnotations.GroupBy(a => a.PageIndex))
         {
             if (group.Key < 0 || group.Key >= doc.PageCount) continue;
             var page = doc.Pages[group.Key];
