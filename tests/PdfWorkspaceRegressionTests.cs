@@ -194,6 +194,30 @@ public sealed class PdfWorkspaceRegressionTests
     }
 
     [Fact]
+    public void BookmarkService_PreservesNestedOutlinesWhenEditingTopLevelEntries()
+    {
+        using var sourceDocument = new PdfDocument();
+        var first = sourceDocument.AddPage();
+        var second = sourceDocument.AddPage();
+        var third = sourceDocument.AddPage();
+        var parent = sourceDocument.Outlines.Add("Chapter", first, true);
+        parent.Outlines.Add("Section", second, true);
+        sourceDocument.Outlines.Add("Appendix", third, true);
+        using var sourceStream = new MemoryStream();
+        sourceDocument.Save(sourceStream, false);
+
+        byte[] renamed = PdfBookmarkService.Rename(sourceStream.ToArray(), new[] { 0 }, "Main chapter");
+        var listed = PdfBookmarkService.List(renamed);
+        Assert.Equal(3, listed.Count);
+        Assert.Equal("Main chapter", listed[0].Title);
+        Assert.Equal(0, listed[0].Depth);
+        Assert.Equal("Section", listed[1].Title);
+        Assert.Equal(1, listed[1].Depth);
+        Assert.Equal("Appendix", listed[2].Title);
+        Assert.Equal(0, listed[2].Depth);
+    }
+
+    [Fact]
     public void BookmarkService_RejectsInvalidPageAndBookmarkSelection()
     {
         byte[] source = CreateBookmarkedPdf();
