@@ -170,6 +170,39 @@ public sealed class PdfWorkspaceRegressionTests
     }
 
     [Fact]
+    public void BookmarkService_ListsAddsRenamesAndRemovesPageDestinations()
+    {
+        byte[] source = CreateBookmarkedPdf();
+        var listed = PdfBookmarkService.List(source);
+        Assert.Equal(2, listed.Count);
+        Assert.Equal("Introduction", listed[0].Title);
+        Assert.Equal(1, listed[0].PageNumber);
+        Assert.Equal("Appendix", listed[1].Title);
+        Assert.Equal(3, listed[1].PageNumber);
+
+        byte[] added = PdfBookmarkService.Add(source, "New section", 2);
+        Assert.Equal(3, PdfBookmarkService.List(added).Count);
+
+        byte[] renamed = PdfBookmarkService.Rename(added, new[] { 2 }, "Middle section");
+        Assert.Equal("Middle section", PdfBookmarkService.List(renamed)[2].Title);
+
+        byte[] removed = PdfBookmarkService.Remove(renamed, new[] { 1 });
+        var remaining = PdfBookmarkService.List(removed);
+        Assert.Equal(2, remaining.Count);
+        Assert.Equal("Introduction", remaining[0].Title);
+        Assert.Equal("Middle section", remaining[1].Title);
+    }
+
+    [Fact]
+    public void BookmarkService_RejectsInvalidPageAndBookmarkSelection()
+    {
+        byte[] source = CreateBookmarkedPdf();
+        Assert.Throws<ArgumentOutOfRangeException>(() => PdfBookmarkService.Add(source, "Invalid", 4));
+        Assert.Throws<ArgumentOutOfRangeException>(() => PdfBookmarkService.Rename(source, new[] { 8 }, "Invalid"));
+        Assert.Throws<ArgumentOutOfRangeException>(() => PdfBookmarkService.Remove(source, new[] { 8 }));
+    }
+
+    [Fact]
     public void SplitPdfAdvanced_ByTopLevelBookmarksSplitsAtBookmarkPagesAndCopiesBookmarks()
     {
         byte[] source = CreateBookmarkedPdf();
