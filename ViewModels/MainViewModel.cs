@@ -1967,7 +1967,7 @@ public sealed class MainViewModel : ObservableObject
             ActiveTab.WorkingPdfBytes = updated;
             ActiveTab.Watermarks.Clear();
             foreach (var wm in newList) ActiveTab.Watermarks.Add(wm);
-            await ReloadTabPagesAsync(ActiveTab, preserveAnnotations: true);
+            await ReloadTabPagesAsync(tab, preserveAnnotations: true);
             StatusMessage = $"Watermarks updated ({newList.Count(w => w.IsEnabled)} active).";
         });
     }
@@ -2264,15 +2264,23 @@ public sealed class MainViewModel : ObservableObject
 
         string? extracted = null;
         int wordCount = 0;
+        double averageConfidence = 0;
+        int lowConfidenceWords = 0;
 
         await RunBusyAsync("Running Windows OCR on PDF pages...", async () =>
         {
+            var tab = ActiveTab ?? throw new InvalidOperationException("No active PDF is open.");
+            byte[] sourceBytes = tab.WorkingPdfBytes;
+            var res = await OcrService.RunOcrAsync(sourceBytes, pageIndices, dlg.SelectedOcrLanguage, fontFamily: dlg.SelectedOcrFontFamily, visibleEditableText: dlg.OcrVisibleEditableResult);
+            if (ActiveTab != tab)
+                throw new OperationCanceledException("The active document changed before OCR could be applied.");
             PushUndoSnapshot();
-            var res = await OcrService.RunOcrAsync(ActiveTab.WorkingPdfBytes, pageIndices, dlg.SelectedOcrLanguage, fontFamily: dlg.SelectedOcrFontFamily, visibleEditableText: dlg.OcrVisibleEditableResult);
             ActiveTab.WorkingPdfBytes = res.SearchablePdfBytes;
             extracted = res.ExtractedText;
             wordCount = res.RecognizedWordCount;
-            foreach (var p in ActiveTab.Pages)
+            averageConfidence = res.AverageConfidence;
+            lowConfidenceWords = res.LowConfidenceWordCount;
+            foreach (var p in tab.Pages)
             {
                 p.DetectedTextBlocks.Clear();
                 p.DetectedImages.Clear();
@@ -2285,7 +2293,10 @@ public sealed class MainViewModel : ObservableObject
             StatusMessage = dlg.OcrVisibleEditableResult
                 ? $"Editable OCR complete — rebuilt {wordCount} recognized words as visible PDF text. Review the page carefully, then use Edit PDF to adjust text."
                 : $"OCR complete — recognized {wordCount} words and embedded a selectable/searchable text layer. Use Edit PDF to work with recognized text where supported.";
-            var resDlg = new ToolOptionsDialog(ToolDialogKind.ShowOcrText, ActiveTab.PageCount, ocrText: extracted)
+            string confidenceSummary = wordCount == 0
+                ? "No words were recognized, so confidence could not be calculated."
+                : $"Average recognition confidence: {averageConfidence:P0}. Words flagged for review (below 50% confidence): {lowConfidenceWords:N0} of {wordCount:N0}. Low-confidence flags are guidance only; inspect the source scan before relying on the text.";
+            var resDlg = new ToolOptionsDialog(ToolDialogKind.ShowOcrText, ActiveTab.PageCount, ocrText: extracted, ocrQualitySummary: confidenceSummary)
             {
                 Owner = Application.Current.MainWindow
             };
