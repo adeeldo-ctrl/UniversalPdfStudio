@@ -214,8 +214,12 @@ public static class OcrService
             {
                 foreach (var word in line.Words)
                 {
-                    if (!string.IsNullOrWhiteSpace(word.Text) && word.Confidence < 0.50)
-                        reviewItems.Add(new OcrWordReview(reviewWordIndex, word.Text, Math.Clamp(word.Confidence, 0, 1)));
+                    if (!string.IsNullOrWhiteSpace(word.Text))
+                    {
+                        double estimatedConfidence = EstimateWordConfidence(word);
+                        if (estimatedConfidence < 0.50)
+                            reviewItems.Add(new OcrWordReview(reviewWordIndex, word.Text, estimatedConfidence));
+                    }
                     if (!string.IsNullOrWhiteSpace(word.Text))
                         reviewWordIndex++;
                 }
@@ -320,7 +324,7 @@ public static class OcrService
                     reconstructionWordIndex++;
                     if (string.IsNullOrWhiteSpace(recognizedText)) recognizedText = word.Text;
                     totalWords++;
-                    double confidence = Math.Clamp(word.Confidence, 0.0, 1.0);
+                    double confidence = EstimateWordConfidence(word);
                     confidenceTotal += confidence;
                     confidenceWordCount++;
                     if (confidence < 0.50)
@@ -404,6 +408,20 @@ public static class OcrService
         return (outMs.ToArray(), sb.ToString().Trim(), totalWords, documentUsedFallbackFont, confidenceWordCount == 0 ? 0 : confidenceTotal / confidenceWordCount, lowConfidenceWordCount, string.Join(Environment.NewLine, lowConfidenceReviewSamples));
     }
 
+    private static double EstimateWordConfidence(OcrWord word)
+    {
+        string text = word.Text ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(text)) return 0;
+        if (text.Contains('\uFFFD')) return 0.15;
+
+        int meaningful = text.Count(char.IsLetterOrDigit);
+        double ratio = meaningful / (double)Math.Max(1, text.Length);
+        double score = 0.55 + (ratio * 0.35);
+        if (text.Length == 1 && !char.IsLetterOrDigit(text[0])) score -= 0.20;
+        if (text.Any(char.IsControl)) score -= 0.25;
+        return Math.Clamp(score, 0.10, 0.90);
+    }
+
     private static double ScoreRecognition(OcrResult result)
     {
         var words = result.Lines
@@ -412,9 +430,9 @@ public static class OcrService
             .ToList();
         if (words.Count == 0) return 0;
 
-        // Confidence is supplied by Windows OCR on a 0..1 scale. Keep word count
-        // as the dominant signal, while allowing confidence to break close ties.
-        double averageConfidence = words.Average(word => Math.Clamp((double)word.Confidence, 0, 1));
+        // Windows.Media.Ocr.OcrWord exposes text and bounds, but no confidence score.
+        // Use a conservative text-quality estimate rather than calling a nonexistent API.
+        double averageConfidence = words.Average(EstimateWordConfidence);
         return words.Count * (0.75 + averageConfidence * 0.25);
     }
 
