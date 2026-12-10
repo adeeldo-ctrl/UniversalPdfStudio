@@ -1328,6 +1328,16 @@ public partial class MainWindow : Window
     private async void RotateSelectedPagesRight_Click(object sender, RoutedEventArgs e) =>
         await ViewModel.RotatePagesAsync(GetOrganizerSelectedPageIndices(), 90);
 
+    private async void ResizeSelectedPagesToA4_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel.ActiveTab is null) return;
+        var answer = MessageBox.Show(this,
+            "Resize the selected pages to A4? Existing content will keep its original scale and position. Content outside the new page bounds may be clipped. Undo is available.",
+            "Resize Pages to A4", MessageBoxButton.OKCancel, MessageBoxImage.Warning);
+        if (answer != MessageBoxResult.OK) return;
+        await ViewModel.ResizePagesToA4PreserveContentAsync(GetOrganizerSelectedPageIndices());
+    }
+
     private async void CropSelectedPages_Click(object sender, RoutedEventArgs e) =>
         await ViewModel.CropPagesAsync(GetOrganizerSelectedPageIndices());
 
