@@ -655,7 +655,7 @@ public sealed class PdfWorkspaceRegressionTests
             PdfAttachmentService.Extract(attachment, extractedPath);
             Assert.Equal("Attachment sample content", File.ReadAllText(extractedPath));
 
-            byte[] withoutAttachment = PdfAttachmentService.Remove(withAttachment, attachment.Name);
+            byte[] withoutAttachment = PdfAttachmentService.Remove(withAttachment, attachment.TreeKey);
             Assert.Empty(PdfAttachmentService.List(withoutAttachment));
             using var stream = new MemoryStream(withoutAttachment);
             using var pdf = PdfReader.Open(stream, PdfDocumentOpenMode.Import);
