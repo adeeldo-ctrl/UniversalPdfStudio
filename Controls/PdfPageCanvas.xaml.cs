@@ -238,6 +238,7 @@ public partial class PdfPageCanvas : UserControl
             {
                 args.Handled = true;
                 PageFocused?.Invoke(_vm);
+                Focus();
                 if (ActiveTool is ToolMode.Select or ToolMode.MoveContent)
                 {
                     var move = new PageAnnotation { PageIndex = _vm.PageIndex, Type = AnnotationType.EditedText,
@@ -298,6 +299,7 @@ public partial class PdfPageCanvas : UserControl
             border.MouseLeftButtonDown += (_, args) =>
             {
                 args.Handled = true;
+                Focus();
                 img.IsEdited = true;
                 var ann = new PageAnnotation
                 {
