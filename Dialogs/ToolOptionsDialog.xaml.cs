@@ -48,7 +48,7 @@ public partial class ToolOptionsDialog : Window
         int.TryParse(ci.Tag?.ToString(), out int dpi)
             ? dpi : 200;
 
-    public ToolOptionsDialog(ToolDialogKind kind, int pageCount, IReadOnlyList<string>? ocrLanguages = null, string? ocrText = null, ExportImageFormat defaultImgFmt = ExportImageFormat.Png, int initialPageIndex = 0)
+    public ToolOptionsDialog(ToolDialogKind kind, int pageCount, IReadOnlyList<string>? ocrLanguages = null, string? ocrText = null, ExportImageFormat defaultImgFmt = ExportImageFormat.Png, int initialPageIndex = 0, string? ocrQualitySummary = null)
     {
         InitializeComponent();
 
@@ -122,6 +122,7 @@ public partial class ToolOptionsDialog : Window
                 SubTitle.Text = "Recognized text is embedded as a selectable/searchable layer. Use Edit PDF to work with recognized text where supported. The chosen font is a closest local match, not guaranteed to be the scan's original font.";
                 OcrResultPanel.Visibility = Visibility.Visible;
                 OcrResultBox.Text = ocrText ?? string.Empty;
+                OcrQualityText.Text = ocrQualitySummary ?? "Recognition confidence is not available for this result.";
                 CancelBtn.Content = "Close";
                 OkBtn.Content = "Copy Text";
                 break;
