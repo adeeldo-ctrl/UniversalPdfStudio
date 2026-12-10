@@ -19,6 +19,7 @@
 - Clear typography hierarchy, consistent spacing, restrained rounded corners, subtle borders and shadows.
 - Smooth, short transitions; no distracting motion.
 - Collapsible navigation and inspector panels; retain the existing thumbnail/search panel as a separate document-navigation surface.
+- In the PDF document-view workspace, the page thumbnail/search sidebar and right Properties/Inspector panel start hidden by default; each can be shown independently from View or the workspace toolbar. The main application navigation rail remains available.
 - Dark theme remains available as an optional mode. Hybrid is the default for new installations.
 
 ## Information architecture
