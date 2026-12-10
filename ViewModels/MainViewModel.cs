@@ -1549,6 +1549,49 @@ public sealed class MainViewModel : ObservableObject
         });
     }
 
+    public void ShowDocumentInfo()
+    {
+        if (ActiveTab is null) return;
+
+        try
+        {
+            var info = PdfDocumentInfoService.Inspect(ActiveTab.WorkingPdfBytes);
+            var lines = new List<string>
+            {
+                $"File: {ActiveTab.DisplayName}",
+                $"Title: {DisplayMetadata(info.Title)}",
+                $"Author: {DisplayMetadata(info.Author)}",
+                $"Subject: {DisplayMetadata(info.Subject)}",
+                $"Keywords: {DisplayMetadata(info.Keywords)}",
+                $"Creator: {DisplayMetadata(info.Creator)}",
+                $"Producer: {DisplayMetadata(info.Producer)}",
+                $"Pages: {info.PageCount}",
+                string.Empty,
+                "Page geometry (PDF points):"
+            };
+
+            const int pagePreviewLimit = 30;
+            foreach (var page in info.Pages.Take(pagePreviewLimit))
+                lines.Add($"Page {page.PageNumber}: {page.WidthPoints:0.##} × {page.HeightPoints:0.##} pt · rotation {page.RotationDegrees}°");
+
+            if (info.PageCount > pagePreviewLimit)
+                lines.Add($"...and {info.PageCount - pagePreviewLimit} more page(s).");
+
+            MessageBox.Show(string.Join(Environment.NewLine, lines),
+                "Document Properties", MessageBoxButton.OK, MessageBoxImage.Information);
+            StatusMessage = $"Inspected metadata and page geometry for {info.PageCount} page(s).";
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = "Could not inspect document properties.";
+            MessageBox.Show($"Document properties could not be read.\n\n{ex.Message}",
+                "Document Properties", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private static string DisplayMetadata(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? "(not set)" : value;
+
     public async Task ExtractImagesAsync()
     {
         if (ActiveTab is null) return;
