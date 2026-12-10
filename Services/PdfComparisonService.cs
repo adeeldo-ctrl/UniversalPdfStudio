@@ -84,9 +84,9 @@ public static class PdfComparisonService
         var revisedVisualHashes = ComputeVisualFingerprints(revisedPdf, revisedTexts, cancellationToken);
 
         var aligned = AlignPages(originalTexts, revisedTexts, originalMetas, revisedMetas,
-            originalVisualHashes, revisedVisualHashes);
+            originalVisualHashes, revisedVisualHashes, cancellationToken);
         MatchMovedPages(aligned, originalTexts, revisedTexts, originalMetas, revisedMetas,
-            originalVisualHashes, revisedVisualHashes);
+            originalVisualHashes, revisedVisualHashes, cancellationToken);
         aligned = aligned.OrderBy(pair => pair.OriginalIndex ?? int.MaxValue)
             .ThenBy(pair => pair.RevisedIndex ?? int.MaxValue).ToList();
 
@@ -194,7 +194,8 @@ public static class PdfComparisonService
         IReadOnlyList<(double WidthPt, double HeightPt, int Rotation)> oldMetas,
         IReadOnlyList<(double WidthPt, double HeightPt, int Rotation)> newMetas,
         ulong?[] oldVisualHashes,
-        ulong?[] newVisualHashes)
+        ulong?[] newVisualHashes,
+        CancellationToken cancellationToken)
     {
         int m = original.Length, n = revised.Length;
         if ((long)(m + 1) * (n + 1) > 25_000_000)
@@ -209,6 +210,7 @@ public static class PdfComparisonService
 
         for (int i = 1; i <= m; i++)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             current[0] = i * GapCost;
             step[i, 0] = 2;
             for (int j = 1; j <= n; j++)
@@ -240,6 +242,7 @@ public static class PdfComparisonService
         int x = m, y = n;
         while (x > 0 || y > 0)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             byte action = step[x, y];
             if (x > 0 && y > 0 && action == 1)
             {
@@ -294,12 +297,14 @@ public static class PdfComparisonService
         IReadOnlyList<(double WidthPt, double HeightPt, int Rotation)> oldMetas,
         IReadOnlyList<(double WidthPt, double HeightPt, int Rotation)> newMetas,
         ulong?[] oldVisualHashes,
-        ulong?[] newVisualHashes)
+        ulong?[] newVisualHashes,
+        CancellationToken cancellationToken)
     {
         var removed = pairs.Where(p => p.OriginalIndex.HasValue && !p.RevisedIndex.HasValue).ToList();
         var added = pairs.Where(p => !p.OriginalIndex.HasValue && p.RevisedIndex.HasValue).ToList();
         foreach (var oldPair in removed)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             int oldIndex = oldPair.OriginalIndex!.Value;
             var best = added.Select(candidate =>
                 (Pair: candidate, Score: PageSimilarity(original[oldIndex], revised[candidate.RevisedIndex!.Value],
