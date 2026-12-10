@@ -90,9 +90,10 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 
 ## Final release gate
 
-- [x] User explicitly approved the final Windows x64 build on 2026-12-09.
-- [x] GitHub Actions Windows x64 self-contained Release publish completed successfully (run #10).
-- [x] Publish output was packaged as `PDF-EDITOR-Windows-x64.zip`; archive integrity and x64 PE executable format were checked.
+- [ ] Complete all planned feature implementation and consolidated verification.
+- [ ] Deliver the completion report to the user.
+- [ ] Obtain fresh, explicit user approval before creating any new final Windows x64 build.
+- [x] Historical Windows x64 Release publish completed on 2026-12-09 (run #10); this historical artifact is not authorization for another build.
 - [ ] Complete manual UI/runtime verification of editing, OCR, forms, comparison, conversion, and save/reopen workflows.
 - [ ] Implement and validate document-specific OpenType/TrueType OCR font synthesis; this remains design-only and is not included in this release.
 - [ ] After manual verification, record any fixes and produce a new final build if required.
