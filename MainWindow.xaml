@@ -290,11 +290,12 @@
                     <StackPanel Orientation="Horizontal" DataContext="{Binding ActiveTab.SelectedAnnotation}">
                         <TextBlock Text="TEXT SELECTION" FontSize="10.5" FontWeight="SemiBold"
                                    Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                        <TextBlock Text="Font" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                        <TextBlock Text="Original font" VerticalAlignment="Center" Margin="0,0,4,0"
+                                   ToolTip="Read-only font information from the selected native PDF text object"/>
                         <TextBlock Text="{Binding FontFamily}" Width="145" Padding="7,3" Margin="0,0,8,0"
                                    VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                    Background="{DynamicResource BgSecondaryBrush}"
-                                   ToolTip="Original PDF font; embedded/subset font reassignment is not supported"/>
+                                   ToolTip="This is the font embedded in the original PDF text. Existing native text keeps this font; reassignment is not supported."/>
                         <TextBlock Text="Size" VerticalAlignment="Center" Margin="0,0,4,0"/>
                         <TextBox Text="{Binding FontSize, UpdateSourceTrigger=PropertyChanged}" Width="48" Margin="0,0,8,0"
                                  LostFocus="NativeTextFormat_LostFocus" PreviewKeyDown="NativeTextFormat_PreviewKeyDown"
