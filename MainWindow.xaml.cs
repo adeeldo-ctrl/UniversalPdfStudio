@@ -649,11 +649,11 @@ public partial class MainWindow : Window
                 return;
             }
 
-            // Escape first closes any live inline editor. In the dedicated Edit PDF
-            // workspace it then exits through the normal unsaved-changes decision;
-            // in the regular viewer it disarms the current annotation/editing tool.
+            // Escape closes the live inline editor by committing its current text,
+            // rather than silently throwing away the words just typed. The dedicated
+            // Edit PDF workspace then uses the normal unsaved-changes decision.
             foreach (var canvas in FindVisualChildren<Controls.PdfPageCanvas>(PagesItemsControl))
-                canvas.CancelInlineTextEdit();
+                canvas.CommitInlineTextEdit();
 
             e.Handled = true;
             if (_isPdfEditMode)
