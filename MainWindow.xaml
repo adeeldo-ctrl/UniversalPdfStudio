@@ -297,7 +297,7 @@
                                    Background="{DynamicResource BgSecondaryBrush}"
                                    ToolTip="This is the font embedded in the original PDF text. Existing native text keeps this font; reassignment is not supported."/>
                         <TextBlock Text="Size" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                        <TextBox Text="{Binding FontSize, UpdateSourceTrigger=PropertyChanged}" Width="48" Margin="0,0,8,0"
+                        <TextBox Text="{Binding FontSize, UpdateSourceTrigger=LostFocus}" Width="48" Margin="0,0,8,0"
                                  LostFocus="NativeTextFormat_LostFocus" PreviewKeyDown="NativeTextFormat_PreviewKeyDown"
                                  ToolTip="Edit size in points; applied through the PDFium text-object API"/>
                         <CheckBox Content="B" FontWeight="Bold" IsChecked="{Binding IsBold}" IsEnabled="False" VerticalAlignment="Center" Margin="0,0,8,0"
