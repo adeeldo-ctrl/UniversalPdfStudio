@@ -3,15 +3,6 @@ run-name: PDF EDITOR verification #${{ github.run_number }}
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - feature/premium-hybrid-workspaces
-    paths:
-      - '**.cs'
-      - '**.xaml'
-      - '**.csproj'
-      - '**.props'
-      - '**.targets'
 
 permissions:
   contents: read

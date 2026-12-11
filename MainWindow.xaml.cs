@@ -648,14 +648,23 @@ public partial class MainWindow : Window
                 e.Handled = true;
                 return;
             }
+
+            // Escape first closes any live inline editor. In the dedicated Edit PDF
+            // workspace it then exits through the normal unsaved-changes decision;
+            // in the regular viewer it disarms the current annotation/editing tool.
+            foreach (var canvas in FindVisualChildren<Controls.PdfPageCanvas>(PagesItemsControl))
+                canvas.CancelInlineTextEdit();
+
+            e.Handled = true;
             if (_isPdfEditMode)
             {
-                // Cancel the active inline session first, then leave Edit PDF using
-                // the normal save/discard decision for the remaining document changes.
-                foreach (var canvas in FindVisualChildren<Controls.PdfPageCanvas>(PagesItemsControl))
-                    canvas.CancelInlineTextEdit();
-                e.Handled = true;
                 await RequestExitPdfEditingAsync();
+            }
+            else if (ViewModel.ActiveTool != ToolMode.Select)
+            {
+                ViewModel.ActiveTool = ToolMode.Select;
+                ToolSelect.IsChecked = true;
+                UpdateTextContextToolbar();
             }
             return;
         }

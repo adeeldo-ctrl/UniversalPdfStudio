@@ -3,9 +3,6 @@ run-name: Final PDF EDITOR x64 build #${{ github.run_number }}
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - feature/premium-hybrid-workspaces
 
 permissions:
   contents: read

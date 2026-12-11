@@ -29,7 +29,15 @@ public partial class PdfPageCanvas : UserControl
 
     public static readonly DependencyProperty SelectedAnnotationProperty =
         DependencyProperty.Register(nameof(SelectedAnnotation), typeof(PageAnnotation), typeof(PdfPageCanvas),
-            new PropertyMetadata(null, (d, _) => ((PdfPageCanvas)d).RebuildAnnotationLayer()));
+            new PropertyMetadata(null, (d, _) =>
+            {
+                var canvas = (PdfPageCanvas)d;
+                // Selection changes can arrive while the user is typing. Rebuilding the
+                // entire annotation layer would destroy and recreate the live TextBox,
+                // causing the page/editor to flash and the caret to jump.
+                if (canvas._activeInlineBox is null)
+                    canvas.RebuildAnnotationLayer();
+            }));
     public static readonly DependencyProperty ActiveStampTextProperty =
         DependencyProperty.Register(nameof(ActiveStampText), typeof(string), typeof(PdfPageCanvas),
             new PropertyMetadata("APPROVED"));
@@ -542,12 +550,15 @@ public partial class PdfPageCanvas : UserControl
 
             if (_vm is not null) PageFocused?.Invoke(_vm);
             e.Handled = true;
-            AnnotationSelected?.Invoke(ann);
 
+            // Start the inline editor before publishing the selection change. The selection
+            // callback can refresh annotation visuals; by marking the editor active first,
+            // that refresh is skipped and the live TextBox/caret remain attached and stable.
             if (ann.IsTextType && ActiveTool == ToolMode.EditContent)
             {
                 _pendingInlineCaretPoint = e.GetPosition(host);
                 OpenInlineTextEditor(host, ann);
+                AnnotationSelected?.Invoke(ann);
                 return;
             }
 
@@ -556,8 +567,11 @@ public partial class PdfPageCanvas : UserControl
             {
                 _pendingInlineCaretPoint = e.GetPosition(host);
                 OpenInlineTextEditor(host, ann);
+                AnnotationSelected?.Invoke(ann);
                 return;
             }
+
+            AnnotationSelected?.Invoke(ann);
             // A single click on a text annotation selects it and continues into the
             // common drag handler below, so Select mode supports mouse movement too.
 
@@ -622,6 +636,9 @@ public partial class PdfPageCanvas : UserControl
         {
             Text = ann.Text,
             AcceptsReturn = true,
+            AcceptsTab = true,
+            IsUndoEnabled = true,
+            UndoLimit = 2000,
             TextWrapping = TextWrapping.Wrap,
             Background = new SolidColorBrush(Color.FromArgb(250, 255, 255, 255)),
             BorderThickness = new Thickness(1.2),
