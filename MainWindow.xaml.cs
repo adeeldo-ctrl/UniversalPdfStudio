@@ -1284,6 +1284,11 @@ public partial class MainWindow : Window
 
     private void NativeTextFormat_LostFocus(object sender, RoutedEventArgs e)
     {
+        // Explicitly flush the field before committing the annotation. This avoids relying on
+        // WPF binding/LostFocus event ordering, especially for font size's LostFocus trigger.
+        if (sender is TextBox box)
+            box.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
+
         if (ViewModel.ActiveTab?.SelectedAnnotation is not { IsNativePdfTextEdit: true } ann) return;
         var canvas = FindVisualChildren<Controls.PdfPageCanvas>(PagesItemsControl)
             .FirstOrDefault(candidate => candidate.DataContext is PdfPageViewModel page &&
