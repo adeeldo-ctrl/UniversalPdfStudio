@@ -88,7 +88,6 @@ public partial class PdfPageCanvas : UserControl
     private string? _pendingInlineEditId;
     private TextBox? _activeInlineBox;
     private PageAnnotation? _activeInlineAnnotation;
-    private bool _annotationLayerRefreshPending;
     private Point? _pendingInlineCaretPoint;
 
     public PdfPageCanvas()
@@ -339,11 +338,9 @@ public partial class PdfPageCanvas : UserControl
         // defer that refresh until Commit removes the editor, avoiding caret loss/flicker.
         if (_activeInlineBox is not null)
         {
-            _annotationLayerRefreshPending = true;
             return;
         }
 
-        _annotationLayerRefreshPending = false;
         AnnotationLayer.Children.Clear();
         if (_vm is null) return;
 
