@@ -888,8 +888,10 @@ public partial class PdfPageCanvas : UserControl
         {
             if (ke.Key == Key.Escape)
             {
+                // Escape ends the current inline edit while preserving what was typed.
+                // The window-level handler may then offer the normal Edit PDF exit prompt.
                 ke.Handled = true;
-                Commit(cancel: true);
+                Commit();
             }
             else if (ke.Key == Key.Enter)
             {
