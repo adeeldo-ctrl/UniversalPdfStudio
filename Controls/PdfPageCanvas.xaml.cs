@@ -126,6 +126,12 @@ public partial class PdfPageCanvas : UserControl
 
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
+        // ItemsControl may recycle a page canvas for another page. Commit its live editor
+        // while the old page view-model is still attached, so text/geometry cannot leak into
+        // the next page or leave a stale TextBox layered over it.
+        if (_activeInlineBox is not null)
+            CommitInlineTextEdit();
+
         if (_vm is not null)
         {
             _vm.Annotations.CollectionChanged -= OnCollectionChanged;
