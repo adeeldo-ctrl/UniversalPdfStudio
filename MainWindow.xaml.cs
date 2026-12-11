@@ -1297,6 +1297,9 @@ public partial class MainWindow : Window
     {
         if (e.Key == Key.Enter && sender is TextBox box)
         {
+            // Push the complete value into the bound annotation before focus changes.
+            // This makes Enter deterministic for LostFocus-bound fields such as font size.
+            box.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
             e.Handled = true;
             Keyboard.ClearFocus();
         }
