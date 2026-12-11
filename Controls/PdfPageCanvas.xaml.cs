@@ -794,14 +794,12 @@ public partial class PdfPageCanvas : UserControl
                                    Math.Abs(initialWidth - ann.Width) > 0.5 ||
                                    Math.Abs(initialHeight - ann.Height) > 0.5;
 
-            // Selecting a native PDF text object creates a temporary annotation only to host
-            // this editor. If nothing changed, remove that temporary object and re-enable the
-            // detected source immediately; otherwise the original raster text and a second
-            // annotation rendering remain visible together after focus leaves the editor.
-            if (cancel || ann.IsNativePdfTextEdit && !textChanged && !formattingChanged && !geometryChanged)
+            // Cancel must restore the complete pre-edit state, not only the text.
+            // This matters when the user moved/resized a box and then pressed Escape.
+            if (cancel)
             {
                 host.Children.Remove(tb);
-                if (ann.IsNativePdfTextEdit && _vm is not null)
+                if (_vm is not null && ann.IsNativePdfTextEdit)
                 {
                     _vm.Annotations.Remove(ann);
                     var detected = _vm.DetectedTextBlocks.FirstOrDefault(t => t.Id == ann.SourceDetectedId);
@@ -810,16 +808,43 @@ public partial class PdfPageCanvas : UserControl
                     RebuildAnnotationLayer();
                     RebuildDetectedLayer();
                 }
-                else if (_vm is not null && ann.Type == AnnotationType.AddedText && !geometryChanged)
+                else if (_vm is not null && ann.Type == AnnotationType.AddedText)
                 {
-                    ann.Text = initialState.Text;
                     _vm.Annotations.Remove(ann);
-                    AnnotationSelected?.Invoke(null!);
+                    if (ReferenceEquals(SelectedAnnotation, ann)) AnnotationSelected?.Invoke(null!);
+                    RebuildAnnotationLayer();
                 }
                 else
                 {
                     ann.Text = initialState.Text;
+                    ann.FontFamily = initialState.FontFamily;
+                    ann.FontSize = initialState.FontSize;
+                    ann.IsBold = initialState.IsBold;
+                    ann.IsItalic = initialState.IsItalic;
+                    ann.ColorHex = initialState.ColorHex;
+                    ann.TextAlign = initialState.TextAlign;
+                    ann.X = initialX;
+                    ann.Y = initialY;
+                    ann.Width = initialWidth;
+                    ann.Height = initialHeight;
                     RebuildAnnotationLayer();
+                }
+                return;
+            }
+
+            // A native PDF text object gets a temporary annotation only to host the editor.
+            // If the user made no changes, discard that temporary object and reveal the source.
+            if (ann.IsNativePdfTextEdit && !textChanged && !formattingChanged && !geometryChanged)
+            {
+                host.Children.Remove(tb);
+                if (_vm is not null)
+                {
+                    _vm.Annotations.Remove(ann);
+                    var detected = _vm.DetectedTextBlocks.FirstOrDefault(t => t.Id == ann.SourceDetectedId);
+                    if (detected is not null) detected.IsEdited = false;
+                    if (ReferenceEquals(SelectedAnnotation, ann)) AnnotationSelected?.Invoke(null!);
+                    RebuildAnnotationLayer();
+                    RebuildDetectedLayer();
                 }
                 return;
             }
