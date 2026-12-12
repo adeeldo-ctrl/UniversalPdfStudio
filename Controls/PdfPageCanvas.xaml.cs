@@ -552,6 +552,8 @@ public partial class PdfPageCanvas : UserControl
             _ => new Border()
         };
 
+        content.RenderTransformOrigin = new Point(0.5, 0.5);
+        content.RenderTransform = new RotateTransform(ann.RotationDegrees);
         host.Children.Add(content);
 
         if (isSelected)
@@ -562,6 +564,45 @@ public partial class PdfPageCanvas : UserControl
                 BorderThickness = new Thickness(1.2),
                 IsHitTestVisible = false
             });
+
+            // Rotate with a dedicated top handle; only the artwork rotates, while
+            // the selection frame and resize handles remain easy to grab.
+            var rotationHandle = new Thumb
+            {
+                Width = 11,
+                Height = 11,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Top,
+                Margin = new Thickness(0, -25, 0, 0),
+                Cursor = Cursors.Hand,
+                Background = new SolidColorBrush(Color.FromRgb(16, 185, 129)),
+                BorderBrush = Brushes.White,
+                BorderThickness = new Thickness(1),
+                ToolTip = "Rotate object"
+            };
+            double rotationStart = ann.RotationDegrees;
+            double pointerStartAngle = 0;
+            rotationHandle.DragStarted += (_, _) =>
+            {
+                Point center = new(ann.X + ann.Width / 2, ann.Y + ann.Height / 2);
+                Point pointer = Mouse.GetPosition(AnnotationLayer);
+                pointerStartAngle = Math.Atan2(pointer.Y - center.Y, pointer.X - center.X) * 180 / Math.PI;
+                rotationStart = ann.RotationDegrees;
+            };
+            rotationHandle.DragDelta += (_, _) =>
+            {
+                Point center = new(ann.X + ann.Width / 2, ann.Y + ann.Height / 2);
+                Point pointer = Mouse.GetPosition(AnnotationLayer);
+                double pointerAngle = Math.Atan2(pointer.Y - center.Y, pointer.X - center.X) * 180 / Math.PI;
+                double delta = pointerAngle - pointerStartAngle;
+                if (delta > 180) delta -= 360;
+                if (delta < -180) delta += 360;
+                ann.RotationDegrees = rotationStart + delta;
+                content.RenderTransform = new RotateTransform(ann.RotationDegrees);
+            };
+            rotationHandle.DragCompleted += (_, _) => AnnotationChanged?.Invoke(ann);
+            Panel.SetZIndex(rotationHandle, 21);
+            host.Children.Add(rotationHandle);
 
             bool isLineLike = ann.Type is AnnotationType.ShapeLine or AnnotationType.ShapeArrow
                 or AnnotationType.Underline or AnnotationType.Strikeout;
