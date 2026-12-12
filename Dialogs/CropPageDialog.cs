@@ -66,6 +66,7 @@ public sealed class CropPageDialog : Window
         buttons.Children.Add(apply);
         root.Children.Add(buttons);
         Content = root;
+        UniversalPdfStudio.Infrastructure.WindowEscapeBehavior.Attach(this);
     }
 
     private static TextBox CreateMarginBox(string value) =>
