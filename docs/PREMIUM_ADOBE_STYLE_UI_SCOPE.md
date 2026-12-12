@@ -157,6 +157,10 @@ No build, automated test execution, or Windows GUI test was performed for this f
 
 The user reported that PDF-to-Excel was adding colored heading styling even when the source PDF was black and white. The cause was confirmed in the generated workbook stylesheet: heading cells used a dark-blue font and a pale-blue solid fill. The stylesheet now keeps heading emphasis bold but uses black text and the same no-fill/white worksheet background as ordinary cells. The PDF-to-Excel conversion flow and text extraction logic were not changed. This is a focused style correction; it has not yet been compiled or tested against the user's sample PDF in Excel.
 
+## Sidebar quick-tools grouping — 13 December 2026
+
+The application navigation's long quick-tools list has been reorganized into four collapsible groups: Edit & Annotate, Organize Pages, Review & Optimize, and Create PDF. Existing named controls, event handlers, and radio-tool tags were retained. The four groups keep the same actions while reducing the amount of always-visible sidebar content. Static source checks found no duplicate named controls and no missing event-handler method names. XAML compilation and Windows GUI behavior have not yet been verified. Full sidebar redesign remains pending: compact icon mode, recent/pinned shortcuts, contextual states, and complete live-search coverage.
+
 ## Latest source review — December 2026
 
 The following code-level items were completed after the initial scope pass:
