@@ -2275,11 +2275,36 @@ public partial class MainWindow : Window
     {
         if (e.LeftButton != MouseButtonState.Pressed || _draggedPageIndices.Count == 0) return;
         var diff = _thumbDragStart - e.GetPosition(null);
-        if (Math.Abs(diff.Y) > SystemParameters.MinimumVerticalDragDistance)
+        // The organizer is a wrapping thumbnail grid: dragging across columns
+        // must start a reorder just as reliably as dragging between rows.
+        if (Math.Abs(diff.X) > SystemParameters.MinimumHorizontalDragDistance ||
+            Math.Abs(diff.Y) > SystemParameters.MinimumVerticalDragDistance)
         {
-            var sourceList = sender as UIElement ?? ThumbnailList;
+            var sourceList = sender as UIElement ?? OrganizerPageList;
             DragDrop.DoDragDrop(sourceList, _draggedPageIndices.ToArray(), DragDropEffects.Move);
             _draggedPageIndices = [];
+        }
+    }
+
+    private void OrganizerPageCard_DragOver(object sender, DragEventArgs e)
+    {
+        bool validDrop = e.Data.GetDataPresent(typeof(int[])) ||
+            (e.Data.GetDataPresent(DataFormats.FileDrop) &&
+             e.Data.GetData(DataFormats.FileDrop) is string[] paths &&
+             paths.Any(path => string.Equals(System.IO.Path.GetExtension(path), ".pdf", StringComparison.OrdinalIgnoreCase)));
+        if (validDrop && sender is Border card)
+        {
+            card.BorderBrush = (Brush)FindResource("AccentBrush");
+            card.BorderThickness = new Thickness(2);
+        }
+    }
+
+    private void OrganizerPageCard_DragLeave(object sender, DragEventArgs e)
+    {
+        if (sender is Border card)
+        {
+            card.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
+            card.BorderThickness = new Thickness(1);
         }
     }
 
@@ -2309,9 +2334,13 @@ public partial class MainWindow : Window
     private async void Thumb_Drop(object sender, DragEventArgs e)
     {
         var targetItem = FindAncestor<ListBoxItem>((DependencyObject)e.OriginalSource);
-        int insertAt = targetItem?.DataContext is PdfPageViewModel targetPage
-            ? targetPage.PageIndex
-            : ViewModel.ActiveTab?.PageCount ?? 0;
+        int insertAt = ViewModel.ActiveTab?.PageCount ?? 0;
+        if (targetItem?.DataContext is PdfPageViewModel targetPage)
+        {
+            var pointer = e.GetPosition(targetItem);
+            insertAt = targetPage.PageIndex +
+                (pointer.X >= targetItem.ActualWidth / 2 ? 1 : 0);
+        }
 
         if (e.Data.GetDataPresent(DataFormats.FileDrop) &&
             e.Data.GetData(DataFormats.FileDrop) is string[] droppedFiles)
@@ -2329,8 +2358,8 @@ public partial class MainWindow : Window
 
         if (!e.Data.GetDataPresent(typeof(int[]))) return;
         var sourceIndices = (int[])e.Data.GetData(typeof(int[]));
-        if (targetItem?.DataContext is PdfPageViewModel pageTarget)
-            await ViewModel.ReorderPagesAsync(sourceIndices, pageTarget.PageIndex);
+        if (ViewModel.ActiveTab is not null)
+            await ViewModel.ReorderPagesAsync(sourceIndices, insertAt);
         e.Handled = true;
     }
 
