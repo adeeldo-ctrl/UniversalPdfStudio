@@ -75,6 +75,7 @@ public partial class PdfPageCanvas : UserControl
     public event Action<PdfPageViewModel, PageAnnotation>? AnnotationCreated;
     public event Action<PageAnnotation>? AnnotationSelected;
     public event Action<PageAnnotation>? AnnotationChanged;
+    public event Action<PageAnnotation>? AnnotationGestureStarted;
     public event Action<PageAnnotation>? InlineTextEditorFocused;
     public event Action<PdfPageViewModel, Point>? ImagePlacementRequested;
     public event Action<PdfPageViewModel, Point>? SignaturePlacementRequested;
@@ -555,6 +556,7 @@ public partial class PdfPageCanvas : UserControl
             Dictionary<PageAnnotation, Rect> origins = [];
             handle.DragStarted += (_, _) =>
             {
+                if (selected.Count > 0) AnnotationGestureStarted?.Invoke(selected[0]);
                 startLeft = selected.Min(item => item.X);
                 startTop = selected.Min(item => item.Y);
                 startWidth = selected.Max(item => item.X + item.Width) - startLeft;
@@ -800,6 +802,7 @@ public partial class PdfPageCanvas : UserControl
                     BorderThickness = new Thickness(0.8),
                     ToolTip = isLineLike ? "Drag endpoint" : "Resize object"
                 };
+                handle.DragStarted += (_, _) => AnnotationGestureStarted?.Invoke(ann);
                 handle.DragDelta += (_, e) =>
                 {
                     // Thumb deltas are reported in rendered DIPs. Convert them back to
@@ -817,6 +820,7 @@ public partial class PdfPageCanvas : UserControl
         Point dragStart = default;
         Dictionary<PageAnnotation, Point> dragOrigins = [];
         bool dragging = false;
+        bool gestureSnapshotRequested = false;
 
         host.MouseLeftButtonDown += (_, e) =>
         {
@@ -911,6 +915,7 @@ public partial class PdfPageCanvas : UserControl
 
             Focus();
             dragging = true;
+            gestureSnapshotRequested = false;
             dragStart = e.GetPosition(AnnotationLayer);
             List<PageAnnotation> moving = ann.IsSelected
                 ? _vm?.Annotations.Where(candidate => candidate.IsSelected).ToList() ?? new List<PageAnnotation> { ann }
@@ -926,6 +931,11 @@ public partial class PdfPageCanvas : UserControl
             var cur = e.GetPosition(AnnotationLayer);
             double dx = cur.X - dragStart.X;
             double dy = cur.Y - dragStart.Y;
+            if (!gestureSnapshotRequested && (Math.Abs(dx) > 1.5 || Math.Abs(dy) > 1.5))
+            {
+                AnnotationGestureStarted?.Invoke(ann);
+                gestureSnapshotRequested = true;
+            }
             foreach (var pair in dragOrigins)
             {
                 var item = pair.Key;
@@ -938,6 +948,7 @@ public partial class PdfPageCanvas : UserControl
         {
             if (!dragging) return;
             dragging = false;
+            gestureSnapshotRequested = false;
             host.ReleaseMouseCapture();
             var changed = dragOrigins.Keys.Where(item =>
                 Math.Abs(item.X - dragOrigins[item].X) > 1.5 ||
