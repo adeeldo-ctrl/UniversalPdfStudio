@@ -1027,11 +1027,13 @@ public static class OfficeConversionService
         bodyFont.Append(new S.FontName { Val = "Aptos" });
         bodyFont.Append(new S.FontSize { Val = 10D });
         fonts.Append(bodyFont);
+        // Heading emphasis must remain monochrome: do not introduce a theme
+        // color when the source PDF itself uses black text on a white page.
         var headingFont = new S.Font();
         headingFont.Append(new S.Bold());
-        headingFont.Append(new S.FontName { Val = "Aptos Display" });
+        headingFont.Append(new S.FontName { Val = "Aptos" });
         headingFont.Append(new S.FontSize { Val = 12D });
-        headingFont.Append(new S.Color { Rgb = "FF17365D" });
+        headingFont.Append(new S.Color { Rgb = "FF000000" });
         fonts.Append(headingFont);
         fonts.Count = (uint)fonts.ChildElements.Count;
 
@@ -1042,14 +1044,8 @@ public static class OfficeConversionService
         var gray125 = new S.Fill();
         gray125.Append(new S.PatternFill { PatternType = S.PatternValues.Gray125 });
         fills.Append(gray125);
-        var headingFill = new S.Fill();
-        headingFill.Append(new S.PatternFill
-        {
-            PatternType = S.PatternValues.Solid,
-            ForegroundColor = new S.ForegroundColor { Rgb = "FFEAF2F8" },
-            BackgroundColor = new S.BackgroundColor { Indexed = 64U }
-        });
-        fills.Append(headingFill);
+        // Keep heading cells on the same white/no-fill background as body cells.
+        // The heading distinction is typography only (bold), not a decorative color band.
         fills.Count = (uint)fills.ChildElements.Count;
 
         var borders = new S.Borders();
@@ -1082,10 +1078,9 @@ public static class OfficeConversionService
         cellFormats.Append(new S.CellFormat
         {
             FontId = 1U,
-            FillId = 2U,
+            FillId = 0U,
             BorderId = 1U,
             ApplyFont = true,
-            ApplyFill = true,
             ApplyBorder = true
         });
         cellFormats.Count = (uint)cellFormats.ChildElements.Count;
