@@ -13,6 +13,10 @@
 - Use free/open-source resources where practical; avoid paid dependencies and unnecessary bloat.
 - Keep the interface responsive on the supported Windows display sizes and DPI settings.
 
+## Global tool-exit and view-restoration rule
+
+Every document tool must have a predictable exit path. Pressing **Escape** cancels an in-progress drawing gesture and exits the active tool in the same action (unless an open popup is being dismissed or an Edit PDF unsaved-changes decision is still pending). The app then clears stale tool-radio states, restores the default **Select** tool, releases temporary space-pan/mouse capture and override-cursor state owned by the window, and returns to the normal document view. If no document is open, it returns to Home. Tool exit must not discard committed edits or bypass the existing unsaved-edit confirmation. Dialogs and modal workspaces must also expose a clear Cancel/Close route.
+
 ## Work packages
 
 ### 1. Global application shell and navigation
@@ -95,6 +99,7 @@
 
 ### 11. Usability, accessibility, and responsive layout
 - [ ] Make all important workflows keyboard accessible with visible focus and consistent shortcuts.
+- [x] Add a centralized Escape path for active document tools: cancel a live gesture, restore Select mode, clear stale tool toggles, release temporary pan/capture/cursor state, and return to the normal PDF view (source integration committed; runtime test pending).
 - [ ] Add accessible names/tooltips to icon controls and maintain readable contrast.
 - [ ] Handle minimum window size, resizing, high-DPI scaling, and 100–200% display scaling without clipped controls.
 - [ ] Use scrollable tool panels and adaptive compact layouts instead of hiding actions off-screen.
@@ -133,8 +138,8 @@ The current feature-branch implementation reuses existing PDF EDITOR capabilitie
 | 8. Properties panel | Existing hide/show inspector and contextual property controls retained. |
 | 9. Visual design system | Existing shared theme resources, button styles, navigation styles, and workspace cards retained; workspace cards now provide a restrained accent-border hover state. |
 | 10. Motion | Added short easing-based workspace fade and sidebar-width transitions, plus subtle card hover movement. The session-level **Reduce motion** option now also disables left/right panel animations. |
-| 11. Usability/accessibility | Added a keyboard-shortcut guide, fit-page/theme/reduced-motion actions, keyboard-focus outline for navigation, accessible workspace-card names/help text, and common synonym matching in tool search. Existing keyboard commands, tooltips, collapsible navigation, and scrollable panels retained. |
-| 12. Reliability/regression | Existing PDF editing regression tests and command handlers retained. No export/conversion engine changes were made. Runtime and export regression tests have not been run in this implementation pass. |
+| 11. Usability/accessibility | Added a keyboard-shortcut guide, fit-page/theme/reduced-motion actions, keyboard-focus outline for navigation, accessible workspace-card names/help text, common synonym matching in tool search, and centralized Escape-based tool exit/view restoration. Existing keyboard commands, tooltips, collapsible navigation, and scrollable panels retained. |
+| 12. Reliability/regression | Existing PDF editing regression tests and command handlers retained. Escape now clears stale tool state and window-owned transient input capture; reduced-motion navigation avoids duplicate workspace transitions. No export/conversion engine changes were made. Runtime and export regression tests have not been run in this implementation pass. |
 | 13. Acceptance/delivery | This progress report is recorded here. No build, EXE, installer, merge, or release has been generated. Final runtime acceptance remains pending user authorization. |
 
 ### Commits in this UI implementation pass
@@ -149,10 +154,12 @@ The current feature-branch implementation reuses existing PDF EDITOR capabilitie
 - `e38b2fa` — expanded All Tools and Comment & Review workspaces.
 - `22d2ef7` — refined filtered results and Compare navigation.
 - `82c909e` — keyboard-focus outline for navigation items.
+- `4c563f6` — Escape exits active tools, cancels live gestures, and restores Select/document view.
+- `19922fa` — avoid duplicate Accessibility workspace transitions when toggling reduced motion.
 
 ### Verification boundary
 
-The changes above were committed to the feature branch through GitHub. Source-level consistency was checked for the new navigation names and workspace handlers. **No compilation, automated test run, manual GUI test, export test, or visual DPI/theme acceptance has been performed.** The application must not be described as runtime-verified until those checks are authorized and completed.
+The changes above were committed to the feature branch through GitHub. Source-level consistency was checked for navigation/workspace handlers and the Escape exit path. **No compilation, automated test run, manual GUI test, export test, or visual DPI/theme acceptance has been performed.** The application must not be described as runtime-verified until those checks are authorized and completed.
 
 ## Implementation rules
 
