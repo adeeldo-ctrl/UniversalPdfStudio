@@ -143,9 +143,21 @@ public partial class PdfPageCanvas : UserControl
                 return;
             }
 
-            if (SelectedAnnotation is not null)
+            if (SelectedAnnotation is not null || _groupSelection.Count > 0)
             {
+                _isUpdatingGroupSelection = true;
+                try
+                {
+                    foreach (var item in _groupSelection)
+                        item.IsSelected = false;
+                    _groupSelection.Clear();
+                }
+                finally
+                {
+                    _isUpdatingGroupSelection = false;
+                }
                 AnnotationSelected?.Invoke(null!);
+                RebuildAnnotationLayer();
                 Focus();
                 e.Handled = true;
             }
