@@ -988,104 +988,122 @@
             </Border>
             <Border x:Name="OrganizePagesPanel" Grid.Column="1" Visibility="Collapsed"
                     AllowDrop="True" DragOver="OrganizerPanel_DragOver" Drop="OrganizerPanel_Drop"
-                    Background="{DynamicResource BgPrimaryBrush}" Padding="26,22">
+                    Background="{DynamicResource BgPrimaryBrush}" Padding="24,20">
                 <DockPanel LastChildFill="True">
-                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,16">
-                        <TextBlock Text="Organize Pages" FontSize="25" FontWeight="Bold"
-                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
-                        <TextBlock Text="Reorder pages by dragging thumbnails. Drop PDF files anywhere in this workspace to insert them at the selected position (or at the end)."
-                                   Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,5,0,12"/>
-                        <WrapPanel>
-                            <Button Content="↶ Rotate selected" Style="{StaticResource ToolbarButtonStyle}" Click="RotateSelectedPagesLeft_Click"/>
-                            <Button Content="↷ Rotate selected" Style="{StaticResource ToolbarButtonStyle}" Click="RotateSelectedPagesRight_Click"/>
-                            <Button Content="Resize selected: A4" Style="{StaticResource ToolbarButtonStyle}" Click="ResizeSelectedPagesA4_Click"/>
-                            <Button Content="Fit content to A4" Style="{StaticResource ToolbarButtonStyle}" Click="ResizeSelectedPagesFitA4_Click"
-                                    ToolTip="Scale all content proportionally to fit inside A4; margins may remain."/>
-                            <Button Content="Fill A4 (crop overflow)" Style="{StaticResource ToolbarButtonStyle}" Click="ResizeSelectedPagesFillA4_Click"
-                                    ToolTip="Scale content proportionally to cover A4; content outside the page is clipped."/>
-                            <Button Content="Fit custom..." Style="{StaticResource ToolbarButtonStyle}" Click="ResizeSelectedPagesFitCustom_Click"/>
-                            <Button Content="Fill custom..." Style="{StaticResource ToolbarButtonStyle}" Click="ResizeSelectedPagesFillCustom_Click"/>
-                            <Button Content="A3" Style="{StaticResource ToolbarButtonStyle}" Click="ResizeSelectedPagesA3_Click"/>
-                            <Button Content="Letter" Style="{StaticResource ToolbarButtonStyle}" Click="ResizeSelectedPagesLetter_Click"/>
-                            <Button Content="Legal" Style="{StaticResource ToolbarButtonStyle}" Click="ResizeSelectedPagesLegal_Click"/>
-                            <Button Content="Custom size..." Style="{StaticResource ToolbarButtonStyle}" Click="ResizeSelectedPagesCustom_Click"/>
-                            <Button Content="Crop selected..." Style="{StaticResource ToolbarButtonStyle}" Click="CropSelectedPages_Click"/>
-                            <Button Content="Reset crop selected" Style="{StaticResource ToolbarButtonStyle}" Click="ResetCropSelectedPages_Click"/>
-                            <Button Content="↑ Move up" Style="{StaticResource ToolbarButtonStyle}" Click="MoveUp_Click"/>
-                            <Button Content="↓ Move down" Style="{StaticResource ToolbarButtonStyle}" Click="MoveDown_Click"/>
-                            <Button Content="Select all" Style="{StaticResource ToolbarButtonStyle}" Click="SelectAllOrganizerPages_Click"/>
-                            <Button Content="Clear selection" Style="{StaticResource ToolbarButtonStyle}" Click="ClearOrganizerSelection_Click"/>
-                            <Button Content="＋ Insert blank" Style="{StaticResource ToolbarButtonStyle}" Click="InsertPage_Click"/>
-                            <Button Content="＋ Add PDF before selected" Style="{StaticResource ToolbarButtonStyle}" Click="InsertPdfBeforeSelected_Click"
-                                    ToolTip="Insert every page from another PDF immediately before the selected page(s)."/>
-                            <Button Content="＋ Add PDF after selected" Style="{StaticResource ToolbarButtonStyle}" Click="InsertPdfAfterSelected_Click"
-                                    ToolTip="Insert every page from another PDF immediately after the selected page(s)."/>
-                            <Button Content="Duplicate selected" Style="{StaticResource ToolbarButtonStyle}" Click="DuplicatePage_Click"/>
-                            <Button Content="Replace page range from PDF" Style="{StaticResource ToolbarButtonStyle}" Click="ReplacePageFromPdf_Click" ToolTip="Replace one or more selected pages using a matching page range from another PDF."/>
-                            <Button Content="Delete page(s)" Style="{StaticResource ToolbarButtonStyle}" Click="DeleteSelectedPages_Click" ToolTip="Delete the selected thumbnails; if none are selected, delete the current page."/>
-                            <Button Content="Extract selected" Style="{StaticResource ToolbarButtonStyle}" Click="ExtractSelectedPages_Click"/>
-                            <Button Content="Split PDF" Style="{StaticResource ToolbarButtonStyle}" Click="SplitPdf_Click"/>
-                        </WrapPanel>
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+                        <DockPanel LastChildFill="False">
+                            <StackPanel DockPanel.Dock="Left">
+                                <TextBlock Text="Organize Pages" FontSize="25" FontWeight="Bold"
+                                           Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                <TextBlock Text="Select pages, drag to reorder, or right-click a page for its actions."
+                                           Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,5,0,0"/>
+                            </StackPanel>
+                            <TextBlock x:Name="OrganizerPageCountText" DockPanel.Dock="Right"
+                                       Text="{Binding ActiveTab.PageCount, StringFormat={}{0} pages}"
+                                       VerticalAlignment="Center" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" Margin="16,0,4,0"/>
+                        </DockPanel>
                     </StackPanel>
                     <Border Background="{DynamicResource BgSecondaryBrush}" BorderBrush="{DynamicResource BorderBrush}"
-                            BorderThickness="1" CornerRadius="12" Padding="14">
+                            BorderThickness="1" CornerRadius="12" Padding="12">
                         <DockPanel>
                             <TextBlock x:Name="OrganizerSelectionText" DockPanel.Dock="Bottom"
-                                       Text="Select a page" Foreground="{DynamicResource TextSecondaryBrush}"
-                                       Margin="4,12,4,0"/>
+                                       Text="Select a page — right-click for actions"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       Margin="6,12,6,2"/>
                             <ListBox x:Name="OrganizerPageList" ItemsSource="{Binding ActiveTab.Pages}"
                                      SelectedIndex="{Binding ActiveTab.CurrentPageIndex, Mode=TwoWay}"
                                      SelectionMode="Extended" AllowDrop="True"
                                      Background="Transparent" BorderThickness="0"
                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                      PreviewMouseLeftButtonDown="Thumb_MouseDown"
+                                     PreviewMouseRightButtonDown="OrganizerPage_RightButtonDown"
                                      PreviewMouseMove="Thumb_MouseMove" DragOver="Thumb_DragOver" Drop="Thumb_Drop"
                                      SelectionChanged="OrganizerPageList_SelectionChanged">
+                                <ListBox.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem Header="Insert blank page at end" Click="InsertBlankAtEnd_Click"/>
+                                        <MenuItem Header="Add PDF at end..." Click="InsertPdfAtEnd_Click"/>
+                                        <Separator/>
+                                        <MenuItem Header="Select all pages" Click="SelectAllOrganizerPages_Click"/>
+                                        <MenuItem Header="Clear selection" Click="ClearOrganizerSelection_Click"/>
+                                    </ContextMenu>
+                                </ListBox.ContextMenu>
                                 <ListBox.ItemsPanel>
                                     <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
                                 </ListBox.ItemsPanel>
                                 <ListBox.ItemContainerStyle>
                                     <Style TargetType="ListBoxItem">
                                         <Setter Property="Padding" Value="0"/>
-                                        <Setter Property="Margin" Value="7"/>
+                                        <Setter Property="Margin" Value="9"/>
                                         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                        <Setter Property="VerticalContentAlignment" Value="Stretch"/>
                                         <Setter Property="Background" Value="Transparent"/>
                                         <Setter Property="BorderThickness" Value="0"/>
                                     </Style>
                                 </ListBox.ItemContainerStyle>
                                 <ListBox.ItemTemplate>
                                     <DataTemplate>
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="76"/>
-                                                <ColumnDefinition Width="176"/>
-                                                <ColumnDefinition Width="76"/>
-                                            </Grid.ColumnDefinitions>
-                                            <Button Grid.Column="0" Content="＋ Before" Width="72" Height="38"
-                                                    Padding="0" VerticalAlignment="Center"
-                                                    Style="{StaticResource ToolbarButtonStyle}"
-                                                    ToolTip="Add every page from another PDF before this page"
-                                                    Tag="{Binding PageIndex}"
-                                                    Click="InsertPdfBeforePage_Click"/>
-                                            <Border Grid.Column="1" Padding="10" CornerRadius="9"
-                                                    Background="{DynamicResource BgSurfaceBrush}"
-                                                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
-                                                <StackPanel>
-                                                    <Border Background="White" CornerRadius="4" Padding="4">
-                                                        <Image Source="{Binding ThumbnailImage}" Height="190" Stretch="Uniform"/>
-                                                    </Border>
+                                        <Border x:Name="OrganizerPageCard" Width="204" Padding="10"
+                                                CornerRadius="10" Background="{DynamicResource BgSurfaceBrush}"
+                                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                                ContextMenuOpening="OrganizerPage_ContextMenuOpening">
+                                            <Border.ContextMenu>
+                                                <ContextMenu>
+                                                    <MenuItem Header="Insert blank page before" Click="InsertBlankPageBefore_Click"/>
+                                                    <MenuItem Header="Insert blank page after" Click="InsertBlankPageAfter_Click"/>
+                                                    <MenuItem Header="Add PDF before..." Tag="{Binding PageIndex}" Click="InsertPdfBeforePage_Click"/>
+                                                    <MenuItem Header="Add PDF after..." Tag="{Binding PageIndex}" Click="InsertPdfAfterPage_Click"/>
+                                                    <Separator/>
+                                                    <MenuItem Header="Duplicate page" Click="DuplicatePage_Click"/>
+                                                    <MenuItem Header="Replace page from PDF..." Click="ReplacePageFromPdf_Click"/>
+                                                    <Separator/>
+                                                    <MenuItem Header="Rotate selected pages">
+                                                        <MenuItem Header="Rotate left" Click="RotateSelectedPagesLeft_Click"/>
+                                                        <MenuItem Header="Rotate right" Click="RotateSelectedPagesRight_Click"/>
+                                                    </MenuItem>
+                                                    <MenuItem Header="Crop selected pages..." Click="CropSelectedPages_Click"/>
+                                                    <MenuItem Header="Reset crop" Click="ResetCropSelectedPages_Click"/>
+                                                    <MenuItem Header="Resize selected pages">
+                                                        <MenuItem Header="Fit to A4" Click="ResizeSelectedPagesFitA4_Click"/>
+                                                        <MenuItem Header="Fill A4 (crop overflow)" Click="ResizeSelectedPagesFillA4_Click"/>
+                                                        <MenuItem Header="A3" Click="ResizeSelectedPagesA3_Click"/>
+                                                        <MenuItem Header="Letter" Click="ResizeSelectedPagesLetter_Click"/>
+                                                        <MenuItem Header="Legal" Click="ResizeSelectedPagesLegal_Click"/>
+                                                        <MenuItem Header="Custom size..." Click="ResizeSelectedPagesCustom_Click"/>
+                                                    </MenuItem>
+                                                    <Separator/>
+                                                    <MenuItem Header="Extract selected pages..." Click="ExtractSelectedPages_Click"/>
+                                                    <MenuItem Header="Delete selected pages" Click="DeleteSelectedPages_Click"/>
+                                                    <Separator/>
+                                                    <MenuItem Header="Select all pages" Click="SelectAllOrganizerPages_Click"/>
+                                                    <MenuItem Header="Clear selection" Click="ClearOrganizerSelection_Click"/>
+                                                </ContextMenu>
+                                            </Border.ContextMenu>
+                                            <StackPanel>
+                                                <Border Background="#FFF4F5F7" CornerRadius="5" Padding="5">
+                                                    <Image Source="{Binding ThumbnailImage}" Height="220" Stretch="Uniform"/>
+                                                </Border>
+                                                <DockPanel Margin="2,10,2,0">
                                                     <TextBlock Text="{Binding PageNumber, StringFormat='Page {0}'}"
-                                                               HorizontalAlignment="Center" FontWeight="SemiBold"
-                                                               Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,8,0,0"/>
-                                                </StackPanel>
-                                            </Border>
-                                            <Button Grid.Column="2" Content="＋ After" Width="72" Height="38"
-                                                    Padding="0" VerticalAlignment="Center"
-                                                    Style="{StaticResource ToolbarButtonStyle}"
-                                                    ToolTip="Add every page from another PDF after this page"
-                                                    Tag="{Binding PageIndex}"
-                                                    Click="InsertPdfAfterPage_Click"/>
-                                        </Grid>
+                                                               FontWeight="SemiBold" FontSize="12"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                    <TextBlock Text="⋮" FontSize="16" FontWeight="Bold"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                                               HorizontalAlignment="Right" ToolTip="Right-click for page actions"/>
+                                                </DockPanel>
+                                            </StackPanel>
+                                        </Border>
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding RelativeSource={RelativeSource AncestorType=ListBoxItem}, Path=IsSelected}" Value="True">
+                                                <Setter TargetName="OrganizerPageCard" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                                <Setter TargetName="OrganizerPageCard" Property="BorderThickness" Value="2"/>
+                                                <Setter TargetName="OrganizerPageCard" Property="Background" Value="{DynamicResource BgSecondaryBrush}"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding RelativeSource={RelativeSource AncestorType=ListBoxItem}, Path=IsMouseOver}" Value="True">
+                                                <Setter TargetName="OrganizerPageCard" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
                                     </DataTemplate>
                                 </ListBox.ItemTemplate>
                             </ListBox>
