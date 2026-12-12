@@ -594,7 +594,6 @@ public partial class PdfPageCanvas : UserControl
                 RebuildAnnotationLayer();
             };
             Panel.SetZIndex(handle, 31);
-            frame.Child = null;
             // Handles are attached to the page canvas so their positions follow the
             // union bounds rather than any one annotation's local rectangle.
             var positioned = new Grid { Width = width, Height = height, IsHitTestVisible = true };
@@ -948,6 +947,8 @@ public partial class PdfPageCanvas : UserControl
             {
                 foreach (var item in changed)
                     AnnotationChanged?.Invoke(item);
+                if (changed.Count > 1)
+                    RebuildAnnotationLayer();
                 // A one-shot Move Content action returns to the normal Select tool
                 // as soon as the drag finishes, rather than leaving move mode armed.
                 if (ActiveTool == ToolMode.MoveContent)
