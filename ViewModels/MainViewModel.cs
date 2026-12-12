@@ -851,21 +851,37 @@ public sealed class MainViewModel : ObservableObject
     public void DeleteSelectedAnnotation()
     {
         if (ActiveTab?.SelectedAnnotation is not { } sel) return;
-        PushUndoSnapshot();
 
-        if (sel.Type is AnnotationType.EditedText or AnnotationType.EditedImage && sel.OriginalBounds is not null)
+        var page = sel.PageIndex >= 0 && sel.PageIndex < ActiveTab.Pages.Count
+            ? ActiveTab.Pages[sel.PageIndex]
+            : null;
+        if (page is null) return;
+
+        // A Ctrl+click group is deleted as one undoable operation. If no group is
+        // active, preserve the normal single-object delete behavior.
+        var targets = page.Annotations.Where(item => item.IsSelected).ToList();
+        if (targets.Count == 0)
+            targets.Add(sel);
+
+        PushUndoSnapshot();
+        foreach (var target in targets)
         {
-            // Mark as deleted replacement so original PDF item stays covered cleanly
-            sel.IsDeletedReplacement = true;
-            sel.Text = string.Empty;
-            sel.ImageBytes = null;
-            ActiveTab.SelectedAnnotation = null;
+            target.IsSelected = false;
+            if (target.Type is AnnotationType.EditedText or AnnotationType.EditedImage &&
+                target.OriginalBounds is not null)
+            {
+                // Keep the original PDF item covered while removing its replacement.
+                target.IsDeletedReplacement = true;
+                target.Text = string.Empty;
+                target.ImageBytes = null;
+            }
+            else
+            {
+                page.Annotations.Remove(target);
+            }
         }
-        else if (sel.PageIndex >= 0 && sel.PageIndex < ActiveTab.Pages.Count)
-        {
-            ActiveTab.Pages[sel.PageIndex].Annotations.Remove(sel);
-            ActiveTab.SelectedAnnotation = null;
-        }
+
+        ActiveTab.SelectedAnnotation = null;
     }
 
     public void PlaceImageAt(PdfPageViewModel page, Point pos)
