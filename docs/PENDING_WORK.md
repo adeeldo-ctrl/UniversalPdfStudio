@@ -192,3 +192,12 @@ Commit: `26672695807cffd50c47465110f06b1a20d02969`.
 
 
 - Batch processing now also supports applying a supplied enabled text/image watermark through the existing tagged-watermark engine, preserving editability/removal metadata rather than flattening it into the source page.
+
+
+### Batch PDF workspace continuation (13 December 2026)
+
+- Added a Batch PDF Processing dialog and exposed it from All Tools.
+- Supports multi-file rotation, page numbering, compression, and text watermarking. Users can add multiple PDFs, remove selected files, clear the queue, choose an output folder, and monitor progress.
+- Processing runs off the UI thread. Cancellation stops between files; completed outputs remain, while original PDFs are never modified.
+- The service creates new output files without overwriting existing files and reports individual file failures. The dialog summarizes success/failure counts and lists failure messages.
+- Source-only implementation. No build, automated tests, or Windows GUI run has been performed; OCR/protection batch actions and a detailed successful-output list remain pending.
