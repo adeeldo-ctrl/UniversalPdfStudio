@@ -1,0 +1,127 @@
+# Premium Adobe-Style PDF Editor UI — Implementation Scope
+
+**Target branch:** `feature/premium-hybrid-workspaces`  
+**Status:** Approved scope definition; implementation not started in this document update.  
+**Reference direction:** Adobe Acrobat Pro-style information architecture and workflow clarity, without copying Adobe branding or assets.
+
+## Product goals
+
+- Make PDF EDITOR feel like a polished professional desktop application.
+- Keep common tasks discoverable in one or two clear actions.
+- Organize tools by user intent instead of exposing long, confusing menus.
+- Preserve existing PDF editing, document handling, and working export/conversion behavior.
+- Use free/open-source resources where practical; avoid paid dependencies and unnecessary bloat.
+- Keep the interface responsive on the supported Windows display sizes and DPI settings.
+
+## Work packages
+
+### 1. Global application shell and navigation
+- [ ] Introduce a consistent Home/Tools workspace shell with a compact left navigation rail and expandable tool panel.
+- [ ] Group tools into clear categories: Home, All Tools, Edit, Export & Convert, Organize Pages, Create, Comment & Review, Scan & OCR, Protect & Sign, Forms, Compare, and Accessibility.
+- [ ] Add a searchable tool finder with live filtering, category labels, keyboard navigation, and clear empty-state messaging.
+- [ ] Keep File, Edit, View, Window, and Help commands predictable; move frequently used actions out of deep menus.
+- [ ] Provide clear active-workspace indication, selected tool state, tooltips, and shortcut hints.
+- [ ] Support collapsing/expanding the navigation without losing the current document or workspace state.
+
+### 2. Home and document start experience
+- [ ] Create a useful Home screen with Open File, recent documents, pinned/favourite tools, and common task shortcuts.
+- [ ] Show recent-file name, location, last-opened date, and missing-file state without exposing unnecessary clutter.
+- [ ] Add clear drag-and-drop and browse-to-open affordances.
+- [ ] Provide a clean empty-document state and a clear route back to the open PDF.
+- [ ] Keep recent-file actions safe: open, reveal in folder, remove from recent list; never delete the source file from a recent-list action.
+
+### 3. Export & Convert workspace — high priority
+- [ ] Give Export & Convert its own prominent navigation entry and dedicated workspace.
+- [ ] Split actions into intuitive directions: Export from PDF and Create PDF from other files.
+- [ ] Present format tiles for Word, Excel, PowerPoint, JPEG, PNG, and other currently supported formats, with short plain-language descriptions.
+- [ ] Show source format, target format, page/range selection, output location, file naming, and relevant format options in a consistent order.
+- [ ] Use contextual options: only show settings relevant to the chosen format; place advanced options behind an optional Advanced section.
+- [ ] Make fidelity expectations explicit (editable content vs page-image/visual output); do not promise exact layout preservation where the format or source cannot support it.
+- [ ] Show a clear progress state, current file/page, cancellation where safe, completion summary, output path, and per-file errors for batch operations.
+- [ ] Keep the current working export/conversion service paths and defaults intact unless a specific defect is demonstrated.
+- [ ] Add regression coverage for each existing export direction before changing its UI wiring.
+
+### 4. Organize Pages workspace
+- [ ] Provide a visual page-thumbnail grid/filmstrip with multi-select and clear selected-page count.
+- [ ] Make rotate, delete, insert, extract, replace, move, duplicate, crop, split, and combine easy to discover.
+- [ ] Support drag-to-reorder with visible insertion feedback and undoable operations.
+- [ ] Provide clear page-range entry and selection summaries for bulk operations.
+- [ ] Confirm destructive operations and make their scope explicit before applying.
+- [ ] Preserve page order, page boxes, bookmarks, and document integrity wherever supported.
+
+### 5. Edit PDF workspace
+- [ ] Keep Select, Edit Text, Add Text, Image, Link, and object tools grouped in a predictable contextual toolbar.
+- [ ] Show contextual formatting controls only when a compatible object is selected.
+- [ ] Make selection boundaries, handles, move/resize/rotate actions, and keyboard shortcuts visually clear.
+- [ ] Keep the properties panel synchronized with the current selection and avoid changing unrelated objects.
+- [ ] Keep existing caret, typing, movement, resize, rotation, and undo/redo work intact.
+- [ ] Make OCR-on-scan prompts and scanning progress clear, cancellable, and non-blocking where practical.
+
+### 6. Comment, review, compare, and collaboration tools
+- [ ] Group highlight, underline, strikeout, note, drawing, stamps, and review markup in one workspace.
+- [ ] Make Compare PDFs discoverable, with a clear two-file selection flow and readable difference summary.
+- [ ] Provide page navigation between differences and distinguish text, image, and layout changes where the comparison engine supports them.
+- [ ] Make comments/annotations easy to show, hide, select, and navigate.
+
+### 7. Create, forms, protect, sign, and document tools
+- [ ] Group create-from-blank, images-to-PDF, combine, and supported file-to-PDF actions.
+- [ ] Give form field editing/filling a dedicated and clearly labelled area.
+- [ ] Group password protection, permissions, signature placement, and certificate-backed signing separately; accurately distinguish visual signatures from digital certificate signing.
+- [ ] Place metadata, bookmarks, attachments, page numbering, watermark, flattening, and document properties under clear document tools.
+- [ ] Show unsupported PDF features with an explanation rather than silently implying full support.
+
+### 8. Contextual right properties panel
+- [ ] Use one consistent right panel for selected object properties, page properties, document information, and tool options.
+- [ ] Change panel contents according to the active selection/workspace; avoid unrelated always-visible controls.
+- [ ] Provide sensible grouping, labels, units, defaults, validation, and reset actions.
+- [ ] Let users hide/show the panel and restore it without losing their current selection.
+
+### 9. Visual design system
+- [ ] Standardize spacing, typography, icon sizes, button heights, corner radii, borders, shadows, and focus states.
+- [ ] Establish clear hierarchy between primary, secondary, tertiary, destructive, and disabled actions.
+- [ ] Use consistent iconography and concise labels; avoid ambiguous icon-only controls unless tooltips and accessible names are present.
+- [ ] Polish light and dark/hybrid themes with consistent contrast and semantic colors.
+- [ ] Ensure empty, loading, disabled, error, warning, success, and no-results states look intentional.
+- [ ] Keep branding restrained and professional; do not imitate Adobe logos, names, or proprietary artwork.
+
+### 10. Motion and micro-interactions
+- [ ] Add subtle, consistent transitions for workspace changes, navigation expansion, panels, dialogs, tool selection, and page-thumbnail interactions.
+- [ ] Use short easing-based animations; avoid long delays, excessive bounce, flashing, or motion that slows down work.
+- [ ] Add clear hover, pressed, selected, focus, drag-over, drop-target, and disabled feedback.
+- [ ] Animate progress only when work is genuinely running; show determinate progress when available and an honest indeterminate state otherwise.
+- [ ] Keep animations interruptible and avoid starting duplicate storyboards during rapid navigation.
+- [ ] Respect Windows reduced-motion/accessibility preferences where available and provide a way to reduce decorative motion.
+- [ ] Ensure animation does not steal keyboard focus, break mouse capture, or cause layout jumps/flicker.
+
+### 11. Usability, accessibility, and responsive layout
+- [ ] Make all important workflows keyboard accessible with visible focus and consistent shortcuts.
+- [ ] Add accessible names/tooltips to icon controls and maintain readable contrast.
+- [ ] Handle minimum window size, resizing, high-DPI scaling, and 100–200% display scaling without clipped controls.
+- [ ] Use scrollable tool panels and adaptive compact layouts instead of hiding actions off-screen.
+- [ ] Keep labels understandable for non-technical users and explain advanced settings in plain language.
+
+### 12. Reliability, performance, and regression protection
+- [ ] Audit every visible action for a real command, correct enablement, validation, progress, cancellation, error handling, and undo behavior.
+- [ ] Avoid UI-thread blocking for long-running OCR, comparison, conversion, and batch operations.
+- [ ] Preserve source files; write outputs safely and avoid accidental overwrite.
+- [ ] Add UI/view-model tests for navigation state, tool search, workspace switching, panel visibility, and export option selection where testable.
+- [ ] Add export regression tests for existing supported formats and directions; do not refactor working conversion engines as part of a visual-only pass.
+- [ ] Verify no workspace switch loses unsaved document edits or the active tab.
+
+### 13. Consolidated acceptance and delivery
+- [ ] Review every workspace at normal and compact window sizes and common Windows DPI settings.
+- [ ] Verify light and dark/hybrid themes, keyboard-only navigation, focus order, and reduced-motion behavior.
+- [ ] Verify export/convert workflows against representative PDFs and Office/image files, including output naming, page ranges, progress, errors, and fidelity messaging.
+- [ ] Verify Organize, Edit, Compare, OCR, forms, Protect & Sign, and Home navigation without regressions.
+- [ ] Run the relevant automated tests and one consolidated Release x64 build only after implementation is complete and the user explicitly authorizes the build.
+- [ ] Record actual test/build results and known limitations; do not claim visual or runtime verification without performing it.
+- [ ] Do not merge into `main` or create a release installer without separate user approval.
+
+## Implementation rules
+
+1. Implement the whole scope in cohesive work packages; do not spend the entire phase polishing one isolated button.
+2. Preserve existing working export/conversion behavior. UI reorganization must call the existing proven commands unless tests demonstrate a defect.
+3. Prefer free/open-source assets and dependencies; keep the app offline-capable and avoid telemetry or external service requirements.
+4. Do not add decorative animations that compromise responsiveness, accessibility, or editing precision.
+5. Do not generate builds, EXEs, installers, or run a final build until the user explicitly approves after implementation.
+6. Keep the existing seven PDF editing interaction improvements intact.
