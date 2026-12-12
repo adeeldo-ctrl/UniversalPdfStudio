@@ -354,3 +354,5 @@ Run: https://github.com/adeeldo-ctrl/UniversalPdfStudio/actions/runs/48260992491
 
 - [ ] PDF → Excel: confirm duplicate selected page indices produce unique worksheets and invalid/empty page selections show a clear error before creating an output file.
 - [ ] PDF → Excel: verify both editable-cell and visual/image export modes in Microsoft Excel and LibreOffice Calc.
+
+- [ ] Edited-text overlay clipping: replace a word with text wider and taller than its original bounds; verify saved output clips replacement ink to the editable box and never paints over neighbouring objects. Deliberately resize the box and verify the newly exposed area is available; verify Added Text remains unaffected.
