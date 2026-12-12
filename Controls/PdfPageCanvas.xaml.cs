@@ -511,8 +511,9 @@ public partial class PdfPageCanvas : UserControl
         double bottom = selected.Max(item => item.Y + item.Height);
         double width = Math.Max(4, right - left);
         double height = Math.Max(4, bottom - top);
-        double minGroupWidth = Math.Min(selected.Any(item => item.IsTextType) ? 160 : 12, Math.Min(_vm.WidthPt, width));
-        double minGroupHeight = Math.Min(selected.Any(item => item.IsTextType) ? 30 : 12, Math.Min(_vm.HeightPt, height));
+        // Avoid forcing small native text selections to jump to a large fixed size.
+        double minGroupWidth = Math.Min(selected.Any(item => item.IsTextType) ? 24 : 12, Math.Min(_vm.WidthPt, width));
+        double minGroupHeight = Math.Min(selected.Any(item => item.IsTextType) ? 12 : 12, Math.Min(_vm.HeightPt, height));
 
         var frame = new Border
         {
@@ -587,8 +588,8 @@ public partial class PdfPageCanvas : UserControl
                     var origin = pair.Value;
                     item.X = newLeft + (origin.X - startLeft) * sx;
                     item.Y = newTop + (origin.Y - startTop) * sy;
-                    item.Width = Math.Max(item.IsTextType ? 160 : 12, origin.Width * sx);
-                    item.Height = Math.Max(item.IsTextType ? 30 : 12, origin.Height * sy);
+                    item.Width = Math.Max(item.IsTextType ? Math.Min(24, Math.Max(8, origin.Width)) : 12, origin.Width * sx);
+                    item.Height = Math.Max(item.IsTextType ? Math.Min(12, Math.Max(8, origin.Height)) : 12, origin.Height * sy);
                 }
             };
             handle.DragCompleted += (_, _) =>
