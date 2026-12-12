@@ -511,8 +511,8 @@ public partial class PdfPageCanvas : UserControl
         double bottom = selected.Max(item => item.Y + item.Height);
         double width = Math.Max(4, right - left);
         double height = Math.Max(4, bottom - top);
-        double minGroupWidth = Math.Min(selected.Any(item => item.IsTextType) ? 160 : 12, _vm.WidthPt);
-        double minGroupHeight = Math.Min(selected.Any(item => item.IsTextType) ? 30 : 12, _vm.HeightPt);
+        double minGroupWidth = Math.Min(selected.Any(item => item.IsTextType) ? 160 : 12, Math.Min(_vm.WidthPt, width));
+        double minGroupHeight = Math.Min(selected.Any(item => item.IsTextType) ? 30 : 12, Math.Min(_vm.HeightPt, height));
 
         var frame = new Border
         {
