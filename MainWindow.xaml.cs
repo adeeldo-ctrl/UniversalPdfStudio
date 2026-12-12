@@ -370,8 +370,7 @@ public partial class MainWindow : Window
                     AddWorkspaceCard("★", System.IO.Path.GetFileName(capturedPath), GetFileMetadata(capturedPath),
                         "Open pinned", (_, _) =>
                         {
-                            NavViewPdf.IsChecked = true;
-                            _ = ViewModel.OpenExternalFilesAsync(new[] { capturedPath });
+                            _ = OpenHomeFileAsync(capturedPath);
                         },
                         "Unpin", (_, _) =>
                         {
@@ -387,8 +386,7 @@ public partial class MainWindow : Window
                     var recentCard = AddWorkspaceCard("PDF", System.IO.Path.GetFileName(capturedPath), GetFileMetadata(capturedPath),
                         "Open recent", (_, _) =>
                         {
-                            NavViewPdf.IsChecked = true;
-                            _ = ViewModel.OpenExternalFilesAsync(new[] { capturedPath });
+                            _ = OpenHomeFileAsync(capturedPath);
                         },
                         "Pin", (_, _) =>
                         {
@@ -515,14 +513,32 @@ public partial class MainWindow : Window
         try
         {
             var info = new FileInfo(path);
+            if (!info.Exists)
+                return $"File unavailable · {path}\\nIt may have been moved or deleted. Remove it from Home if no longer needed.";
+
             string fileType = info.Extension.TrimStart('.').ToUpperInvariant();
             double sizeKb = info.Length / 1024d;
-            return $"{fileType} · {sizeKb:N0} KB · Modified {info.LastWriteTime:dd MMM yyyy}\n{ViewModel.GetLastOpenedLabel(path)}";
+            return $"{fileType} · {sizeKb:N0} KB · Modified {info.LastWriteTime:dd MMM yyyy}\\n{info.DirectoryName}\\n{ViewModel.GetLastOpenedLabel(path)}";
         }
         catch
         {
-            return path;
+            return $"File details unavailable\\n{path}";
         }
+    }
+
+    private async Task OpenHomeFileAsync(string path)
+    {
+        if (!File.Exists(path))
+        {
+            MessageBox.Show(this,
+                $"This file is no longer available at its saved location:\\n\\n{path}\\n\\nYou can remove the stale entry from Home without deleting any file.",
+                "File not found", MessageBoxButton.OK, MessageBoxImage.Information);
+            ViewModel.StatusMessage = "The recent or pinned file is missing. Its Home entry was kept unchanged.";
+            return;
+        }
+
+        NavViewPdf.IsChecked = true;
+        await ViewModel.OpenExternalFilesAsync(new[] { path });
     }
 
     private Border AddWorkspaceCard(
