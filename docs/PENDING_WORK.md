@@ -1,0 +1,134 @@
+# PDF EDITOR — Pending Work Register
+
+Last reviewed: 13 December 2026  
+Repository: `adeeldo-ctrl/UniversalPdfStudio`  
+Working branch: `feature/premium-hybrid-workspaces`
+
+This is the consolidated working list. It groups the unchecked items in the UI scope, premium roadmap, and final verification checklist so implementation can proceed in sensible phases without repeatedly polishing one small area while other workflows remain unfinished.
+
+## Delivery rules
+
+- Do not create or trigger a build, EXE, installer, or publish output during implementation.
+- Ask for explicit permission before the final Release x64 build.
+- Do not merge into `main` without separate approval.
+- Preserve working conversion engines and existing PDF open/view/edit/save, tabs, printing, OCR, annotations, and page operations.
+- Use free/local resources where practical. Do not claim a feature is complete without source evidence and appropriate verification.
+- One consolidated test/build pass only after implementation is complete and the user authorizes it.
+
+## UI work
+
+### 1. Navigation and application shell
+- [x] Group the long quick-tools list into collapsible Edit & Annotate, Organize Pages, Review & Optimize, and Create PDF sections.
+- [ ] Finish the sidebar redesign: clear Workspace, Organize, Edit & Review, Convert, and Protect & Sign groups; compact icon mode; live tool search; recent/pinned shortcuts; contextual enabled/disabled states.
+- [ ] Ensure collapsing/expanding navigation preserves active document, selected workspace, and tool state.
+- [ ] Remove remaining duplicate or confusing entry points while keeping every supported action reachable.
+- [ ] Improve frequently used actions so they are not buried in deep menus.
+- [ ] Review Home, All Tools, Settings, and every workspace for consistent hierarchy and plain-language labels.
+
+### 2. Home and file entry
+- [ ] Complete Home dashboard: Open File, recent documents, pinned/favourite tools, common task shortcuts, and useful first-launch empty state.
+- [ ] Show recent-file name, location, last-opened metadata, and missing-file recovery clearly.
+- [ ] Improve drag/drop and browse-to-open affordances and supported-file messaging.
+- [ ] Make the route between Home and an already-open PDF obvious.
+
+### 3. Workspace consistency
+- [ ] Finish dedicated contextual toolbars for View, Edit, Organize, Export & Convert, Create, Combine, OCR, Compare, Review, Forms, Protect, Sign, and Accessibility.
+- [ ] Keep contextual options visible only when relevant; put advanced settings behind optional sections.
+- [ ] Make primary, secondary, destructive, and disabled actions visually distinct.
+- [ ] Standardize spacing, typography, icons, button sizes, borders, radii, shadows, focus, hover, pressed, selected, and disabled states.
+- [ ] Complete empty, loading, progress, success, warning, error, and no-results states.
+- [ ] Make dialogs consistent, understandable, and safe around unsaved changes.
+
+### 4. Organize Pages
+- [ ] Finish clear page-range entry and selection summaries for bulk operations.
+- [ ] Ensure rotate, delete, insert, extract, replace, move, duplicate, crop, split, and combine are discoverable without clutter.
+- [ ] Make destructive-operation scope and confirmation clear.
+- [ ] Add deeper view-model regression coverage for context-menu target selection, multi-page annotation/page-index integrity, and insert-before/after workflows.
+- [ ] Complete runtime acceptance for multi-select, right-click menus, drag/drop reorder, undo/redo, and large-document responsiveness.
+
+### 5. Edit PDF and Properties/Inspector
+- [ ] Keep Select, Edit Text, Add Text, Image, Link, and object tools in a predictable contextual toolbar.
+- [ ] Show formatting controls only for compatible selections.
+- [ ] Make selection bounds, handles, move/resize/rotate actions, and keyboard shortcuts clear.
+- [ ] Keep the right Properties/Inspector panel synchronized with object, page, document, and tool selection.
+- [ ] Allow panel hide/show/restore without losing selection.
+- [ ] Preserve current caret, typing, movement, resize, rotation, and undo/redo behavior.
+- [ ] Complete Select-mode review for every placed/copied object type, including keyboard movement and page-coordinate conversion.
+- [ ] Verify detected native text/images can be moved or edited as overlays and survive save-close-reopen.
+
+### 6. Compare and Review
+- [ ] Improve Compare PDF matching for low-contrast, visually similar, moved, and cropped pages.
+- [ ] Complete side-by-side comparison, synchronized pan/zoom, overlay opacity, blink, sensitivity, page status, and difference navigation.
+- [ ] Make text, image, and layout differences distinguishable where supported.
+- [ ] Verify comparison reports and ensure neither source PDF is modified.
+- [ ] Group highlight, underline, strikeout, note, drawing, stamps, and review markup in a clear Review workspace.
+- [ ] Make comments/annotations easy to show, hide, select, and navigate.
+
+### 7. Export, Create, and conversion UI
+- [ ] Separate Export from PDF and Create PDF from other files with clear format cards and descriptions.
+- [ ] Present source/target format, page range, output path, file name, and format-specific options in a consistent order.
+- [ ] Show editable-content versus visual/page-image output expectations accurately.
+- [ ] Provide progress, current file/page, safe cancellation where supported, output path, completion summary, and per-file errors.
+- [ ] Keep working conversion services intact unless a specific defect is demonstrated.
+- [ ] Validate PDF→Excel monochrome heading correction with representative black-and-white PDFs in Excel/LibreOffice.
+- [ ] Validate Excel→PDF, Word→PDF, PowerPoint→PDF, PDF→Word, PDF→Excel, PDF→PowerPoint, JPEG, and PNG outputs, including fidelity limitations, naming, ranges, DPI, and quality.
+
+### 8. Themes, motion, accessibility, and responsiveness
+- [ ] Finish hybrid/light/dark theme contrast and semantic color consistency.
+- [ ] Add consistent short transitions for navigation, workspaces, panels, dialogs, and tool selection.
+- [ ] Ensure animations are interruptible, do not steal focus or break mouse capture, and respect reduced-motion settings.
+- [ ] Complete keyboard-only navigation, visible focus, accessible names/tooltips, and consistent shortcuts.
+- [ ] Verify minimum window size, resizing, scrollable panels, and 100–200% Windows DPI scaling.
+- [ ] Keep labels understandable for non-technical users and explain advanced options plainly.
+
+## Functional feature work
+
+### 9. OCR and scanned-document editing
+- [ ] Tune scan detection for mixed native/scanned PDFs, faint scans, and blank pages.
+- [ ] Verify permission prompt, scan animation, page progress, cancellation, retry/failure, long PDFs, rotated pages, and mixed languages.
+- [ ] Improve line/word geometry, spacing, columns, alignment, font size, weight, slant, and color estimation.
+- [ ] Add safer masking for tables, ruled forms, colored backgrounds, and graphics.
+- [ ] Implement Urdu/Arabic right-to-left shaping, joining, and ligatures.
+- [ ] Explore document-specific font synthesis/embedding where adequate glyph samples exist; otherwise disclose installed-font approximation.
+- [ ] Verify edit, save, close, reopen, search, and visual layout retention.
+
+### 10. Forms, Protect, Sign, and flattening
+- [ ] Validate standard AcroForm fill/apply/save/close/reopen workflows on real PDFs.
+- [ ] Keep unsupported XFA and radio-group behavior explicitly disclosed/read-only where necessary.
+- [ ] Validate password protection, permissions, and encrypted-file error handling.
+- [ ] Clearly distinguish visual signature placement from certificate-backed digital signing.
+- [ ] Safely flatten supported annotations and AcroForm widgets while preserving appearance and page geometry; do not rasterize whole pages as a silent substitute.
+- [ ] Test encrypted, malformed, unsupported, and read-only documents with clear capability messages.
+
+### 11. Secure redaction and document tools
+- [ ] Implement true redaction that removes underlying text, vector, and image content; never substitute a black overlay.
+- [ ] Add preview, confirmation, metadata/hidden-content sanitization where supported, and untouched-source preservation.
+- [ ] Test redaction by inspecting extracted content, not only its appearance.
+- [ ] Add page labels editing.
+- [ ] Verify bookmarks/outlines editing, attachment management, embedded image extraction, and flattening.
+- [ ] Add actionable accessibility checks for metadata, reading order, tagged-PDF status, and font embedding.
+
+### 12. Batch workflows
+- [ ] Add multi-file rotate, watermark, page numbering, OCR, compression, and protection.
+- [ ] Show per-file results and isolate failures safely.
+- [ ] Preserve source files and prevent accidental overwrite.
+
+## Verification and release
+
+- [ ] Verify dirty indicators, Save / Don't Save / Cancel prompts, undo restoration, and save-close-reopen persistence.
+- [ ] Verify document attachments and page-level attachments, including Unicode/duplicate names and malformed/encrypted PDFs.
+- [ ] Verify page geometry Fit/Fill transforms; extend to rotated pages and annotations/forms only with safe coordinate transforms.
+- [ ] Audit every visible button/menu item for a real action, correct enablement, validation, progress, cancellation, error, confirmation, and undo behavior.
+- [ ] Confirm all existing open/view/edit/save, multi-tab, print, OCR, watermark, conversion, and page workflows remain reachable.
+- [ ] Review every workspace at normal/compact window sizes, common DPI settings, and all themes.
+- [ ] Run the complete relevant automated test suite once after implementation.
+- [ ] Perform one consolidated Windows GUI acceptance pass and one final Release x64 build only after explicit user approval.
+- [ ] Record actual commands, results, and limitations. No manual GUI or runtime pass is implied by source-only changes.
+- [ ] Prepare the completion report and wait for the user's explicit instruction: **"Ab build banao"**.
+- [ ] Do not merge into `main` or create an installer/release without separate approval.
+
+## Current UI change in this continuation
+
+The application navigation's previously long, always-expanded quick-tools list is now grouped into four collapsible sections: Edit & Annotate, Organize Pages, Review & Optimize, and Create PDF. Existing control names, click handlers, and radio-tool tags were retained. Static source inspection found 83 named controls with no duplicate names, 119 unique event-handler references with no missing method names, and balanced opening/closing Expander tags. This is not a XAML compilation or runtime GUI test.
+
+Commit: `26672695807cffd50c47465110f06b1a20d02969`.
