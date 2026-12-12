@@ -61,7 +61,7 @@ This is the consolidated working list. It groups the unchecked items in the UI s
 
 ### 6. Compare and Review
 - [ ] Improve Compare PDF matching for low-contrast, visually similar, moved, and cropped pages.
-- [ ] Complete side-by-side comparison, synchronized pan/zoom, overlay opacity, blink, sensitivity, page status, and difference navigation.
+- [x] Implement side-by-side comparison with a shared scroll viewport, shared zoom transform, overlay opacity/blink, sensitivity control, page status, and selectable per-page difference navigation (source implemented; real-file/GUI acceptance pending).
 - [ ] Make text, image, and layout differences distinguishable where supported.
 - [ ] Verify comparison reports and ensure neither source PDF is modified.
 - [x] Add TXT and Excel-friendly CSV comparison report export with quoted cells, UTF-8 BOM, invariant numeric formatting, and spreadsheet-formula-injection protection (real-file export verification still pending).
@@ -172,3 +172,11 @@ Commit: `26672695807cffd50c47465110f06b1a20d02969`.
 
 - Comparison CSV export treats extracted PDF text as untrusted data. Cells beginning with spreadsheet formula trigger characters are prefixed with an apostrophe before CSV quoting to reduce formula-injection risk when opened in spreadsheet software.
 - The export remains source-preserving; the comparison dialog writes only the chosen report file.
+
+
+### Compare workspace source review
+
+- Side-by-side images share one horizontal/vertical ScrollViewer, so panning the view keeps both pages in the same viewport position. All preview modes receive the same zoom transform.
+- Overlay opacity and 650 ms blink modes, sensitivity threshold, per-page status list, and selectable difference navigation are already wired in the comparison dialog.
+- TXT/CSV report export is now available, with spreadsheet formula-injection protection for CSV cells.
+- These are source-level findings only. Actual alignment quality and viewport feel still require Windows GUI testing with representative PDFs, including rotated, cropped, low-contrast, and scanned pages.
