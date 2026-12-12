@@ -381,8 +381,8 @@ public partial class PdfPageCanvas : UserControl
                     OriginalBounds = new RectPt(tb.X, tb.Y, tb.Width, tb.Height),
                     X = tb.X,
                     Y = tb.Y,
-                    Width = Math.Max(180, tb.Width + 48),
-                    Height = Math.Max(tb.FontSize * 1.8, tb.Height + 14),
+                    Width = Math.Max(8, tb.Width),
+                    Height = Math.Max(8, tb.Height),
                     Text = tb.Text,
                     FontFamily = tb.FontName,
                     FontSize = tb.FontSize,
@@ -1004,8 +1004,8 @@ public partial class PdfPageCanvas : UserControl
             BorderThickness = new Thickness(1.2),
             BorderBrush = new SolidColorBrush(Color.FromRgb(59, 130, 246)),
             Padding = new Thickness(2, 0, 2, 0),
-            MinHeight = 30,
-            MinWidth = 160,
+            MinHeight = 8,
+            MinWidth = 8,
             VerticalContentAlignment = VerticalAlignment.Top
         };
         ApplyTextFormattingToTextBox(tb, ann);
@@ -1016,8 +1016,10 @@ public partial class PdfPageCanvas : UserControl
 
         _activeInlineBox = tb;
         _activeInlineAnnotation = ann;
-        tb.Width = Math.Clamp(ann.Width, 160, Math.Max(160, (_vm?.WidthPt ?? 612) - ann.X));
-        tb.Height = Math.Max(30, ann.Height);
+        // Keep the editor on the exact source bounds. Typing must never resize or
+        // reposition the PDF object; only the explicit move/resize grips may do that.
+        tb.Width = Math.Clamp(ann.Width, 8, Math.Max(8, (_vm?.WidthPt ?? 612) - ann.X));
+        tb.Height = Math.Clamp(ann.Height, 8, Math.Max(8, (_vm?.HeightPt ?? 792) - ann.Y));
         tb.HorizontalAlignment = HorizontalAlignment.Left;
         tb.VerticalAlignment = VerticalAlignment.Top;
         host.Children.Add(tb);
@@ -1036,13 +1038,13 @@ public partial class PdfPageCanvas : UserControl
             BorderBrush = Brushes.White,
             BorderThickness = new Thickness(1),
             Focusable = false,
-            ToolTip = "Drag to resize this text box"
+            ToolTip = "Resize text box (only changes when you drag this handle)"
         };
         inlineResizeGrip.DragDelta += (_, e) =>
         {
             double scale = Math.Max(0.1, Zoom);
-            ann.Width = Math.Clamp(ann.Width + e.HorizontalChange / scale, 160, Math.Max(160, (_vm?.WidthPt ?? 612) - ann.X));
-            ann.Height = Math.Clamp(ann.Height + e.VerticalChange / scale, 30, Math.Max(30, (_vm?.HeightPt ?? 792) - ann.Y));
+            ann.Width = Math.Clamp(ann.Width + e.HorizontalChange / scale, 8, Math.Max(8, (_vm?.WidthPt ?? 612) - ann.X));
+            ann.Height = Math.Clamp(ann.Height + e.VerticalChange / scale, 8, Math.Max(8, (_vm?.HeightPt ?? 792) - ann.Y));
             tb.Width = ann.Width;
             tb.Height = ann.Height;
         };
@@ -1058,8 +1060,8 @@ public partial class PdfPageCanvas : UserControl
         // normal caret placement inside the TextBox. This remains available in Edit PDF.
         var inlineMoveGrip = new Thumb
         {
-            Width = 44,
-            Height = 22,
+            Width = 64,
+            Height = 24,
             HorizontalAlignment = HorizontalAlignment.Left,
             VerticalAlignment = VerticalAlignment.Top,
             Margin = new Thickness(-3, -10, 0, 0),
@@ -1200,19 +1202,11 @@ public partial class PdfPageCanvas : UserControl
 
             if (textChanged) ann.Text = finalText;
 
-            // Fit newly entered text to its natural line width when the user did not
-            // manually resize the box. Long text is capped to the remaining page width
-            // and wraps; height then grows to fit all wrapped lines.
-            double availableWidth = Math.Max(160, (_vm?.WidthPt ?? 612) - ann.X);
-            if (!geometryChanged)
-            {
-                tb.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-                ann.Width = Math.Clamp(tb.DesiredSize.Width + 12, 160, availableWidth);
-            }
+            // Preserve the source text object's geometry. Reflowing the editor to fit newly
+            // typed characters changes its bounds and can visually disturb neighbouring
+            // content. Geometry changes are allowed only through the explicit grips.
             tb.Width = ann.Width;
-            tb.Measure(new Size(ann.Width, double.PositiveInfinity));
-            ann.Height = Math.Max(ann.Height, tb.DesiredSize.Height + 6);
-            ann.Height = Math.Min(ann.Height, Math.Max(30, (_vm?.HeightPt ?? 792) - ann.Y));
+            tb.Height = ann.Height;
 
             if (textChanged || formattingChanged || geometryChanged) AnnotationChanged?.Invoke(ann);
             RebuildAnnotationLayer();
