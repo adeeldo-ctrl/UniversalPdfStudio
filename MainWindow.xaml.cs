@@ -1398,6 +1398,11 @@ public partial class MainWindow : Window
         if (sender is TextBox box)
             box.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
 
+        // Moving between Size and Color (or another control in this toolbar) is
+        // still one formatting session. Do not tear down the live PDF text editor
+        // until keyboard focus actually leaves the whole contextual toolbar.
+        if (TextContextToolbar?.IsKeyboardFocusWithin == true) return;
+
         if (ViewModel.ActiveTab?.SelectedAnnotation is not { IsNativePdfTextEdit: true } ann) return;
         var canvas = FindVisualChildren<Controls.PdfPageCanvas>(PagesItemsControl)
             .FirstOrDefault(candidate => candidate.DataContext is PdfPageViewModel page &&
