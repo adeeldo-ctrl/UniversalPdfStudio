@@ -507,6 +507,23 @@ public partial class MainWindow : Window
         };
 
         var content = new StackPanel();
+        var cardTransform = new TranslateTransform();
+        card.RenderTransform = cardTransform;
+        card.MouseEnter += (_, _) =>
+        {
+            card.BorderBrush = (Brush)FindResource("AccentBrush");
+            if (!_reduceMotion)
+                cardTransform.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, -2, TimeSpan.FromMilliseconds(110))
+                {
+                    EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+                });
+        };
+        card.MouseLeave += (_, _) =>
+        {
+            card.BorderBrush = (Brush)FindResource("BorderBrush");
+            cardTransform.BeginAnimation(TranslateTransform.YProperty, null);
+            cardTransform.Y = 0;
+        };
         content.Children.Add(new TextBlock
         {
             Text = glyph,
