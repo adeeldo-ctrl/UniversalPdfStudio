@@ -493,6 +493,118 @@ public partial class PdfPageCanvas : UserControl
                 });
             }
         }
+
+        if (_vm.Annotations.Count(item => item.IsSelected) > 1)
+            AddGroupResizeOverlay();
+    }
+
+    private void AddGroupResizeOverlay()
+    {
+        if (_vm is null) return;
+        var selected = _vm.Annotations.Where(item => item.IsSelected).ToList();
+        if (selected.Count < 2) return;
+
+        double left = selected.Min(item => item.X);
+        double top = selected.Min(item => item.Y);
+        double right = selected.Max(item => item.X + item.Width);
+        double bottom = selected.Max(item => item.Y + item.Height);
+        double width = Math.Max(4, right - left);
+        double height = Math.Max(4, bottom - top);
+
+        var frame = new Border
+        {
+            Width = width,
+            Height = height,
+            BorderBrush = new SolidColorBrush(Color.FromRgb(59, 130, 246)),
+            BorderThickness = new Thickness(1.2),
+            IsHitTestVisible = false
+        };
+        Canvas.SetLeft(frame, left);
+        Canvas.SetTop(frame, top);
+        Panel.SetZIndex(frame, 30);
+        AnnotationLayer.Children.Add(frame);
+
+        foreach (var (horizontal, vertical, cursor, hEdge, vEdge) in new[]
+        {
+            (HorizontalAlignment.Left, VerticalAlignment.Top, Cursors.SizeNWSE, -1, -1),
+            (HorizontalAlignment.Center, VerticalAlignment.Top, Cursors.SizeNS, 0, -1),
+            (HorizontalAlignment.Right, VerticalAlignment.Top, Cursors.SizeNESW, 1, -1),
+            (HorizontalAlignment.Left, VerticalAlignment.Center, Cursors.SizeWE, -1, 0),
+            (HorizontalAlignment.Right, VerticalAlignment.Center, Cursors.SizeWE, 1, 0),
+            (HorizontalAlignment.Left, VerticalAlignment.Bottom, Cursors.SizeNESW, -1, 1),
+            (HorizontalAlignment.Center, VerticalAlignment.Bottom, Cursors.SizeNS, 0, 1),
+            (HorizontalAlignment.Right, VerticalAlignment.Bottom, Cursors.SizeNWSE, 1, 1)
+        })
+        {
+            var handle = new Thumb
+            {
+                Width = 10,
+                Height = 10,
+                HorizontalAlignment = horizontal,
+                VerticalAlignment = vertical,
+                Margin = new Thickness(horizontal == HorizontalAlignment.Left || horizontal == HorizontalAlignment.Right ? -5 : 0,
+                    vertical == VerticalAlignment.Top || vertical == VerticalAlignment.Bottom ? -5 : 0, 0, 0),
+                Cursor = cursor,
+                Background = new SolidColorBrush(Color.FromRgb(59, 130, 246)),
+                BorderBrush = Brushes.White,
+                BorderThickness = new Thickness(1),
+                ToolTip = "Resize selected group"
+            };
+
+            double startLeft = left, startTop = top, startWidth = width, startHeight = height;
+            Dictionary<PageAnnotation, Rect> origins = [];
+            handle.DragStarted += (_, _) =>
+            {
+                startLeft = selected.Min(item => item.X);
+                startTop = selected.Min(item => item.Y);
+                startWidth = selected.Max(item => item.X + item.Width) - startLeft;
+                startHeight = selected.Max(item => item.Y + item.Height) - startTop;
+                origins = selected.ToDictionary(item => item,
+                    item => new Rect(item.X, item.Y, item.Width, item.Height));
+            };
+            handle.DragDelta += (_, e) =>
+            {
+                double scale = Math.Max(0.1, Zoom);
+                double dx = e.HorizontalChange / scale;
+                double dy = e.VerticalChange / scale;
+                double newLeft = startLeft, newTop = startTop;
+                double newRight = startLeft + startWidth, newBottom = startTop + startHeight;
+
+                if (hEdge < 0) newLeft = Math.Clamp(startLeft + dx, 0, newRight - 12);
+                if (hEdge > 0) newRight = Math.Clamp(startLeft + startWidth + dx, newLeft + 12, _vm.WidthPt);
+                if (vEdge < 0) newTop = Math.Clamp(startTop + dy, 0, newBottom - 12);
+                if (vEdge > 0) newBottom = Math.Clamp(startTop + startHeight + dy, newTop + 12, _vm.HeightPt);
+
+                double sx = Math.Max(0.01, (newRight - newLeft) / startWidth);
+                double sy = Math.Max(0.01, (newBottom - newTop) / startHeight);
+                foreach (var pair in origins)
+                {
+                    var item = pair.Key;
+                    var origin = pair.Value;
+                    item.X = newLeft + (origin.X - startLeft) * sx;
+                    item.Y = newTop + (origin.Y - startTop) * sy;
+                    item.Width = Math.Max(4, origin.Width * sx);
+                    item.Height = Math.Max(4, origin.Height * sy);
+                }
+            };
+            handle.DragCompleted += (_, _) =>
+            {
+                foreach (var item in selected)
+                    AnnotationChanged?.Invoke(item);
+                RebuildAnnotationLayer();
+            };
+            Panel.SetZIndex(handle, 31);
+            frame.Child = null;
+            // Handles are attached to the page canvas so their positions follow the
+            // union bounds rather than any one annotation's local rectangle.
+            var positioned = new Grid { Width = width, Height = height, IsHitTestVisible = false };
+            positioned.Children.Add(handle);
+            handle.IsHitTestVisible = true;
+            Canvas.SetLeft(positioned, left);
+            Canvas.SetTop(positioned, top);
+            Panel.SetZIndex(positioned, 32);
+            AnnotationLayer.Children.Add(positioned);
+        }
     }
 
     private void UpdateAnnotationElementPosition(PageAnnotation ann)
@@ -565,47 +677,51 @@ public partial class PdfPageCanvas : UserControl
                 IsHitTestVisible = false
             });
 
-            // Rotate with a dedicated top handle; only the artwork rotates, while
-            // the selection frame and resize handles remain easy to grab.
-            var rotationHandle = new Thumb
+            bool hasMultiSelection = _vm?.Annotations.Count(item => item.IsSelected) > 1;
+            if (!hasMultiSelection)
             {
-                Width = 11,
-                Height = 11,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Top,
-                Margin = new Thickness(0, -25, 0, 0),
-                Cursor = Cursors.Hand,
-                Background = new SolidColorBrush(Color.FromRgb(16, 185, 129)),
-                BorderBrush = Brushes.White,
-                BorderThickness = new Thickness(1),
-                ToolTip = "Rotate object"
-            };
-            double rotationStart = ann.RotationDegrees;
-            double pointerStartAngle = 0;
-            rotationHandle.DragStarted += (_, _) =>
-            {
-                Point center = new(ann.X + ann.Width / 2, ann.Y + ann.Height / 2);
-                Point pointer = Mouse.GetPosition(AnnotationLayer);
-                pointerStartAngle = Math.Atan2(pointer.Y - center.Y, pointer.X - center.X) * 180 / Math.PI;
-                rotationStart = ann.RotationDegrees;
-            };
-            rotationHandle.DragDelta += (_, _) =>
-            {
-                Point center = new(ann.X + ann.Width / 2, ann.Y + ann.Height / 2);
-                Point pointer = Mouse.GetPosition(AnnotationLayer);
-                double pointerAngle = Math.Atan2(pointer.Y - center.Y, pointer.X - center.X) * 180 / Math.PI;
-                double delta = pointerAngle - pointerStartAngle;
-                if (delta > 180) delta -= 360;
-                if (delta < -180) delta += 360;
-                ann.RotationDegrees = rotationStart + delta;
-                content.RenderTransform = new RotateTransform(ann.RotationDegrees);
-            };
-            rotationHandle.DragCompleted += (_, _) => AnnotationChanged?.Invoke(ann);
-            Panel.SetZIndex(rotationHandle, 21);
-            host.Children.Add(rotationHandle);
-
-            bool isLineLike = ann.Type is AnnotationType.ShapeLine or AnnotationType.ShapeArrow
-                or AnnotationType.Underline or AnnotationType.Strikeout;
+                // Rotate with a dedicated top handle; only the artwork rotates, while
+                // the selection frame and resize handles remain easy to grab.
+                var rotationHandle = new Thumb
+                {
+                    Width = 11,
+                    Height = 11,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Top,
+                    Margin = new Thickness(0, -25, 0, 0),
+                    Cursor = Cursors.Hand,
+                    Background = new SolidColorBrush(Color.FromRgb(16, 185, 129)),
+                    BorderBrush = Brushes.White,
+                    BorderThickness = new Thickness(1),
+                    ToolTip = "Rotate object"
+                };
+                double rotationStart = ann.RotationDegrees;
+                double pointerStartAngle = 0;
+                rotationHandle.DragStarted += (_, _) =>
+                {
+                    Point center = new(ann.X + ann.Width / 2, ann.Y + ann.Height / 2);
+                    Point pointer = Mouse.GetPosition(AnnotationLayer);
+                    pointerStartAngle = Math.Atan2(pointer.Y - center.Y, pointer.X - center.X) * 180 / Math.PI;
+                    rotationStart = ann.RotationDegrees;
+                };
+                rotationHandle.DragDelta += (_, _) =>
+                {
+                    Point center = new(ann.X + ann.Width / 2, ann.Y + ann.Height / 2);
+                    Point pointer = Mouse.GetPosition(AnnotationLayer);
+                    double pointerAngle = Math.Atan2(pointer.Y - center.Y, pointer.X - center.X) * 180 / Math.PI;
+                    double delta = pointerAngle - pointerStartAngle;
+                    if (delta > 180) delta -= 360;
+                    if (delta < -180) delta += 360;
+                    ann.RotationDegrees = rotationStart + delta;
+                    content.RenderTransform = new RotateTransform(ann.RotationDegrees);
+                };
+                rotationHandle.DragCompleted += (_, _) => AnnotationChanged?.Invoke(ann);
+                Panel.SetZIndex(rotationHandle, 21);
+                host.Children.Add(rotationHandle);
+    
+                bool isLineLike = ann.Type is AnnotationType.ShapeLine or AnnotationType.ShapeArrow
+                    or AnnotationType.Underline or AnnotationType.Strikeout;
+                }
             if (isLineLike)
             {
                 AddGeometryHandle(HorizontalAlignment.Left, VerticalAlignment.Top, Cursors.Cross,
