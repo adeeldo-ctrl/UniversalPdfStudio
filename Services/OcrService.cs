@@ -144,12 +144,16 @@ public static class OcrService
         double ptPerPixel = 72.0 / renderDpi;
 
         var orderedPages = pageIndices.Distinct().OrderBy(x => x).ToList();
+        if (orderedPages.Any(pageIndex => pageIndex < 0 || pageIndex >= doc.PageCount))
+            throw new ArgumentOutOfRangeException(
+                nameof(pageIndices),
+                $"Every OCR page index must be between 0 and {doc.PageCount - 1}.");
+
         int completedScannedPages = 0;
         bool documentUsedFallbackFont = false;
         foreach (int pageIdx in orderedPages)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (pageIdx < 0 || pageIdx >= doc.PageCount) continue;
 
             progress?.Report(new OcrProgressUpdate(
                 pageIdx + 1,
