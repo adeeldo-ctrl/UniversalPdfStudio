@@ -157,3 +157,11 @@ Commit: `26672695807cffd50c47465110f06b1a20d02969`.
 - Home now distinguishes a genuinely new/empty workspace from a file-type filter that currently has no matches. Both states provide a clear Browse files action and explain the next step.
 - Workspace cards use a more compact minimum height (196 px instead of 224 px) while retaining content-driven sizing.
 - Source-only change; actual layout, keyboard focus, and high-DPI behavior remain unverified until the approved Windows GUI pass.
+
+
+### Compare & Review export refinement (13 December 2026)
+
+- Comparison reports can now be saved as either a readable TXT report or a CSV spreadsheet that opens in Excel for sorting/filtering.
+- CSV cells are quoted and embedded quotation marks are escaped; line breaks are normalized within cells, and visual-difference percentages use invariant decimal formatting.
+- Report writing is wrapped in error handling and uses UTF-8 with BOM for better compatibility with spreadsheet applications.
+- This improves report export only; comparison matching accuracy, synchronized viewport behavior, and real-PDF correctness still require dedicated regression/GUI verification.
