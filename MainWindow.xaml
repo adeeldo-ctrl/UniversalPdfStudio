@@ -375,6 +375,11 @@
                                          ToolTip="Home">
                                 <StackPanel Orientation="Horizontal"><TextBlock Text="⌂" Width="28"/><TextBlock Text="Home"/></StackPanel>
                             </RadioButton>
+                            <RadioButton x:Name="NavAllTools" GroupName="AppNavigation" Tag="All Tools"
+                                         Style="{StaticResource SidebarNavItemStyle}" Checked="WorkspaceNavigation_Checked"
+                                         ToolTip="Browse all PDF EDITOR tools by task">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="▦" Width="28"/><TextBlock Text="All Tools"/></StackPanel>
+                            </RadioButton>
                             <RadioButton x:Name="NavViewPdf" GroupName="AppNavigation" Tag="View PDF"
                                          Style="{StaticResource SidebarNavItemStyle}" Checked="WorkspaceNavigation_Checked"
                                          ToolTip="View PDF">
