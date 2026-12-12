@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Input;
 using System.Windows.Shapes;
 using UniversalPdfStudio.Services;
 
@@ -123,12 +124,12 @@ public sealed class OcrScanningWindow : Window
         _pageText.Margin = new Thickness(0, 0, 0, 14);
         root.Children.Add(_pageText);
         root.Children.Add(_progress);
-        _cancelButton.Click += (_, _) =>
+        _cancelButton.Click += (_, _) => RequestCancel();
+        PreviewKeyDown += (_, e) =>
         {
-            _cancelButton.IsEnabled = false;
-            _cancelButton.Content = "Cancelling…";
-            _stageText.Text = "Stopping OCR safely…";
-            CancelRequested?.Invoke(this, EventArgs.Empty);
+            if (e.Key != Key.Escape || _allowClose) return;
+            e.Handled = true;
+            RequestCancel();
         };
         root.Children.Add(_cancelButton);
         Content = root;
@@ -149,6 +150,16 @@ public sealed class OcrScanningWindow : Window
     }
 
     private bool _allowClose;
+
+    private void RequestCancel()
+    {
+        if (_allowClose || !_cancelButton.IsEnabled) return;
+        _cancelButton.IsEnabled = false;
+        _cancelButton.Content = "Cancelling…";
+        _stageText.Text = "Stopping OCR safely…";
+        CancelRequested?.Invoke(this, EventArgs.Empty);
+    }
+
     public void Report(OcrProgressUpdate update)
     {
         _stageText.Text = update.Stage;
