@@ -140,3 +140,10 @@ Commit: `26672695807cffd50c47465110f06b1a20d02969`.
 - Expanded navigation now starts at the same 236 px width used by the expand animation, avoiding the previous first-toggle width jump.
 - Quick tools remain available in expanded mode and through All Tools/workspace entry points. The active document and selected workspace are not reset by this visual collapse/expand operation.
 - Source-only change; XAML compilation, runtime, keyboard, DPI, and Windows GUI acceptance remain pending.
+
+
+### Compact sidebar source review
+
+- Static check after the compact-mode update: 87 named XAML controls, no duplicate `x:Name` values, 120 unique event-handler references, no handler names missing from `MainWindow.xaml.cs`, and balanced XAML element tags.
+- These checks validate source structure and handler naming only. They do not prove WPF/XAML compilation or interactive behavior. The final Windows GUI pass remains intentionally deferred until the consolidated implementation is complete and the user authorizes the final build.
+- Relevant source commits: `a8728bbfec42e69e5cd5a8261678ef3930fc97e1` (XAML), `fca9fd5b430b03e0e0f8c60e1d73dfd59ec63c04` (compact behavior), `c1518dd84efc284f9adf9b5b8c72bc8456fc3bbf` (category caption handling).
