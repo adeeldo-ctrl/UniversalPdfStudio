@@ -19,6 +19,7 @@ public partial class ManageBookmarksDialog : Window
     public ManageBookmarksDialog(byte[] sourcePdfBytes, int currentPageNumber)
     {
         InitializeComponent();
+        UniversalPdfStudio.Infrastructure.WindowEscapeBehavior.Attach(this);
         _workingBytes = sourcePdfBytes.ToArray();
         UpdatedPdfBytes = _workingBytes;
         _currentPageNumber = Math.Max(1, currentPageNumber);
