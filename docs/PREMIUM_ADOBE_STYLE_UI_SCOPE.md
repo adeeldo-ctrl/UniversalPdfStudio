@@ -123,17 +123,17 @@ The current feature-branch implementation reuses existing PDF EDITOR capabilitie
 
 | Package | Current implementation status |
 |---|---|
-| 1. Global shell/navigation | Added dedicated **All Tools**, **Export & Convert**, **Compare**, **Comment & Review**, and **Accessibility** navigation entries. Existing searchable/collapsible sidebar and active-workspace routing are retained. |
+| 1. Global shell/navigation | Added dedicated **All Tools**, **Export & Convert**, **Compare**, **Comment & Review**, and **Accessibility** navigation entries. Improved tool-finder synonyms for common tasks and formats; search results now hide category captions for a cleaner result list. Existing collapsible sidebar and active-workspace routing are retained. |
 | 2. Home/start experience | Existing Home dashboard, open-file action, recent files, pinned files, and file-type filter retained. |
 | 3. Export & Convert | Added a prominent dedicated navigation entry that opens the existing format-card workspace. Existing PDF→Word/Excel/PowerPoint/JPEG/PNG and Word/Excel/PowerPoint/images→PDF command handlers remain the action targets; conversion engines were not refactored. |
 | 4. Organize Pages | Existing dedicated thumbnail organizer and page-operation commands retained. |
 | 5. Edit PDF | Existing contextual edit workspace and seven editing-interaction improvements retained. |
-| 6. Comment/review/compare | Added a dedicated review landing page with highlight, find, and compare entry points; added a dedicated Compare navigation entry connected to the existing two-PDF comparison dialog. |
-| 7. Create/forms/protect/sign/document | Existing Create PDF, Combine Files, Forms, Protect PDF, Sign PDF, OCR, metadata, bookmarks, attachments, watermark, page-number, and document-property commands retained. |
+| 6. Comment/review/compare | Added a dedicated review landing page with highlight, sticky note, freehand drawing, stamp, find, and compare entry points; added a dedicated Compare navigation entry connected to the existing two-PDF comparison dialog. |
+| 7. Create/forms/protect/sign/document | All Tools hub now surfaces Create PDF, Combine Files, Forms, Protect PDF, Sign PDF, OCR, metadata, bookmarks, attachments, watermark, page numbers, image extraction, flattening, and compression through existing command handlers. |
 | 8. Properties panel | Existing hide/show inspector and contextual property controls retained. |
 | 9. Visual design system | Existing shared theme resources, button styles, navigation styles, and workspace cards retained; workspace cards now provide a restrained accent-border hover state. |
-| 10. Motion | Added short easing-based workspace fade and sidebar-width transitions, plus subtle card hover movement. Added a session-level **Reduce motion** option that disables decorative transitions. |
-| 11. Usability/accessibility | Added a keyboard-shortcut guide and an Accessibility workspace with fit-page and theme actions. Existing keyboard commands, tooltips, collapsible navigation, and scrollable panels retained. |
+| 10. Motion | Added short easing-based workspace fade and sidebar-width transitions, plus subtle card hover movement. The session-level **Reduce motion** option now also disables left/right panel animations. |
+| 11. Usability/accessibility | Added a keyboard-shortcut guide, fit-page/theme/reduced-motion actions, keyboard-focus outline for navigation, accessible workspace-card names/help text, and common synonym matching in tool search. Existing keyboard commands, tooltips, collapsible navigation, and scrollable panels retained. |
 | 12. Reliability/regression | Existing PDF editing regression tests and command handlers retained. No export/conversion engine changes were made. Runtime and export regression tests have not been run in this implementation pass. |
 | 13. Acceptance/delivery | This progress report is recorded here. No build, EXE, installer, merge, or release has been generated. Final runtime acceptance remains pending user authorization. |
 
@@ -145,6 +145,10 @@ The current feature-branch implementation reuses existing PDF EDITOR capabilitie
 - `6f3e2e1` — All Tools workspace navigation.
 - `5b37303` — All Tools hub and reduced-motion option.
 - `dba281d` — workspace-card hover feedback.
+- `73426df` — tool-finder synonyms, reduced-motion panel behavior, and accessible card labels.
+- `e38b2fa` — expanded All Tools and Comment & Review workspaces.
+- `22d2ef7` — refined filtered results and Compare navigation.
+- `82c909e` — keyboard-focus outline for navigation items.
 
 ### Verification boundary
 
