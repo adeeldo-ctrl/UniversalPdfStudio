@@ -27,6 +27,7 @@ public partial class WatermarkDialog : Window
     public WatermarkDialog(byte[] pdfBytes, IReadOnlyList<PdfPageViewModel> pages, IReadOnlyList<WatermarkConfig> existingWatermarks, int currentPageIndex, IReadOnlyList<int> selectedPages)
     {
         InitializeComponent();
+        UniversalPdfStudio.Infrastructure.WindowEscapeBehavior.Attach(this);
         _pdfBytes = pdfBytes;
         _pages = pages.ToList();
         _selectedPages = selectedPages.ToList();
