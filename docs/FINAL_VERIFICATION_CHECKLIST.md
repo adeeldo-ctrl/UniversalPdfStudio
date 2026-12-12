@@ -337,3 +337,11 @@ Run: https://github.com/adeeldo-ctrl/UniversalPdfStudio/actions/runs/48260992491
 
 - [x] Allow Escape to request safe cancellation from the animated OCR scanning window; route keyboard and button cancellation through one idempotent handler.
 - [ ] Verify Escape during OCR stops processing safely, restores the main window's enabled state, preserves the original document until OCR is successfully applied, and does not leave the scan animation running.
+
+## Modal dialog escape and cancellation usability
+
+- [ ] Open each modal tool dialog, open a combo-box dropdown, press Escape once, and confirm only the dropdown closes.
+- [ ] Press Escape again and confirm the dialog closes without applying its pending changes.
+- [ ] Verify Compare, Print Preview, Signature, Tool Options, Watermark, Bookmarks, Page Number, and About dialogs.
+- [ ] Confirm dialog-specific Cancel buttons and successful Apply/OK paths still behave normally.
+- [ ] Confirm Escape while typing in a text field closes the dialog only when no picker/menu is open; verify no accidental document edits are committed.
