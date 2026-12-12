@@ -507,6 +507,9 @@ public partial class MainWindow : Window
         };
 
         var content = new StackPanel();
+        card.ToolTip = $"{title}\n{description}";
+        System.Windows.Automation.AutomationProperties.SetName(card, title);
+        System.Windows.Automation.AutomationProperties.SetHelpText(card, description);
         var cardTransform = new TranslateTransform();
         card.RenderTransform = cardTransform;
         card.MouseEnter += (_, _) =>
@@ -660,8 +663,9 @@ public partial class MainWindow : Window
         foreach (var item in FindVisualChildren<RadioButton>(AppNavigationSidebar))
         {
             string label = item.Tag?.ToString() ?? string.Empty;
+            string searchable = GetSidebarSearchTerms(label);
             item.Visibility = string.IsNullOrWhiteSpace(query) ||
-                label.Contains(query, StringComparison.OrdinalIgnoreCase)
+                searchable.Contains(query, StringComparison.OrdinalIgnoreCase)
                     ? Visibility.Visible : Visibility.Collapsed;
         }
 
@@ -674,12 +678,31 @@ public partial class MainWindow : Window
         }
     }
 
+    private static string GetSidebarSearchTerms(string label) => label switch
+    {
+        "Export & Convert" => "Export Convert PDF Word Excel PowerPoint PPT JPEG JPG PNG image images Office",
+        "Create PDF" => "Create PDF blank Word Excel PowerPoint images",
+        "Combine Files" => "Combine merge join append PDF files",
+        "Scan & OCR" => "Scan OCR recognize searchable scanned text",
+        "Sign PDF" => "Sign signature certificate",
+        "Protect PDF" => "Protect password encrypt permissions security",
+        "Organize Pages" => "Organize pages reorder rotate crop insert delete extract split duplicate",
+        "Comment & Review" => "Comment review highlight annotate notes markup",
+        "Accessibility" => "Accessibility keyboard shortcuts fit page zoom readable",
+        "Compare" => "Compare differences revisions two PDFs",
+        "Forms" => "Forms fill fields form controls",
+        "Edit PDF" => "Edit text objects images links move resize",
+        "All Tools" => "All tools browse find features",
+        _ => label
+    };
+
     private void ToggleReducedMotion_Click(object sender, RoutedEventArgs e)
     {
         _reduceMotion = !_reduceMotion;
         ViewModel.StatusMessage = _reduceMotion
             ? "Reduced motion enabled for this session."
             : "Workspace animations enabled.";
+        NavAccessibility.IsChecked = true;
         ShowLandingWorkspace("Accessibility");
     }
 
@@ -1060,10 +1083,18 @@ public partial class MainWindow : Window
         }
     }
 
-    private static void AnimateSidePanel(Border panel, bool show, double restoreWidth)
+    private void AnimateSidePanel(Border panel, bool show, double restoreWidth)
     {
         double currentWidth = panel.Visibility == Visibility.Visible ? panel.ActualWidth : 0;
         panel.BeginAnimation(FrameworkElement.WidthProperty, null);
+
+        if (_reduceMotion)
+        {
+            panel.Width = restoreWidth;
+            panel.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+            return;
+        }
+
         panel.Width = currentWidth;
         if (show)
             panel.Visibility = Visibility.Visible;
