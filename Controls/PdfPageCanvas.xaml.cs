@@ -209,16 +209,24 @@ public partial class PdfPageCanvas : UserControl
             : new List<PageAnnotation> { ann };
         if (moving.Count == 0) moving = new List<PageAnnotation> { ann };
 
-        foreach (var item in moving)
+        var targets = moving.Select(item => new
         {
-            double nextX = Math.Clamp(item.X + dx, 0, Math.Max(0, _vm.WidthPt - item.Width));
-            double nextY = Math.Clamp(item.Y + dy, 0, Math.Max(0, _vm.HeightPt - item.Height));
-            if (Math.Abs(nextX - item.X) < 0.001 && Math.Abs(nextY - item.Y) < 0.001)
-                continue;
+            Item = item,
+            X = Math.Clamp(item.X + dx, 0, Math.Max(0, _vm.WidthPt - item.Width)),
+            Y = Math.Clamp(item.Y + dy, 0, Math.Max(0, _vm.HeightPt - item.Height))
+        }).Where(target => Math.Abs(target.X - target.Item.X) >= 0.001 ||
+                           Math.Abs(target.Y - target.Item.Y) >= 0.001).ToList();
 
-            item.X = nextX;
-            item.Y = nextY;
-            AnnotationChanged?.Invoke(item);
+        // One arrow-key press is one undoable movement, including a multi-selection.
+        if (targets.Count > 0)
+        {
+            AnnotationGestureStarted?.Invoke(targets[0].Item);
+            foreach (var target in targets)
+            {
+                target.Item.X = target.X;
+                target.Item.Y = target.Y;
+                AnnotationChanged?.Invoke(target.Item);
+            }
         }
         return true;
     }
@@ -738,21 +746,28 @@ public partial class PdfPageCanvas : UserControl
                 };
                 rotationHandle.DragDelta += (_, _) =>
                 {
-                    if (!rotationSnapshotRequested)
-                    {
-                        AnnotationGestureStarted?.Invoke(ann);
-                        rotationSnapshotRequested = true;
-                    }
                     Point center = new(ann.X + ann.Width / 2, ann.Y + ann.Height / 2);
                     Point pointer = Mouse.GetPosition(AnnotationLayer);
                     double pointerAngle = Math.Atan2(pointer.Y - center.Y, pointer.X - center.X) * 180 / Math.PI;
                     double delta = pointerAngle - pointerStartAngle;
                     if (delta > 180) delta -= 360;
                     if (delta < -180) delta += 360;
+                    // Do not create a rotation or undo item from a simple click on the handle.
+                    if (!rotationSnapshotRequested && Math.Abs(delta) < 1.0)
+                        return;
+                    if (!rotationSnapshotRequested)
+                    {
+                        AnnotationGestureStarted?.Invoke(ann);
+                        rotationSnapshotRequested = true;
+                    }
                     ann.RotationDegrees = rotationStart + delta;
                     content.RenderTransform = new RotateTransform(ann.RotationDegrees);
                 };
-                rotationHandle.DragCompleted += (_, _) => AnnotationChanged?.Invoke(ann);
+                rotationHandle.DragCompleted += (_, _) =>
+                {
+                    if (rotationSnapshotRequested)
+                        AnnotationChanged?.Invoke(ann);
+                };
                 Panel.SetZIndex(rotationHandle, 21);
                 host.Children.Add(rotationHandle);
 
