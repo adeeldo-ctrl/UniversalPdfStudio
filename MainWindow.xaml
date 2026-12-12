@@ -14,6 +14,16 @@
         <Style TargetType="{x:Type MenuItem}">
             <EventSetter Event="SubmenuOpened" Handler="MenuItem_SubmenuOpened"/>
         </Style>
+        <Style x:Key="SidebarToolGroupExpanderStyle" TargetType="{x:Type Expander}">
+            <Setter Property="Foreground" Value="{DynamicResource SidebarTextBrush}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Margin" Value="0,3,0,3"/>
+            <Setter Property="Padding" Value="9,8"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+            <Setter Property="BorderThickness" Value="0,0,0,1"/>
+        </Style>
     </Window.Resources>
 
     <Grid>
@@ -419,85 +429,99 @@
                                 <StackPanel Orientation="Horizontal"><TextBlock Text="▧" Width="28"/><TextBlock Text="Combine Files"/></StackPanel>
                             </RadioButton>
 
-                            <TextBlock Text="PDF TOOLS" Foreground="{DynamicResource SidebarMutedBrush}"
+                            <TextBlock Text="QUICK TOOLS" Foreground="{DynamicResource SidebarMutedBrush}"
                                        FontSize="10" FontWeight="Bold" Margin="12,20,0,8"/>
                             <Button Content="↶  Cancel Edit Mode" Style="{StaticResource SidebarUtilityButtonStyle}"
-                                          Click="CancelPdfEditing_Click" HorizontalContentAlignment="Left"
-                                          Margin="0,4,0,2"/>
-                             <Button x:Name="ExitEditSidebarButton" Content="✓  Exit Edit Mode" Visibility="Collapsed"
-                                          Style="{StaticResource SidebarUtilityButtonStyle}" Click="ExitPdfEditing_Click"
-                                          HorizontalContentAlignment="Left" Margin="0,4,0,8"/>
-                             <TextBlock Text="Edit &amp; Annotate" Foreground="{DynamicResource SidebarTextBrush}"
-                                       FontSize="11" FontWeight="SemiBold" Margin="12,4,0,5"/>
-                            <RadioButton x:Name="SideToolSelect" GroupName="SidebarPdfTools" IsChecked="True" Tag="Select"
-                                         Style="{StaticResource SidebarNavItemStyle}" Checked="ToolRadio_Checked">
-                                <StackPanel Orientation="Horizontal"><TextBlock Text="↖" Width="28"/><TextBlock Text="Select"/></StackPanel>
-                            </RadioButton>
-                            <RadioButton x:Name="SideToolEditText" GroupName="SidebarPdfTools" Tag="EditContent"
-                                         Style="{StaticResource SidebarNavItemStyle}" Checked="ToolRadio_Checked">
-                                <StackPanel Orientation="Horizontal"><TextBlock Text="✎" Width="28"/><TextBlock Text="Edit Content"/></StackPanel>
-                            </RadioButton>
-                            <RadioButton x:Name="SideToolMove" GroupName="SidebarPdfTools" Tag="MoveContent"
-                                         Style="{StaticResource SidebarNavItemStyle}" Checked="ToolRadio_Checked">
-                                <StackPanel Orientation="Horizontal"><TextBlock Text="↔" Width="28"/><TextBlock Text="Move Objects"/></StackPanel>
-                            </RadioButton>
-                            <RadioButton x:Name="SideToolText" GroupName="SidebarPdfTools" Tag="AddText"
-                                         Style="{StaticResource SidebarNavItemStyle}" Checked="ToolRadio_Checked">
-                                <StackPanel Orientation="Horizontal"><TextBlock Text="T" Width="28"/><TextBlock Text="Add Text"/></StackPanel>
-                            </RadioButton>
-                            <RadioButton x:Name="SideToolImage" GroupName="SidebarPdfTools" Tag="AddImage"
-                                         Style="{StaticResource SidebarNavItemStyle}" Checked="ToolRadio_Checked">
-                                <StackPanel Orientation="Horizontal"><TextBlock Text="▧" Width="28"/><TextBlock Text="Add Image"/></StackPanel>
-                            </RadioButton>
-                            <RadioButton x:Name="SideToolHighlight" GroupName="SidebarPdfTools" Tag="Highlight"
-                                         Style="{StaticResource SidebarNavItemStyle}" Checked="ToolRadio_Checked">
-                                <StackPanel Orientation="Horizontal"><TextBlock Text="▨" Width="28"/><TextBlock Text="Highlight"/></StackPanel>
-                            </RadioButton>
-                            <RadioButton x:Name="SideToolRectangle" GroupName="SidebarPdfTools" Tag="ShapeRect"
-                                         Style="{StaticResource SidebarNavItemStyle}" Checked="ToolRadio_Checked">
-                                <StackPanel Orientation="Horizontal"><TextBlock Text="▭" Width="28"/><TextBlock Text="Rectangle"/></StackPanel>
-                            </RadioButton>
-                            <RadioButton x:Name="SideToolCircle" GroupName="SidebarPdfTools" Tag="ShapeEllipse"
-                                         Style="{StaticResource SidebarNavItemStyle}" Checked="ToolRadio_Checked">
-                                <StackPanel Orientation="Horizontal"><TextBlock Text="◯" Width="28"/><TextBlock Text="Circle"/></StackPanel>
-                            </RadioButton>
-                            <RadioButton x:Name="SideToolLine" GroupName="SidebarPdfTools" Tag="ShapeLine"
-                                         Style="{StaticResource SidebarNavItemStyle}" Checked="ToolRadio_Checked">
-                                <StackPanel Orientation="Horizontal"><TextBlock Text="╱" Width="28"/><TextBlock Text="Line"/></StackPanel>
-                            </RadioButton>
-                            <RadioButton x:Name="SideToolArrow" GroupName="SidebarPdfTools" Tag="ShapeArrow"
-                                         Style="{StaticResource SidebarNavItemStyle}" Checked="ToolRadio_Checked">
-                                <StackPanel Orientation="Horizontal"><TextBlock Text="↗" Width="28"/><TextBlock Text="Arrow"/></StackPanel>
-                            </RadioButton>
-                            <Button Content="✍  Signature" Style="{StaticResource SidebarUtilityButtonStyle}"
-                                    Click="SignatureTool_Click" HorizontalContentAlignment="Left"/>
+                                    Click="CancelPdfEditing_Click" HorizontalContentAlignment="Left"
+                                    Margin="0,4,0,2"/>
+                            <Button x:Name="ExitEditSidebarButton" Content="✓  Exit Edit Mode" Visibility="Collapsed"
+                                    Style="{StaticResource SidebarUtilityButtonStyle}" Click="ExitPdfEditing_Click"
+                                    HorizontalContentAlignment="Left" Margin="0,4,0,8"/>
 
-                            <TextBlock Text="PAGE ORGANIZATION" Foreground="{DynamicResource SidebarMutedBrush}"
-                                       FontSize="10" FontWeight="Bold" Margin="12,18,0,6"/>
-                            <Button Content="↶  Rotate Left" Style="{StaticResource SidebarUtilityButtonStyle}" Click="RotateLeft_Click" HorizontalContentAlignment="Left"/>
-                            <Button Content="↷  Rotate Right" Style="{StaticResource SidebarUtilityButtonStyle}" Click="RotateRight_Click" HorizontalContentAlignment="Left"/>
-                            <Button Content="✂  Crop Current Page" Style="{StaticResource SidebarUtilityButtonStyle}" Click="CropPage_Click" HorizontalContentAlignment="Left"/>
-                            <Button Content="↑  Move Page Up" Style="{StaticResource SidebarUtilityButtonStyle}" Click="MoveUp_Click" HorizontalContentAlignment="Left"/>
-                            <Button Content="↓  Move Page Down" Style="{StaticResource SidebarUtilityButtonStyle}" Click="MoveDown_Click" HorizontalContentAlignment="Left"/>
-                            <Button Content="＋  Insert Page" Style="{StaticResource SidebarUtilityButtonStyle}" Click="InsertPage_Click" HorizontalContentAlignment="Left"/>
-                            <Button Content="▣  Delete Page" Style="{StaticResource SidebarUtilityButtonStyle}" Click="DeletePage_Click" HorizontalContentAlignment="Left"/>
-                            <Button Content="⇥  Extract Pages" Style="{StaticResource SidebarUtilityButtonStyle}" Click="ExtractPages_Click" HorizontalContentAlignment="Left"/>
-                            <Button Content="▧  Combine PDFs" Style="{StaticResource SidebarUtilityButtonStyle}" Click="MergePdfs_Click" HorizontalContentAlignment="Left"/>
-                            <Button Content="✂  Split PDF" Style="{StaticResource SidebarUtilityButtonStyle}" Click="SplitPdf_Click" HorizontalContentAlignment="Left"/>
+                            <Expander Header="Edit &amp; Annotate" IsExpanded="True"
+                                      Style="{StaticResource SidebarToolGroupExpanderStyle}">
+                                <StackPanel Margin="4,2,0,5">
+                                    <RadioButton x:Name="SideToolSelect" GroupName="SidebarPdfTools" IsChecked="True" Tag="Select"
+                                                 Style="{StaticResource SidebarNavItemStyle}" Checked="ToolRadio_Checked">
+                                        <StackPanel Orientation="Horizontal"><TextBlock Text="↖" Width="28"/><TextBlock Text="Select"/></StackPanel>
+                                    </RadioButton>
+                                    <RadioButton x:Name="SideToolEditText" GroupName="SidebarPdfTools" Tag="EditContent"
+                                                 Style="{StaticResource SidebarNavItemStyle}" Checked="ToolRadio_Checked">
+                                        <StackPanel Orientation="Horizontal"><TextBlock Text="✎" Width="28"/><TextBlock Text="Edit Content"/></StackPanel>
+                                    </RadioButton>
+                                    <RadioButton x:Name="SideToolMove" GroupName="SidebarPdfTools" Tag="MoveContent"
+                                                 Style="{StaticResource SidebarNavItemStyle}" Checked="ToolRadio_Checked">
+                                        <StackPanel Orientation="Horizontal"><TextBlock Text="↔" Width="28"/><TextBlock Text="Move Objects"/></StackPanel>
+                                    </RadioButton>
+                                    <RadioButton x:Name="SideToolText" GroupName="SidebarPdfTools" Tag="AddText"
+                                                 Style="{StaticResource SidebarNavItemStyle}" Checked="ToolRadio_Checked">
+                                        <StackPanel Orientation="Horizontal"><TextBlock Text="T" Width="28"/><TextBlock Text="Add Text"/></StackPanel>
+                                    </RadioButton>
+                                    <RadioButton x:Name="SideToolImage" GroupName="SidebarPdfTools" Tag="AddImage"
+                                                 Style="{StaticResource SidebarNavItemStyle}" Checked="ToolRadio_Checked">
+                                        <StackPanel Orientation="Horizontal"><TextBlock Text="▧" Width="28"/><TextBlock Text="Add Image"/></StackPanel>
+                                    </RadioButton>
+                                    <RadioButton x:Name="SideToolHighlight" GroupName="SidebarPdfTools" Tag="Highlight"
+                                                 Style="{StaticResource SidebarNavItemStyle}" Checked="ToolRadio_Checked">
+                                        <StackPanel Orientation="Horizontal"><TextBlock Text="▨" Width="28"/><TextBlock Text="Highlight"/></StackPanel>
+                                    </RadioButton>
+                                    <RadioButton x:Name="SideToolRectangle" GroupName="SidebarPdfTools" Tag="ShapeRect"
+                                                 Style="{StaticResource SidebarNavItemStyle}" Checked="ToolRadio_Checked">
+                                        <StackPanel Orientation="Horizontal"><TextBlock Text="▭" Width="28"/><TextBlock Text="Rectangle"/></StackPanel>
+                                    </RadioButton>
+                                    <RadioButton x:Name="SideToolCircle" GroupName="SidebarPdfTools" Tag="ShapeEllipse"
+                                                 Style="{StaticResource SidebarNavItemStyle}" Checked="ToolRadio_Checked">
+                                        <StackPanel Orientation="Horizontal"><TextBlock Text="◯" Width="28"/><TextBlock Text="Circle"/></StackPanel>
+                                    </RadioButton>
+                                    <RadioButton x:Name="SideToolLine" GroupName="SidebarPdfTools" Tag="ShapeLine"
+                                                 Style="{StaticResource SidebarNavItemStyle}" Checked="ToolRadio_Checked">
+                                        <StackPanel Orientation="Horizontal"><TextBlock Text="╱" Width="28"/><TextBlock Text="Line"/></StackPanel>
+                                    </RadioButton>
+                                    <RadioButton x:Name="SideToolArrow" GroupName="SidebarPdfTools" Tag="ShapeArrow"
+                                                 Style="{StaticResource SidebarNavItemStyle}" Checked="ToolRadio_Checked">
+                                        <StackPanel Orientation="Horizontal"><TextBlock Text="↗" Width="28"/><TextBlock Text="Arrow"/></StackPanel>
+                                    </RadioButton>
+                                    <Button Content="✍  Signature" Style="{StaticResource SidebarUtilityButtonStyle}"
+                                            Click="SignatureTool_Click" HorizontalContentAlignment="Left"/>
+                                </StackPanel>
+                            </Expander>
 
-                            <TextBlock Text="REVIEW &amp; OPTIMIZE" Foreground="{DynamicResource SidebarMutedBrush}"
-                                       FontSize="10" FontWeight="Bold" Margin="12,18,0,6"/>
-                            <Button Content="Watermarks" Style="{StaticResource SidebarUtilityButtonStyle}" Click="Watermark_Click" HorizontalContentAlignment="Left"/>
-                            <Button Content="Scan / OCR" Style="{StaticResource SidebarUtilityButtonStyle}" Click="Ocr_Click" HorizontalContentAlignment="Left"/>
-                            <Button Content="Compress PDF" Style="{StaticResource SidebarUtilityButtonStyle}" Click="Compress_Click" HorizontalContentAlignment="Left"/>
-                            <Button Content="Bates / Page Numbers" Style="{StaticResource SidebarUtilityButtonStyle}" Click="PageNumbers_Click" HorizontalContentAlignment="Left"/>
+                            <Expander Header="Organize Pages" IsExpanded="False"
+                                      Style="{StaticResource SidebarToolGroupExpanderStyle}">
+                                <StackPanel Margin="4,2,0,5">
+                                    <Button Content="↶  Rotate Left" Style="{StaticResource SidebarUtilityButtonStyle}" Click="RotateLeft_Click" HorizontalContentAlignment="Left"/>
+                                    <Button Content="↷  Rotate Right" Style="{StaticResource SidebarUtilityButtonStyle}" Click="RotateRight_Click" HorizontalContentAlignment="Left"/>
+                                    <Button Content="✂  Crop Current Page" Style="{StaticResource SidebarUtilityButtonStyle}" Click="CropPage_Click" HorizontalContentAlignment="Left"/>
+                                    <Button Content="↑  Move Page Up" Style="{StaticResource SidebarUtilityButtonStyle}" Click="MoveUp_Click" HorizontalContentAlignment="Left"/>
+                                    <Button Content="↓  Move Page Down" Style="{StaticResource SidebarUtilityButtonStyle}" Click="MoveDown_Click" HorizontalContentAlignment="Left"/>
+                                    <Button Content="＋  Insert Page" Style="{StaticResource SidebarUtilityButtonStyle}" Click="InsertPage_Click" HorizontalContentAlignment="Left"/>
+                                    <Button Content="▣  Delete Page" Style="{StaticResource SidebarUtilityButtonStyle}" Click="DeletePage_Click" HorizontalContentAlignment="Left"/>
+                                    <Button Content="⇥  Extract Pages" Style="{StaticResource SidebarUtilityButtonStyle}" Click="ExtractPages_Click" HorizontalContentAlignment="Left"/>
+                                    <Button Content="▧  Combine PDFs" Style="{StaticResource SidebarUtilityButtonStyle}" Click="MergePdfs_Click" HorizontalContentAlignment="Left"/>
+                                    <Button Content="✂  Split PDF" Style="{StaticResource SidebarUtilityButtonStyle}" Click="SplitPdf_Click" HorizontalContentAlignment="Left"/>
+                                </StackPanel>
+                            </Expander>
 
-                            <TextBlock Text="CREATE PDF" Foreground="{DynamicResource SidebarMutedBrush}"
-                                       FontSize="10" FontWeight="Bold" Margin="12,18,0,6"/>
-                            <Button Content="Word → PDF" Style="{StaticResource SidebarUtilityButtonStyle}" Click="WordToPdf_Click" HorizontalContentAlignment="Left"/>
-                            <Button Content="Excel → PDF" Style="{StaticResource SidebarUtilityButtonStyle}" Click="ExcelToPdf_Click" HorizontalContentAlignment="Left"/>
-                            <Button Content="PowerPoint → PDF" Style="{StaticResource SidebarUtilityButtonStyle}" Click="PowerPointToPdf_Click" HorizontalContentAlignment="Left"/>
-                            <Button Content="Images → PDF" Style="{StaticResource SidebarUtilityButtonStyle}" Click="ImagesToPdf_Click" HorizontalContentAlignment="Left"/>
+                            <Expander Header="Review &amp; Optimize" IsExpanded="False"
+                                      Style="{StaticResource SidebarToolGroupExpanderStyle}">
+                                <StackPanel Margin="4,2,0,5">
+                                    <Button Content="Watermarks" Style="{StaticResource SidebarUtilityButtonStyle}" Click="Watermark_Click" HorizontalContentAlignment="Left"/>
+                                    <Button Content="Scan / OCR" Style="{StaticResource SidebarUtilityButtonStyle}" Click="Ocr_Click" HorizontalContentAlignment="Left"/>
+                                    <Button Content="Compress PDF" Style="{StaticResource SidebarUtilityButtonStyle}" Click="Compress_Click" HorizontalContentAlignment="Left"/>
+                                    <Button Content="Bates / Page Numbers" Style="{StaticResource SidebarUtilityButtonStyle}" Click="PageNumbers_Click" HorizontalContentAlignment="Left"/>
+                                </StackPanel>
+                            </Expander>
+
+                            <Expander Header="Create PDF" IsExpanded="False"
+                                      Style="{StaticResource SidebarToolGroupExpanderStyle}">
+                                <StackPanel Margin="4,2,0,5">
+                                    <Button Content="Word → PDF" Style="{StaticResource SidebarUtilityButtonStyle}" Click="WordToPdf_Click" HorizontalContentAlignment="Left"/>
+                                    <Button Content="Excel → PDF" Style="{StaticResource SidebarUtilityButtonStyle}" Click="ExcelToPdf_Click" HorizontalContentAlignment="Left"/>
+                                    <Button Content="PowerPoint → PDF" Style="{StaticResource SidebarUtilityButtonStyle}" Click="PowerPointToPdf_Click" HorizontalContentAlignment="Left"/>
+                                    <Button Content="Images → PDF" Style="{StaticResource SidebarUtilityButtonStyle}" Click="ImagesToPdf_Click" HorizontalContentAlignment="Left"/>
+                                </StackPanel>
+                            </Expander>
+
                             <TextBlock Text="ADVANCED TOOLS" Foreground="{DynamicResource SidebarMutedBrush}"
                                        FontSize="10" FontWeight="Bold" Margin="12,20,0,8"/>
                             <RadioButton x:Name="NavScanOcr" GroupName="AppNavigation" Tag="Scan &amp; OCR"
