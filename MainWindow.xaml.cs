@@ -845,25 +845,25 @@ public partial class MainWindow : Window
         // native fade plus a very short scale-in once that popup is attached.
         item.Dispatcher.BeginInvoke(new Action(() =>
         {
-            foreach (var popup in FindVisualChildren<Popup>(item))
-            {
-                popup.PopupAnimation = System.Windows.Controls.Primitives.PopupAnimation.Fade;
-                if (popup.Child is not FrameworkElement content) continue;
+            var popup = item.Template?.FindName("PART_Popup", item) as Popup;
+            if (popup is null) return;
 
-                content.RenderTransformOrigin = new Point(0.5, 0);
-                var scale = new ScaleTransform(1, 0.96);
-                content.RenderTransform = scale;
-                scale.BeginAnimation(ScaleTransform.ScaleYProperty,
-                    new DoubleAnimation(0.96, 1.0, TimeSpan.FromMilliseconds(135))
-                    {
-                        EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-                    });
-                content.BeginAnimation(UIElement.OpacityProperty,
-                    new DoubleAnimation(0.72, 1.0, TimeSpan.FromMilliseconds(135))
-                    {
-                        EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-                    });
-            }
+            popup.PopupAnimation = System.Windows.Controls.Primitives.PopupAnimation.Fade;
+            if (popup.Child is not FrameworkElement content) return;
+
+            content.RenderTransformOrigin = new Point(0.5, 0);
+            var scale = new ScaleTransform(1, 0.96);
+            content.RenderTransform = scale;
+            scale.BeginAnimation(ScaleTransform.ScaleYProperty,
+                new DoubleAnimation(0.96, 1.0, TimeSpan.FromMilliseconds(135))
+                {
+                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+                });
+            content.BeginAnimation(UIElement.OpacityProperty,
+                new DoubleAnimation(0.72, 1.0, TimeSpan.FromMilliseconds(135))
+                {
+                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+                });
         }), System.Windows.Threading.DispatcherPriority.Loaded);
     }
 
