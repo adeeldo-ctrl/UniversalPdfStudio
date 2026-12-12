@@ -34,8 +34,8 @@ public sealed class BatchProcessDialog : Window
         MinWidth = 620;
         MinHeight = 560;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        Background = System.Windows.Media.Brushes.White;
-        Foreground = System.Windows.Media.Brushes.Black;
+        SetResourceReference(BackgroundProperty, "BgPrimaryBrush");
+        SetResourceReference(ForegroundProperty, "TextPrimaryBrush");
 
         _operation.Items.Add(new ComboBoxItem { Content = "Rotate all pages", Tag = BatchPdfOperation.Rotate });
         _operation.Items.Add(new ComboBoxItem { Content = "Add page numbers", Tag = BatchPdfOperation.AddPageNumbers });
