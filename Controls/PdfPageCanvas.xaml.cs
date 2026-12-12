@@ -1169,13 +1169,11 @@ public partial class PdfPageCanvas : UserControl
         };
         inlineResizeGrip.DragCompleted += (_, _) =>
         {
-            if (inlineResizeSnapshotRequested)
-                Commit();
-            else
-            {
-                tb.Focus();
-                Keyboard.Focus(tb);
-            }
+            // Keep the inline session active after resizing so the user can continue
+            // typing immediately. The normal single-shot editor commit persists the
+            // updated geometry when focus leaves the editing session.
+            tb.Focus();
+            Keyboard.Focus(tb);
         };
         Panel.SetZIndex(inlineResizeGrip, 100);
         host.Children.Add(inlineResizeGrip);
@@ -1239,7 +1237,8 @@ public partial class PdfPageCanvas : UserControl
             }
             // Commit also persists position-only changes for native PDF text.
             Commit();
-            ActiveTool = ToolMode.Select;
+            // Stay in Edit PDF mode; the user can click the text again to continue
+            // editing without having to re-arm the editing tool.
         };
         Panel.SetZIndex(inlineMoveGrip, 101);
         host.Children.Add(inlineMoveGrip);
