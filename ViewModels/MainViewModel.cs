@@ -2281,6 +2281,12 @@ public sealed class MainViewModel : ObservableObject
 
         PushUndoSnapshot();
         tab.WorkingPdfBytes = result.SearchablePdfBytes;
+        tab.IsDirty = true;
+        foreach (var page in tab.Pages)
+        {
+            page.DetectedTextBlocks.Clear();
+            page.DetectedImages.Clear();
+        }
         await ReloadTabPagesAsync(tab, preserveAnnotations: true);
         StatusMessage = result.RecognizedWordCount > 0
             ? $"Automatic OCR complete — rebuilt {result.RecognizedWordCount} words on {scannedPageIndices.Count} scanned page(s). Review the reconstructed text before saving."
