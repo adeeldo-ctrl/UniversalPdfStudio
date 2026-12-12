@@ -100,10 +100,51 @@ public partial class PdfPageCanvas : UserControl
 
     private void OnCanvasPreviewKeyDown(object sender, KeyEventArgs e)
     {
+        // Never steal editing keys from a live text editor or another text-entry control.
         if (Keyboard.FocusedElement is TextBoxBase) return;
+
+        if (e.Key == Key.Escape)
+        {
+            if (_isDrawing)
+            {
+                _isDrawing = false;
+                AnnotationLayer.ReleaseMouseCapture();
+                if (_drawPreview is not null)
+                    AnnotationLayer.Children.Remove(_drawPreview);
+                _drawPreview = null;
+                _inkStrokePoints.Clear();
+                e.Handled = true;
+                return;
+            }
+
+            if (SelectedAnnotation is not null)
+            {
+                AnnotationSelected?.Invoke(null!);
+                Focus();
+                e.Handled = true;
+            }
+            return;
+        }
+
         if (SelectedAnnotation is not { } ann || _vm is null ||
-            ann.PageIndex != _vm.PageIndex ||
-            e.Key is not (Key.Left or Key.Right or Key.Up or Key.Down) ||
+            ann.PageIndex != _vm.PageIndex)
+            return;
+
+        // Delete only the selected annotation object. The underlying PDF page content
+        // is never removed by this shortcut.
+        if (e.Key is Key.Delete or Key.Back)
+        {
+            if (_vm.Annotations.Contains(ann))
+            {
+                _vm.Annotations.Remove(ann);
+                AnnotationSelected?.Invoke(null!);
+                Focus();
+                e.Handled = true;
+            }
+            return;
+        }
+
+        if (e.Key is not (Key.Left or Key.Right or Key.Up or Key.Down) ||
             (Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Alt)) != 0)
             return;
 
