@@ -334,3 +334,6 @@ Run: https://github.com/adeeldo-ctrl/UniversalPdfStudio/actions/runs/48260992491
 
 - [x] Mark Cancel buttons in Compare, Print Preview, Signature, Tool Options, and Watermark dialogs as Escape-cancellable; the Compare dialog now closes when idle and its close path cancels an active comparison.
 - [ ] Manually verify Escape closes each of those dialogs, that Cancel never applies pending changes, and that closing an active comparison stops its background work without leaving the owner window disabled.
+
+- [x] Allow Escape to request safe cancellation from the animated OCR scanning window; route keyboard and button cancellation through one idempotent handler.
+- [ ] Verify Escape during OCR stops processing safely, restores the main window's enabled state, preserves the original document until OCR is successfully applied, and does not leave the scan animation running.
