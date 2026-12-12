@@ -146,14 +146,27 @@ public partial class PdfPageCanvas : UserControl
             return;
         }
 
-        if (e.Key is not (Key.Left or Key.Right or Key.Up or Key.Down) ||
-            (Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Alt)) != 0)
-            return;
+        if (e.Key is Key.Left or Key.Right or Key.Up or Key.Down &&
+            (Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Alt)) == 0)
+        {
+            NudgeSelectedAnnotation(e.Key, (Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift);
+            e.Handled = true;
+        }
+    }
 
-        double step = (Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift ? 10 : 1;
+    // Shared by the canvas and window-level keyboard routing so arrow nudging works
+    // even when focus is on a toolbar or another non-text control.
+    public bool NudgeSelectedAnnotation(Key key, bool fineMovement = false)
+    {
+        if (_vm is null || SelectedAnnotation is not { } ann ||
+            ann.PageIndex != _vm.PageIndex ||
+            key is not (Key.Left or Key.Right or Key.Up or Key.Down))
+            return false;
+
+        double step = fineMovement ? 10 : 1;
         double x = ann.X;
         double y = ann.Y;
-        switch (e.Key)
+        switch (key)
         {
             case Key.Left: x -= step; break;
             case Key.Right: x += step; break;
@@ -161,10 +174,15 @@ public partial class PdfPageCanvas : UserControl
             case Key.Down: y += step; break;
         }
 
-        ann.X = Math.Clamp(x, 0, Math.Max(0, _vm.WidthPt - ann.Width));
-        ann.Y = Math.Clamp(y, 0, Math.Max(0, _vm.HeightPt - ann.Height));
+        double nextX = Math.Clamp(x, 0, Math.Max(0, _vm.WidthPt - ann.Width));
+        double nextY = Math.Clamp(y, 0, Math.Max(0, _vm.HeightPt - ann.Height));
+        if (Math.Abs(nextX - ann.X) < 0.001 && Math.Abs(nextY - ann.Y) < 0.001)
+            return true;
+
+        ann.X = nextX;
+        ann.Y = nextY;
         AnnotationChanged?.Invoke(ann);
-        e.Handled = true;
+        return true;
     }
 
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
