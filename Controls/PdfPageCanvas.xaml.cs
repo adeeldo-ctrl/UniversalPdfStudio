@@ -597,7 +597,7 @@ public partial class PdfPageCanvas : UserControl
             frame.Child = null;
             // Handles are attached to the page canvas so their positions follow the
             // union bounds rather than any one annotation's local rectangle.
-            var positioned = new Grid { Width = width, Height = height, IsHitTestVisible = false };
+            var positioned = new Grid { Width = width, Height = height, IsHitTestVisible = true };
             positioned.Children.Add(handle);
             handle.IsHitTestVisible = true;
             Canvas.SetLeft(positioned, left);
@@ -680,6 +680,8 @@ public partial class PdfPageCanvas : UserControl
             bool hasMultiSelection = _vm?.Annotations.Count(item => item.IsSelected) > 1;
             if (!hasMultiSelection)
             {
+                bool isLineLike = ann.Type is AnnotationType.ShapeLine or AnnotationType.ShapeArrow
+                    or AnnotationType.Underline or AnnotationType.Strikeout;
                 // Rotate with a dedicated top handle; only the artwork rotates, while
                 // the selection frame and resize handles remain easy to grab.
                 var rotationHandle = new Thumb
@@ -718,11 +720,8 @@ public partial class PdfPageCanvas : UserControl
                 rotationHandle.DragCompleted += (_, _) => AnnotationChanged?.Invoke(ann);
                 Panel.SetZIndex(rotationHandle, 21);
                 host.Children.Add(rotationHandle);
-    
-                bool isLineLike = ann.Type is AnnotationType.ShapeLine or AnnotationType.ShapeArrow
-                    or AnnotationType.Underline or AnnotationType.Strikeout;
-                }
-            if (isLineLike)
+
+                if (isLineLike)
             {
                 AddGeometryHandle(HorizontalAlignment.Left, VerticalAlignment.Top, Cursors.Cross,
                     (dx, dy) =>
