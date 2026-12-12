@@ -242,3 +242,8 @@ The changes above were committed to the feature branch through GitHub. Source-le
 4. Do not add decorative animations that compromise responsiveness, accessibility, or editing precision.
 5. Do not generate builds, EXEs, installers, or run a final build until the user explicitly approves after implementation.
 6. Keep the existing seven PDF editing interaction improvements intact.
+
+
+### Compact navigation behavior refinement — 13 December 2026
+
+The compact rail is now a true icon-first mode: brand text and the expandable quick-tools section are hidden while compact, the logo is centered, primary workspace destinations remain available with tooltips, and the expanded width matches the animation target. The WORK WITH FILES category caption is also suppressed in compact mode. The quick-tools panel remains available in expanded mode. Runtime visual verification is still pending.
