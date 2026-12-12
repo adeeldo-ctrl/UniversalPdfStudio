@@ -728,7 +728,7 @@ public partial class PdfPageCanvas : UserControl
                 PageAnnotation? primary = _groupSelection.FirstOrDefault();
                 AnnotationSelected?.Invoke(primary!);
                 RebuildAnnotationLayer();
-                if (primary is null) return;
+                return;
             }
             else
             {
