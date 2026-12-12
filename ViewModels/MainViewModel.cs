@@ -1582,6 +1582,7 @@ public sealed class MainViewModel : ObservableObject
             {
                 PushUndoSnapshot();
                 ActiveTab.WorkingPdfBytes = merged;
+                ActiveTab.IsDirty = true;
                 foreach (var p in ActiveTab.Pages) p.Annotations.Clear();
                 await ReloadTabPagesAsync(ActiveTab, preserveAnnotations: false);
             }
@@ -2024,6 +2025,7 @@ public sealed class MainViewModel : ObservableObject
                     selectedPages));
 
             tab.WorkingPdfBytes = updated;
+            tab.IsDirty = true;
             tab.Watermarks.Clear();
             foreach (var wm in newList) tab.Watermarks.Add(wm);
             await ReloadTabPagesAsync(tab, preserveAnnotations: true);
@@ -2550,6 +2552,7 @@ public sealed class MainViewModel : ObservableObject
             {
                 PushUndoSnapshot();
                 tab.WorkingPdfBytes = compressed;
+                tab.IsDirty = true;
                 foreach (var page in tab.Pages) page.Annotations.Clear();
                 await ReloadTabPagesAsync(tab, preserveAnnotations: false);
                 StatusMessage = $"Compression reduced the PDF by {(1.0 - (double)afterBytes / beforeBytes) * 100.0:N1}%.";
