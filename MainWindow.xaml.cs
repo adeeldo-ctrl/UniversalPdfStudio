@@ -514,15 +514,15 @@ public partial class MainWindow : Window
         {
             var info = new FileInfo(path);
             if (!info.Exists)
-                return $"File unavailable · {path}\\nIt may have been moved or deleted. Remove it from Home if no longer needed.";
+                return $"File unavailable · {path}\nIt may have been moved or deleted. Remove it from Home if no longer needed.";
 
             string fileType = info.Extension.TrimStart('.').ToUpperInvariant();
             double sizeKb = info.Length / 1024d;
-            return $"{fileType} · {sizeKb:N0} KB · Modified {info.LastWriteTime:dd MMM yyyy}\\n{info.DirectoryName}\\n{ViewModel.GetLastOpenedLabel(path)}";
+            return $"{fileType} · {sizeKb:N0} KB · Modified {info.LastWriteTime:dd MMM yyyy}\n{info.DirectoryName}\n{ViewModel.GetLastOpenedLabel(path)}";
         }
         catch
         {
-            return $"File details unavailable\\n{path}";
+            return $"File details unavailable\n{path}";
         }
     }
 
@@ -531,7 +531,7 @@ public partial class MainWindow : Window
         if (!File.Exists(path))
         {
             MessageBox.Show(this,
-                $"This file is no longer available at its saved location:\\n\\n{path}\\n\\nYou can remove the stale entry from Home without deleting any file.",
+                $"This file is no longer available at its saved location:\n\n{path}\n\nYou can remove the stale entry from Home without deleting any file.",
                 "File not found", MessageBoxButton.OK, MessageBoxImage.Information);
             ViewModel.StatusMessage = "The recent or pinned file is missing. Its Home entry was kept unchanged.";
             return;
