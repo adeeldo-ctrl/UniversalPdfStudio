@@ -143,7 +143,7 @@ Every document tool must have a predictable exit path. Pressing **Escape** cance
 
 The following code-level items were completed after the initial scope pass:
 
-- Home recent-file cards now provide a right-click menu with **Show in folder** and **Remove from recent**. Removing a recent entry updates the persisted recent-file list only; it never deletes the original document.
+- Home recent-file cards now provide a right-click menu with **Show in folder** and **Remove from recent**. Removing a recent entry updates the persisted recent-file list only; it never deletes the original document. Home cards also show the containing folder and last-opened information; stale paths are labelled unavailable and opening them gives a safe explanation instead of attempting to open a missing file.
 - The application minimum window size was reduced from 1050×660 to 900×600 so the workspace can be opened in a more compact window. Full 100–200% DPI and compact-layout acceptance still requires a Windows GUI review.
 - The tool finder now shows a no-results message, Enter opens the first visible match, and Escape clears the active search without unexpectedly leaving the current workspace.
 - Fixed the Organize Pages **Ctrl+D** shortcut so page duplication runs only when exactly one page is selected. Previously, missing braces allowed the duplicate command to run even when the selection count was not one.
