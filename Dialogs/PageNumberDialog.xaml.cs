@@ -21,6 +21,7 @@ public partial class PageNumberDialog : Window
     public PageNumberDialog()
     {
         InitializeComponent();
+        UniversalPdfStudio.Infrastructure.WindowEscapeBehavior.Attach(this);
     }
 
     private void Apply_Click(object sender, RoutedEventArgs e)
