@@ -320,3 +320,13 @@ Run: https://github.com/adeeldo-ctrl/UniversalPdfStudio/actions/runs/48260992491
 
 - [ ] Verify submenu closing uses a matching soft fade and does not leave a popup, focus trap, or ghost menu surface behind.
 - [ ] Verify canvas help tooltip and multi-selection status guidance are readable in all three themes and do not obscure active controls.
+
+
+## Navigation and dismissal usability — 2026-12-12
+
+- [x] Escape closes open ComboBox dropdowns and context menus; explicitly close open WPF MenuItem submenus as well.
+- [x] Escape leaves a dedicated workspace for Home after active drawing gestures, popups, and non-default tools have been dismissed; existing Forms/Edit unsaved-change confirmation remains in control.
+- [x] Clear the sidebar search after choosing a workspace so hidden navigation entries do not remain inaccessible.
+- [x] Keep the collapsed navigation rail fully visible and usable if the sidebar search is invoked before collapse.
+- [ ] Manually verify Escape from Home, View PDF, Organize Pages, Combine Files, Forms (with and without unapplied changes), Settings, and every modal/dialog; verify focus returns to the expected control and no popup remains visible.
+- [ ] Verify the sidebar search can be cleared and every navigation destination remains reachable in expanded and collapsed modes.
