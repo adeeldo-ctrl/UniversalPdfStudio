@@ -540,7 +540,13 @@ public partial class PdfPageCanvas : UserControl
                     BorderThickness = new Thickness(0.8),
                     ToolTip = isLineLike ? "Drag endpoint" : "Resize object"
                 };
-                handle.DragDelta += (_, e) => resize(e.HorizontalChange, e.VerticalChange);
+                handle.DragDelta += (_, e) =>
+                {
+                    // Thumb deltas are reported in rendered DIPs. Convert them back to
+                    // PDF page points so resize speed stays identical at every zoom level.
+                    double scale = Math.Max(0.1, Zoom);
+                    resize(e.HorizontalChange / scale, e.VerticalChange / scale);
+                };
                 handle.DragCompleted += (_, _) => AnnotationChanged?.Invoke(ann);
                 Panel.SetZIndex(handle, 20);
                 host.Children.Add(handle);
@@ -561,6 +567,12 @@ public partial class PdfPageCanvas : UserControl
                 e.Handled = true;
                 return;
             }
+
+            // Let drawing/placement tools receive clicks that land on an existing
+            // annotation. Otherwise the annotation host swallows the event and makes
+            // it impossible to draw a new mark over previously added content.
+            if (ActiveTool is not (ToolMode.Select or ToolMode.MoveContent or ToolMode.EditContent))
+                return;
 
             if (_vm is not null) PageFocused?.Invoke(_vm);
             e.Handled = true;
@@ -694,8 +706,9 @@ public partial class PdfPageCanvas : UserControl
         };
         inlineResizeGrip.DragDelta += (_, e) =>
         {
-            ann.Width = Math.Clamp(ann.Width + e.HorizontalChange, 160, Math.Max(160, (_vm?.WidthPt ?? 612) - ann.X));
-            ann.Height = Math.Clamp(ann.Height + e.VerticalChange, 30, Math.Max(30, (_vm?.HeightPt ?? 792) - ann.Y));
+            double scale = Math.Max(0.1, Zoom);
+            ann.Width = Math.Clamp(ann.Width + e.HorizontalChange / scale, 160, Math.Max(160, (_vm?.WidthPt ?? 612) - ann.X));
+            ann.Height = Math.Clamp(ann.Height + e.VerticalChange / scale, 30, Math.Max(30, (_vm?.HeightPt ?? 792) - ann.Y));
             tb.Width = ann.Width;
             tb.Height = ann.Height;
         };
