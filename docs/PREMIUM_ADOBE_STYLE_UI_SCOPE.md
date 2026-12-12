@@ -153,6 +153,10 @@ Existing native PDF text formatting controls intentionally disable Bold, Italic,
 
 No build, automated test execution, or Windows GUI test was performed for this follow-up. The source change is committed, but runtime behavior still requires later authorized verification.
 
+## PDF-to-Excel monochrome heading correction — December 2026
+
+The user reported that PDF-to-Excel was adding colored heading styling even when the source PDF was black and white. The cause was confirmed in the generated workbook stylesheet: heading cells used a dark-blue font and a pale-blue solid fill. The stylesheet now keeps heading emphasis bold but uses black text and the same no-fill/white worksheet background as ordinary cells. The PDF-to-Excel conversion flow and text extraction logic were not changed. This is a focused style correction; it has not yet been compiled or tested against the user's sample PDF in Excel.
+
 ## Latest source review — December 2026
 
 The following code-level items were completed after the initial scope pass:
