@@ -327,6 +327,14 @@ public partial class MainWindow : Window
                 AddWorkspaceCard("✍", "Sign PDF", "Create and place a visual signature.", "Sign PDF", (_, _) => NavSignPdf.IsChecked = true);
                 AddWorkspaceCard("◇", "Protect PDF", "Apply password protection and document permissions.", "Protect PDF", (_, _) => NavProtectPdf.IsChecked = true);
                 AddWorkspaceCard("☷", "Forms", "Detect, fill, and apply supported interactive form fields.", "Open forms", (_, _) => NavForms.IsChecked = true);
+                AddWorkspaceCard("◌", "Compress PDF", "Reduce file size with the available optimization settings.", "Compress PDF", Compress_Click);
+                AddWorkspaceCard("▨", "Watermarks", "Add or manage a text or image watermark.", "Watermark tools", Watermark_Click);
+                AddWorkspaceCard("#", "Page Numbers", "Add page numbers and Bates-style labels.", "Page numbering", PageNumbers_Click);
+                AddWorkspaceCard("ⓘ", "Document Metadata", "Review and update title, author, subject, and document properties.", "Edit metadata", EditMetadata_Click);
+                AddWorkspaceCard("▤", "Bookmarks", "Inspect and manage document bookmarks.", "Manage bookmarks", Bookmarks_Click);
+                AddWorkspaceCard("📎", "Attachments", "View and manage embedded document attachments.", "Manage attachments", Attachments_Click);
+                AddWorkspaceCard("▧", "Extract Images", "Save embedded images from the active PDF.", "Extract images", ExtractImages_Click);
+                AddWorkspaceCard("▣", "Flatten PDF", "Create a flattened copy of annotations and form content.", "Flatten copy", FlattenAnnotations_Click);
                 AddWorkspaceCard("◎", "Accessibility", "Keyboard shortcuts and comfortable viewing controls.", "Accessibility", (_, _) => NavAccessibility.IsChecked = true);
                 break;
 
@@ -428,7 +436,10 @@ public partial class MainWindow : Window
                 break;
 
             case "Comment & Review":
-                AddWorkspaceCard("▨", "Highlight content", "Open the active PDF with the Highlight tool ready for review markup.", "Start highlighting", StartHighlightReview_Click);
+                AddWorkspaceCard("▨", "Highlight content", "Mark important text or page areas for review.", "Start highlighting", StartHighlightReview_Click);
+                AddWorkspaceCard("▤", "Sticky note", "Place a review note on the current page.", "Add a note", (_, _) => StartReviewTool(ToolStickyNote));
+                AddWorkspaceCard("✎", "Freehand drawing", "Add a freehand review mark or sketch.", "Draw on page", (_, _) => StartReviewTool(ToolInk));
+                AddWorkspaceCard("★", "Stamp", "Place a review stamp on the active page.", "Add stamp", (_, _) => StartReviewTool(ToolStamp));
                 AddWorkspaceCard("⇆", "Compare revisions", "Review changes between two versions of a PDF.", "Compare PDFs", ComparePdfs_Click);
                 AddWorkspaceCard("⌕", "Find review text", "Search for words or phrases in the open document.", "Find in PDF", FocusSearch_Click);
                 break;
@@ -704,6 +715,19 @@ public partial class MainWindow : Window
             : "Workspace animations enabled.";
         NavAccessibility.IsChecked = true;
         ShowLandingWorkspace("Accessibility");
+    }
+
+    private void StartReviewTool(RadioButton tool)
+    {
+        if (ViewModel.ActiveTab is null)
+        {
+            ViewModel.OpenFilesDialog();
+            return;
+        }
+
+        NavViewPdf.IsChecked = true;
+        tool.IsChecked = true;
+        ViewModel.StatusMessage = $"{tool.Tag ?? tool.Name} tool selected for document review.";
     }
 
     private void StartHighlightReview_Click(object sender, RoutedEventArgs e)
