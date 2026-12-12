@@ -373,3 +373,16 @@ Run: https://github.com/adeeldo-ctrl/UniversalPdfStudio/actions/runs/48260992491
 - [x] Capture undo history for rotation and dedicated inline text move/resize gestures.
 - [x] Reduce fixed minimum dimensions that could force small native text objects to expand during individual/group resize.
 - [ ] Manually verify caret placement, no-flash typing, pointer smoothness, zoom consistency, undo/redo, and save/reopen against representative PDFs.
+
+
+## Seven-point PDF editing usability polish — 2026-12-12
+
+Implementation status (source changes committed; Windows GUI/runtime verification remains pending):
+- [x] Make ordinary selection distinct from movement: hand/select and move cursors, clear tooltips, and a dedicated labelled MOVE grip for inline text.
+- [x] Make object dragging deliberate: ignore small pointer jitter, use page-coordinate movement, capture the mouse during drags, and avoid undo entries when page-edge clamping prevents any movement.
+- [x] Keep the inline editor stable while typing: retain the live TextBox/caret through annotation refreshes and formatting-toolbar focus changes; keep the original text bounds fixed while typing.
+- [x] Make text-box movement/resizing explicit: dedicated move and resize grips, cumulative thresholded drag offsets, and continued Edit PDF mode after moving a text box.
+- [x] Keep unrelated content stable: preserve independent annotation geometry, clip edited-text overlays to their object bounds, and add a native-text move regression test checking neighboring word coordinates.
+- [x] Make transformations undoable: capture one pre-change snapshot for object/group movement, resize, rotation, and keyboard nudging; avoid duplicate native-text snapshots during a live edit session, including mixed native/overlay groups.
+- [x] Polish object controls: avoid forced large minimum text dimensions, keep transforms bounded to page edges, use zoom-aware page-point deltas, and suppress no-op clicks/gestures.
+- [ ] Run the automated regression suite and Windows GUI acceptance once after implementation is complete; verify caret placement, visual flicker, smooth movement at 50/100/150/200% zoom, group transforms, Undo/Redo, and save/close/reopen. No build or tests have been run for this update.
