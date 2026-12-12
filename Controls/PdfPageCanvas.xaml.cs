@@ -1119,26 +1119,48 @@ public partial class PdfPageCanvas : UserControl
             ToolTip = "Resize text box (only changes when you drag this handle)"
         };
         AutomationProperties.SetName(inlineResizeGrip, "Resize text box");
+        double pendingInlineResizeX = 0, pendingInlineResizeY = 0;
+        double appliedInlineResizeX = 0, appliedInlineResizeY = 0;
         bool inlineResizeSnapshotRequested = false;
-        inlineResizeGrip.DragStarted += (_, _) => inlineResizeSnapshotRequested = false;
+        inlineResizeGrip.DragStarted += (_, _) =>
+        {
+            pendingInlineResizeX = pendingInlineResizeY = 0;
+            appliedInlineResizeX = appliedInlineResizeY = 0;
+            inlineResizeSnapshotRequested = false;
+        };
         inlineResizeGrip.DragDelta += (_, e) =>
         {
+            pendingInlineResizeX += e.HorizontalChange;
+            pendingInlineResizeY += e.VerticalChange;
             if (!inlineResizeSnapshotRequested &&
-                (Math.Abs(e.HorizontalChange) > 1.5 || Math.Abs(e.VerticalChange) > 1.5))
+                pendingInlineResizeX * pendingInlineResizeX + pendingInlineResizeY * pendingInlineResizeY < 9)
+                return;
+            if (!inlineResizeSnapshotRequested)
             {
                 AnnotationGestureStarted?.Invoke(ann);
                 inlineResizeSnapshotRequested = true;
             }
             double scale = Math.Max(0.1, Zoom);
-            ann.Width = Math.Clamp(ann.Width + e.HorizontalChange / scale, 8, Math.Max(8, (_vm?.WidthPt ?? 612) - ann.X));
-            ann.Height = Math.Clamp(ann.Height + e.VerticalChange / scale, 8, Math.Max(8, (_vm?.HeightPt ?? 792) - ann.Y));
+            double totalX = pendingInlineResizeX / scale;
+            double totalY = pendingInlineResizeY / scale;
+            ann.Width = Math.Clamp(ann.Width + totalX - appliedInlineResizeX, 8,
+                Math.Max(8, (_vm?.WidthPt ?? 612) - ann.X));
+            ann.Height = Math.Clamp(ann.Height + totalY - appliedInlineResizeY, 8,
+                Math.Max(8, (_vm?.HeightPt ?? 792) - ann.Y));
+            appliedInlineResizeX = totalX;
+            appliedInlineResizeY = totalY;
             tb.Width = ann.Width;
             tb.Height = ann.Height;
         };
         inlineResizeGrip.DragCompleted += (_, _) =>
         {
-            tb.Focus();
-            Keyboard.Focus(tb);
+            if (inlineResizeSnapshotRequested)
+                Commit();
+            else
+            {
+                tb.Focus();
+                Keyboard.Focus(tb);
+            }
         };
         Panel.SetZIndex(inlineResizeGrip, 100);
         host.Children.Add(inlineResizeGrip);
@@ -1174,24 +1196,33 @@ public partial class PdfPageCanvas : UserControl
         };
         inlineMoveGrip.DragDelta += (_, _) =>
         {
-            // Read the pointer in page coordinates, not screen pixels. This keeps movement
-            // consistent at every zoom level and avoids the jumpy feel of raw Thumb deltas.
+            // Read the pointer in page coordinates, not screen pixels. Do not update the
+            // object until a deliberate drag crosses the threshold; this prevents tiny
+            // mouse jitter from changing geometry without an undo snapshot.
             Point current = Mouse.GetPosition(AnnotationLayer);
-            if (!inlineMoveSnapshotRequested &&
-                (Math.Abs(current.X - moveStart.X) > 1.5 || Math.Abs(current.Y - moveStart.Y) > 1.5))
+            double dx = current.X - moveStart.X;
+            double dy = current.Y - moveStart.Y;
+            if (!inlineMoveSnapshotRequested && dx * dx + dy * dy < 9)
+                return;
+            if (!inlineMoveSnapshotRequested)
             {
                 AnnotationGestureStarted?.Invoke(ann);
                 inlineMoveSnapshotRequested = true;
             }
-            ann.X = Math.Clamp(moveOriginX + current.X - moveStart.X, 0,
+            ann.X = Math.Clamp(moveOriginX + dx, 0,
                 Math.Max(0, (_vm?.WidthPt ?? 612) - ann.Width));
-            ann.Y = Math.Clamp(moveOriginY + current.Y - moveStart.Y, 0,
+            ann.Y = Math.Clamp(moveOriginY + dy, 0,
                 Math.Max(0, (_vm?.HeightPt ?? 792) - ann.Height));
         };
         inlineMoveGrip.DragCompleted += (_, _) =>
         {
-            // Finish the inline session after a move. Commit also records position-only
-            // changes so native PDF text edits are baked at their new coordinates.
+            if (!inlineMoveSnapshotRequested)
+            {
+                tb.Focus();
+                Keyboard.Focus(tb);
+                return;
+            }
+            // Commit also persists position-only changes for native PDF text.
             Commit();
             ActiveTool = ToolMode.Select;
         };
