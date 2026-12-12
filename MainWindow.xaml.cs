@@ -668,6 +668,16 @@ public partial class MainWindow : Window
 
         if (key == Key.Escape)
         {
+            // Cancel an unfinished mouse drawing gesture before leaving the tool/workspace.
+            foreach (var canvas in FindVisualChildren<Controls.PdfPageCanvas>(PagesItemsControl))
+            {
+                if (canvas.CancelActiveDrawing())
+                {
+                    e.Handled = true;
+                    return;
+                }
+            }
+
             if (DismissOpenPopup())
             {
                 e.Handled = true;
