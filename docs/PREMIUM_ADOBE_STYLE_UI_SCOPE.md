@@ -156,6 +156,7 @@ The current feature-branch implementation reuses existing PDF EDITOR capabilitie
 - `82c909e` — keyboard-focus outline for navigation items.
 - `4c563f6` — Escape exits active tools, cancels live gestures, and restores Select/document view.
 - `19922fa` — avoid duplicate Accessibility workspace transitions when toggling reduced motion.
+- `d1378b6` — apply the same transient-input and tool-radio cleanup to every Edit PDF exit path.
 
 ### Verification boundary
 
