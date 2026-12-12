@@ -330,3 +330,7 @@ Run: https://github.com/adeeldo-ctrl/UniversalPdfStudio/actions/runs/48260992491
 - [x] Keep the collapsed navigation rail fully visible and usable if the sidebar search is invoked before collapse.
 - [ ] Manually verify Escape from Home, View PDF, Organize Pages, Combine Files, Forms (with and without unapplied changes), Settings, and every modal/dialog; verify focus returns to the expected control and no popup remains visible.
 - [ ] Verify the sidebar search can be cleared and every navigation destination remains reachable in expanded and collapsed modes.
+
+
+- [x] Mark Cancel buttons in Compare, Print Preview, Signature, Tool Options, and Watermark dialogs as Escape-cancellable; the Compare dialog now closes when idle and its close path cancels an active comparison.
+- [ ] Manually verify Escape closes each of those dialogs, that Cancel never applies pending changes, and that closing an active comparison stops its background work without leaving the owner window disabled.
