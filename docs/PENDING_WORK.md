@@ -19,7 +19,8 @@ This is the consolidated working list. It groups the unchecked items in the UI s
 
 ### 1. Navigation and application shell
 - [x] Group the long quick-tools list into collapsible Edit & Annotate, Organize Pages, Review & Optimize, and Create PDF sections.
-- [ ] Finish the sidebar redesign: clear Workspace, Organize, Edit & Review, Convert, and Protect & Sign groups; compact icon mode; live tool search; recent/pinned shortcuts; contextual enabled/disabled states.
+- [ ] Finish the sidebar redesign: clear Workspace, Organize, Edit & Review, Convert, and Protect & Sign groups; live tool search; recent/pinned shortcuts; contextual enabled/disabled states.
+- [x] Compact icon mode: hide brand text and expandable quick tools, center the mark, retain workspace destinations/tooltips, and keep expanded width aligned with the animation target (source-only; runtime check pending).
 - [ ] Ensure collapsing/expanding navigation preserves active document, selected workspace, and tool state.
 - [ ] Remove remaining duplicate or confusing entry points while keeping every supported action reachable.
 - [ ] Improve frequently used actions so they are not buried in deep menus.
@@ -27,6 +28,8 @@ This is the consolidated working list. It groups the unchecked items in the UI s
 
 ### 2. Home and file entry
 - [ ] Complete Home dashboard: Open File, recent documents, pinned/favourite tools, common task shortcuts, and useful first-launch empty state.
+- [x] Improve first-launch/filtered empty-state wording so a new user sees a clear Browse files action instead of an inaccurate “No matching documents” message.
+- [x] Reduce workspace card minimum height to make the dashboard and tool grids more compact.
 - [ ] Show recent-file name, location, last-opened metadata, and missing-file recovery clearly.
 - [ ] Improve drag/drop and browse-to-open affordances and supported-file messaging.
 - [ ] Make the route between Home and an already-open PDF obvious.
@@ -147,3 +150,10 @@ Commit: `26672695807cffd50c47465110f06b1a20d02969`.
 - Static check after the compact-mode update: 87 named XAML controls, no duplicate `x:Name` values, 120 unique event-handler references, no handler names missing from `MainWindow.xaml.cs`, and balanced XAML element tags.
 - These checks validate source structure and handler naming only. They do not prove WPF/XAML compilation or interactive behavior. The final Windows GUI pass remains intentionally deferred until the consolidated implementation is complete and the user authorizes the final build.
 - Relevant source commits: `a8728bbfec42e69e5cd5a8261678ef3930fc97e1` (XAML), `fca9fd5b430b03e0e0f8c60e1d73dfd59ec63c04` (compact behavior), `c1518dd84efc284f9adf9b5b8c72bc8456fc3bbf` (category caption handling).
+
+ 
+### Home dashboard refinement (13 December 2026)
+
+- Home now distinguishes a genuinely new/empty workspace from a file-type filter that currently has no matches. Both states provide a clear Browse files action and explain the next step.
+- Workspace cards use a more compact minimum height (196 px instead of 224 px) while retaining content-driven sizing.
+- Source-only change; actual layout, keyboard focus, and high-DPI behavior remain unverified until the approved Windows GUI pass.
