@@ -75,6 +75,7 @@ public sealed class ProtectPdfDialog : Window
         root.Children.Add(buttons);
 
         Content = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = root };
+        UniversalPdfStudio.Infrastructure.WindowEscapeBehavior.Attach(this);
     }
 
     private static void AddField(Panel parent, string label, PasswordBox box)
