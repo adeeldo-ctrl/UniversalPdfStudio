@@ -345,3 +345,6 @@ Run: https://github.com/adeeldo-ctrl/UniversalPdfStudio/actions/runs/48260992491
 - [ ] Verify Compare, Print Preview, Signature, Tool Options, Watermark, Bookmarks, Page Number, and About dialogs.
 - [ ] Confirm dialog-specific Cancel buttons and successful Apply/OK paths still behave normally.
 - [ ] Confirm Escape while typing in a text field closes the dialog only when no picker/menu is open; verify no accidental document edits are committed.
+
+- [ ] PDF → Excel: confirm duplicate selected page indices produce unique worksheets and invalid/empty page selections show a clear error before creating an output file.
+- [ ] PDF → Excel: verify both editable-cell and visual/image export modes in Microsoft Excel and LibreOffice Calc.
