@@ -376,3 +376,16 @@ This is the execution checklist for completing the remaining scope. Work in this
 - [x] Apply the behavior to About, Compare PDFs, Bookmarks, Page Number, Print Preview, Signature, Tool Options, Watermark, Crop, Protect PDF, and Resize Page dialogs.
 - [x] Keep the OCR scanning window's existing Escape-to-cancel request behavior.
 - [ ] Manually verify cancellation, Apply/OK, and unsaved-change behavior in every dialog before release.
+
+
+## PDF editing interaction polish — 2026-12-12
+
+Code changes on `feature/premium-hybrid-workspaces`:
+- [x] Keep the live inline editor attached during active typing and formatting-toolbar focus changes to avoid caret loss and unnecessary visual rebuilds.
+- [x] Keep replacement text inside its original editable bounds; only explicit grips change geometry.
+- [x] Provide a dedicated labelled move grip and resize grip for inline text editing, with movement measured in PDF page coordinates at the current zoom.
+- [x] Make placed objects discoverable in Select mode with move/select cursors and clear tooltips.
+- [x] Ignore tiny pointer jitter before starting an object drag so a selection click cannot accidentally nudge content.
+- [x] Ensure rotation and inline text move/resize gestures request undo snapshots before changing geometry.
+- [x] Avoid fixed large minimum dimensions that made small native text objects jump larger during resize.
+- [ ] Complete real GUI testing of mouse smoothness, caret placement, flicker, zoom scaling, group operations, Undo/Redo, and save/reopen. No build or runtime verification has been performed for this update.
