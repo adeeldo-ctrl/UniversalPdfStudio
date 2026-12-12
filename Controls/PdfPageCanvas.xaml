@@ -1,7 +1,8 @@
 <UserControl x:Class="UniversalPdfStudio.Controls.PdfPageCanvas"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Name="Root">
+             x:Name="Root"
+             ToolTip="Select: click  |  Multi-select: Ctrl+click or Ctrl+A  |  Move: drag  |  Resize: blue handles  |  Rotate: green handle  |  Clear group: Esc">
     <Border Margin="0,12,0,12" HorizontalAlignment="Center" VerticalAlignment="Top"
             Background="White" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
         <Border.Effect>
