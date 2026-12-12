@@ -511,6 +511,8 @@ public partial class PdfPageCanvas : UserControl
         double bottom = selected.Max(item => item.Y + item.Height);
         double width = Math.Max(4, right - left);
         double height = Math.Max(4, bottom - top);
+        double minGroupWidth = selected.Any(item => item.IsTextType) ? 160 : 12;
+        double minGroupHeight = selected.Any(item => item.IsTextType) ? 30 : 12;
 
         var frame = new Border
         {
@@ -572,10 +574,10 @@ public partial class PdfPageCanvas : UserControl
                 double newLeft = startLeft, newTop = startTop;
                 double newRight = startLeft + startWidth, newBottom = startTop + startHeight;
 
-                if (hEdge < 0) newLeft = Math.Clamp(startLeft + dx, 0, newRight - 12);
-                if (hEdge > 0) newRight = Math.Clamp(startLeft + startWidth + dx, newLeft + 12, _vm.WidthPt);
-                if (vEdge < 0) newTop = Math.Clamp(startTop + dy, 0, newBottom - 12);
-                if (vEdge > 0) newBottom = Math.Clamp(startTop + startHeight + dy, newTop + 12, _vm.HeightPt);
+                if (hEdge < 0) newLeft = Math.Clamp(startLeft + dx, 0, newRight - minGroupWidth);
+                if (hEdge > 0) newRight = Math.Clamp(startLeft + startWidth + dx, newLeft + minGroupWidth, _vm.WidthPt);
+                if (vEdge < 0) newTop = Math.Clamp(startTop + dy, 0, newBottom - minGroupHeight);
+                if (vEdge > 0) newBottom = Math.Clamp(startTop + startHeight + dy, newTop + minGroupHeight, _vm.HeightPt);
 
                 double sx = Math.Max(0.01, (newRight - newLeft) / startWidth);
                 double sy = Math.Max(0.01, (newBottom - newTop) / startHeight);
