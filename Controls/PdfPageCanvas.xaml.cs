@@ -513,7 +513,7 @@ public partial class PdfPageCanvas : UserControl
         double height = Math.Max(4, bottom - top);
         // Avoid forcing small native text selections to jump to a large fixed size.
         double minGroupWidth = Math.Min(selected.Any(item => item.IsTextType) ? 24 : 12, Math.Min(_vm.WidthPt, width));
-        double minGroupHeight = Math.Min(selected.Any(item => item.IsTextType) ? 12 : 12, Math.Min(_vm.HeightPt, height));
+        double minGroupHeight = Math.Min(12, Math.Min(_vm.HeightPt, height));
 
         var frame = new Border
         {
