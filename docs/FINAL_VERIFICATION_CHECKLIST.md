@@ -65,6 +65,7 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 - [ ] Verify pinned documents and recent-file timestamps persist after restarting the app.
 - [ ] Verify Home filters for PDF, Office, and image files and the no-results state.
 - [ ] Verify navigation between Home, View PDF, Edit PDF, Organize Pages, Combine Files, Forms, Export, Create, OCR, Sign, Protect, and Settings.
+- [ ] Verify About PDF EDITOR describes core capabilities, local-first processing, optional free LibreOffice conversion, AI consent/privacy, scanned-font limitations, and retains the MADE BY M ADEEL credit without a redundant top-right developer label.
 - [ ] Recheck existing PDF editing, annotations, save ordering, OCR, signatures, protection, printing, and default-app integration.
 
 
