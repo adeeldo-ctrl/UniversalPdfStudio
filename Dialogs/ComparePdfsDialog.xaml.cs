@@ -293,30 +293,75 @@ public partial class ComparePdfsDialog : Window
         var dialog = new SaveFileDialog
         {
             Title = "Save PDF comparison report",
-            Filter = "Text report (*.txt)|*.txt",
+            Filter = "Text report (*.txt)|*.txt|CSV spreadsheet (*.csv)|*.csv",
+            FilterIndex = 1,
             DefaultExt = ".txt",
-            FileName = "PDF-Comparison-Report.txt"
+            AddExtension = true,
+            OverwritePrompt = true,
+            FileName = "PDF-Comparison-Report"
         };
         if (dialog.ShowDialog(this) != true) return;
 
+        try
+        {
+            string report = dialog.FilterIndex == 2
+                ? BuildCsvReport(_comparison)
+                : BuildTextReport(_comparison);
+            File.WriteAllText(dialog.FileName, report, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+            StatusText.Text = dialog.FilterIndex == 2
+                ? "CSV comparison report exported. Open it in Excel to sort and filter changes."
+                : "Text comparison report exported.";
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = "Could not export the comparison report: " + ex.Message;
+            MessageBox.Show(this, ex.Message, "Export comparison report",
+                MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private string BuildTextReport(PdfComparisonResult comparison)
+    {
         var report = new StringBuilder();
         report.AppendLine("PDF EDITOR — COMPARISON REPORT");
         report.AppendLine($"Original: {_originalPath}");
         report.AppendLine($"Revised: {_revisedPath}");
-        report.AppendLine($"Original pages: {_comparison.OriginalPageCount}");
-        report.AppendLine($"Revised pages: {_comparison.RevisedPageCount}");
-        report.AppendLine($"Changed / moved: {_comparison.ChangedPageCount}; Added: {_comparison.AddedPageCount}; Removed: {_comparison.RemovedPageCount}");
+        report.AppendLine($"Original pages: {comparison.OriginalPageCount}");
+        report.AppendLine($"Revised pages: {comparison.RevisedPageCount}");
+        report.AppendLine($"Changed / moved: {comparison.ChangedPageCount}; Added: {comparison.AddedPageCount}; Removed: {comparison.RemovedPageCount}");
         report.AppendLine();
-        foreach (var page in _comparison.Pages)
+        foreach (var page in comparison.Pages)
         {
             report.AppendLine($"Original page: {page.OriginalPageNumber?.ToString() ?? "—"} | Revised page: {page.RevisedPageNumber?.ToString() ?? "—"} | {page.Difference} | Visual difference: {page.VisualDifferencePercent:0.##}%");
             if (page.AddedText.Count > 0) report.AppendLine("  Added: " + string.Join(", ", page.AddedText));
             if (page.RemovedText.Count > 0) report.AppendLine("  Removed: " + string.Join(", ", page.RemovedText));
             if (page.PageSizeChanged) report.AppendLine("  Page size or rotation changed.");
         }
+        return report.ToString();
+    }
 
-        File.WriteAllText(dialog.FileName, report.ToString(), Encoding.UTF8);
-        StatusText.Text = "Comparison report exported.";
+    private static string BuildCsvReport(PdfComparisonResult comparison)
+    {
+        static string Cell(string? value)
+        {
+            string safe = value ?? string.Empty;
+            return "\"" + safe.Replace("\"", "\"\"").Replace("\r", " ").Replace("\n", " ") + "\"";
+        }
+
+        var report = new StringBuilder();
+        report.AppendLine("Original Page,Revised Page,Change,Visual Difference %,Page Size or Rotation Changed,Added Text,Removed Text");
+        foreach (var page in comparison.Pages)
+        {
+            report.AppendLine(string.Join(",",
+                Cell(page.OriginalPageNumber?.ToString()),
+                Cell(page.RevisedPageNumber?.ToString()),
+                Cell(page.Difference.ToString()),
+                Cell(page.VisualDifferencePercent.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)),
+                Cell(page.PageSizeChanged ? "Yes" : "No"),
+                Cell(string.Join("; ", page.AddedText)),
+                Cell(string.Join("; ", page.RemovedText))));
+        }
+        return report.ToString();
     }
 
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
