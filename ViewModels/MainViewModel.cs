@@ -1117,9 +1117,9 @@ public sealed class MainViewModel : ObservableObject
         StatusMessage = $"Reordered page {fromIndex + 1} → {toIndex + 1}.";
     }
 
-    public async Task ReorderPagesAsync(IReadOnlyCollection<int> pageIndices, int targetIndex)
+    public async Task<bool> ReorderPagesAsync(IReadOnlyCollection<int> pageIndices, int targetIndex)
     {
-        if (ActiveTab is null) return;
+        if (ActiveTab is null) return false;
         var tab = ActiveTab;
         var selected = pageIndices.Distinct()
             .Where(index => index >= 0 && index < tab.PageCount)
@@ -1127,14 +1127,15 @@ public sealed class MainViewModel : ObservableObject
         // targetIndex == PageCount means append after the final page.
         if (selected.Count == 0 || targetIndex < 0 || targetIndex > tab.PageCount ||
             (targetIndex < tab.PageCount && selected.Contains(targetIndex)))
-            return;
+            return false;
 
         var pageOrder = Enumerable.Range(0, tab.PageCount)
             .Where(index => !selected.Contains(index)).ToList();
         int insertionIndex = targetIndex - selected.Count(index => index < targetIndex);
         pageOrder.InsertRange(Math.Clamp(insertionIndex, 0, pageOrder.Count), selected);
-        if (pageOrder.SequenceEqual(Enumerable.Range(0, tab.PageCount))) return;
+        if (pageOrder.SequenceEqual(Enumerable.Range(0, tab.PageCount))) return false;
 
+        bool completed = false;
         await RunBusyAsync("Reordering selected pages...", async () =>
         {
             PushUndoSnapshot();
@@ -1153,7 +1154,12 @@ public sealed class MainViewModel : ObservableObject
             tab.CurrentPageIndex = newIndexByOldIndex[oldCurrentPage];
             await ReloadTabPagesAsync(tab, preserveAnnotations: true);
             StatusMessage = $"Moved {selected.Count} selected page(s) to position {insertionIndex + 1}.";
+            completed = true;
         });
+
+        // RunBusyAsync handles and displays exceptions internally. Report
+        // success only after the PDF bytes, page state, and reload all finish.
+        return completed;
     }
 
     public async Task InsertBlankPageAfterCurrentAsync()
