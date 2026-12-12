@@ -727,7 +727,8 @@ public sealed record ExtractedPdfImage(string FilePath, int PageNumber, int Imag
                 (Math.Abs(annotation.X - originalBounds.X) > 0.5 ||
                  Math.Abs(annotation.Y - originalBounds.Y) > 0.5 ||
                  Math.Abs(annotation.Width - originalBounds.Width) > 0.5 ||
-                 Math.Abs(annotation.Height - originalBounds.Height) > 0.5);
+                 Math.Abs(annotation.Height - originalBounds.Height) > 0.5 ||
+                 Math.Abs(annotation.RotationDegrees) > 0.01);
             if (!annotation.IsNativePdfTextEdit || (!hasMultiWordText && !hasMovedOrResized))
                 return annotation;
 
