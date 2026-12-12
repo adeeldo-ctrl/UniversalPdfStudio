@@ -2447,12 +2447,20 @@ public partial class MainWindow : Window
                 {
                     var settle = new DoubleAnimation(1, TimeSpan.FromMilliseconds(150))
                     { EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut } };
-                    scale.BeginAnimation(ScaleTransform.ScaleXProperty, settle);
-                    scale.BeginAnimation(ScaleTransform.ScaleYProperty, settle);
+                    scale.BeginAnimation(ScaleTransform.ScaleXProperty,
+                        new DoubleAnimation(1, TimeSpan.FromMilliseconds(150))
+                        { EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut } });
+                    var settleY = new DoubleAnimation(1, TimeSpan.FromMilliseconds(150))
+                    { EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut } };
+                    settleY.Completed += (_, _) =>
+                    {
+                        if (ReferenceEquals(card.RenderTransform, scale))
+                            card.RenderTransform = Transform.Identity;
+                        card.Opacity = 1;
+                    };
+                    scale.BeginAnimation(ScaleTransform.ScaleYProperty, settleY);
                 }
                 card.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(150)));
-                card.Dispatcher.BeginInvoke(new Action(() => card.RenderTransform = Transform.Identity),
-                    System.Windows.Threading.DispatcherPriority.Background);
             }
         }
         _thumbDragSourceCard = null;
@@ -2541,10 +2549,13 @@ public partial class MainWindow : Window
                 var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
                 offset.BeginAnimation(TranslateTransform.XProperty,
                     new DoubleAnimation(0, TimeSpan.FromMilliseconds(190)) { EasingFunction = ease });
-                offset.BeginAnimation(TranslateTransform.YProperty,
-                    new DoubleAnimation(0, TimeSpan.FromMilliseconds(190)) { EasingFunction = ease });
-                item.Dispatcher.BeginInvoke(new Action(() => item.RenderTransform = Transform.Identity),
-                    System.Windows.Threading.DispatcherPriority.Background);
+                var settleY = new DoubleAnimation(0, TimeSpan.FromMilliseconds(190)) { EasingFunction = ease };
+                settleY.Completed += (_, _) =>
+                {
+                    if (ReferenceEquals(item.RenderTransform, offset))
+                        item.RenderTransform = Transform.Identity;
+                };
+                offset.BeginAnimation(TranslateTransform.YProperty, settleY);
             }
             catch (InvalidOperationException) { }
         }
