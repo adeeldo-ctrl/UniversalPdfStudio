@@ -671,11 +671,21 @@ public static class OfficeConversionService
         bool separateWorksheets = true)
     {
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(pdfBytes);
+        // Keep the caller's page order but remove duplicates. Duplicate page
+        // entries create duplicate worksheet names (for example, "Page 1"),
+        // which Excel rejects when opening the generated workbook.
         var targets = (pageIndices is { Count: > 0 }
-            ? pageIndices.Where(i => i >= 0 && i < pdf.NumberOfPages)
-            : Enumerable.Range(0, pdf.NumberOfPages)).ToList();
+            ? pageIndices.Where(i => i >= 0 && i < pdf.NumberOfPages).Distinct().ToList()
+            : Enumerable.Range(0, pdf.NumberOfPages).ToList());
+        if (targets.Count == 0)
+            throw new InvalidOperationException("The selected page range contains no valid pages.");
 
-        using var spreadsheet = SpreadsheetDocument.Create(outputXlsxPath, SpreadsheetDocumentType.Workbook);
+        string fullOutputPath = Path.GetFullPath(outputXlsxPath);
+        string? outputDirectory = Path.GetDirectoryName(fullOutputPath);
+        if (!string.IsNullOrWhiteSpace(outputDirectory))
+            Directory.CreateDirectory(outputDirectory);
+
+        using var spreadsheet = SpreadsheetDocument.Create(fullOutputPath, SpreadsheetDocumentType.Workbook);
         var workbookPart = spreadsheet.AddWorkbookPart();
         workbookPart.Workbook = new S.Workbook();
         var stylesPart = workbookPart.AddNewPart<WorkbookStylesPart>();
