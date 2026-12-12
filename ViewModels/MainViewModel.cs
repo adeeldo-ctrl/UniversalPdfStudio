@@ -2093,13 +2093,14 @@ public sealed class MainViewModel : ObservableObject
     // Conversions
     public async Task ConvertPdfToWordAsync()
     {
-        if (ActiveTab is null) return;
-        var optDlg = new ToolOptionsDialog(ToolDialogKind.ExportDocument, ActiveTab.PageCount) { Owner = Application.Current.MainWindow };
+        var exportTab = ActiveTab;
+        if (exportTab is null) return;
+        var optDlg = new ToolOptionsDialog(ToolDialogKind.ExportDocument, exportTab.PageCount) { Owner = Application.Current.MainWindow };
         if (optDlg.ShowDialog() != true) return;
 
         var targets = optDlg.ExportAllPages
-            ? Enumerable.Range(0, ActiveTab.PageCount).ToList()
-            : PageRangeParser.Parse(optDlg.ExportPageRangeText, ActiveTab.PageCount);
+            ? Enumerable.Range(0, exportTab.PageCount).ToList()
+            : PageRangeParser.Parse(optDlg.ExportPageRangeText, exportTab.PageCount);
         if (targets.Count == 0)
         {
             MessageBox.Show("No valid pages matched the selected range.", "PDF to Word", MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -2109,36 +2110,44 @@ public sealed class MainViewModel : ObservableObject
         var dlg = new SaveFileDialog
         {
             Filter = "Word Document (*.docx)|*.docx",
-            FileName = Path.ChangeExtension(ActiveTab.DisplayName, ".docx")
+            FileName = Path.ChangeExtension(exportTab.DisplayName, ".docx")
         };
         if (dlg.ShowDialog() != true) return;
 
+        var exportTargets = targets.ToArray();
+        string outputPath = dlg.FileName;
         await RunBusyAsync($"Exporting {targets.Count} page(s) to Word (.docx)...", async () =>
         {
-            byte[] baked = BakeForExport(ActiveTab);
+            // Snapshot all WPF-bound state before leaving the dispatcher. The
+            // conversion service works with byte arrays, PdfPig, and Open XML only.
+            byte[] baked = BakeForExport(exportTab);
             var progress = new Progress<(int Current, int Total)>(p =>
                 StatusMessage = $"Exporting PDF to Word: page {p.Current} of {p.Total}...");
-            // Keep this conversion on the WPF dispatcher: PDF render/font backends can
-            // touch dispatcher-owned resources, and a worker causes cross-thread failures.
-            OfficeConversionService.PdfToWord(baked, dlg.FileName, targets, progress);
-            StatusMessage = $"Exported {targets.Count} page(s) to {Path.GetFileName(dlg.FileName)}.";
-            AddActivityEntry("Exported PDF to Word", Path.GetFileName(dlg.FileName));
-            MessageBox.Show($"Exported {targets.Count} page(s) to Word:\n{dlg.FileName}", "PDF to Word", MessageBoxButton.OK, MessageBoxImage.Information);
+
+            await Task.Run(() =>
+                OfficeConversionService.PdfToWord(baked, outputPath, exportTargets, progress));
+
+            StatusMessage = $"Exported {exportTargets.Length} page(s) to {Path.GetFileName(outputPath)}.";
+            AddActivityEntry("Exported PDF to Word", Path.GetFileName(outputPath));
+            MessageBox.Show(
+                $"Exported {exportTargets.Length} page(s) to Word:\n{outputPath}",
+                "PDF to Word", MessageBoxButton.OK, MessageBoxImage.Information);
         });
     }
 
-    public async Task ConvertPdfToPowerPointAsync()
+        public async Task ConvertPdfToPowerPointAsync()
     {
-        if (ActiveTab is null) return;
-        var optDlg = new ToolOptionsDialog(ToolDialogKind.ExportPowerPoint, ActiveTab.PageCount)
+        var exportTab = ActiveTab;
+        if (exportTab is null) return;
+        var optDlg = new ToolOptionsDialog(ToolDialogKind.ExportPowerPoint, exportTab.PageCount)
         {
             Owner = Application.Current.MainWindow
         };
         if (optDlg.ShowDialog() != true) return;
 
         var targets = optDlg.ExportAllPages
-            ? Enumerable.Range(0, ActiveTab.PageCount).ToList()
-            : PageRangeParser.Parse(optDlg.ExportPageRangeText, ActiveTab.PageCount);
+            ? Enumerable.Range(0, exportTab.PageCount).ToList()
+            : PageRangeParser.Parse(optDlg.ExportPageRangeText, exportTab.PageCount);
         targets = targets.Distinct().ToList();
         if (targets.Count == 0)
         {
@@ -2149,35 +2158,40 @@ public sealed class MainViewModel : ObservableObject
         var dlg = new SaveFileDialog
         {
             Filter = "PowerPoint Presentation (*.pptx)|*.pptx",
-            FileName = Path.ChangeExtension(ActiveTab.DisplayName, ".pptx")
+            FileName = Path.ChangeExtension(exportTab.DisplayName, ".pptx")
         };
         if (dlg.ShowDialog() != true) return;
 
+        var exportTargets = targets.ToArray();
+        string outputPath = dlg.FileName;
+        int imageDpi = optDlg.SelectedImageDpi;
         await RunBusyAsync($"Exporting {targets.Count} page(s) to PowerPoint...", async () =>
         {
-            byte[] baked = BakeForExport(ActiveTab);
+            byte[] baked = BakeForExport(exportTab);
             var progress = new Progress<(int Current, int Total)>(p =>
                 StatusMessage = $"Exporting PowerPoint slide {p.Current} of {p.Total}...");
-            // Render and package on the owning dispatcher to avoid cross-thread access
-            // inside the PDF rendering stack.
-            OfficeConversionService.PdfToPowerPoint(baked, dlg.FileName, targets, optDlg.SelectedImageDpi, progress);
-            StatusMessage = $"Exported {targets.Count} editable slide(s) to {Path.GetFileName(dlg.FileName)}.";
-            AddActivityEntry("Exported PDF to PowerPoint", Path.GetFileName(dlg.FileName));
+
+            await Task.Run(() =>
+                OfficeConversionService.PdfToPowerPoint(baked, outputPath, exportTargets, imageDpi, progress));
+
+            StatusMessage = $"Exported {exportTargets.Length} editable slide(s) to {Path.GetFileName(outputPath)}.";
+            AddActivityEntry("Exported PDF to PowerPoint", Path.GetFileName(outputPath));
             MessageBox.Show(
-                $"Exported {targets.Count} PDF page(s) to PowerPoint:\n{dlg.FileName}\n\nDetected text is placed in editable text boxes and extracted pictures are separate editable image objects. Remaining page artwork and graphics may stay as a masked raster background.",
+                $"Exported {exportTargets.Length} PDF page(s) to PowerPoint:\n{outputPath}\n\nDetected text is placed in editable text boxes and extracted pictures are separate editable image objects. Remaining page artwork and graphics may stay as a masked raster background.",
                 "PDF to PowerPoint", MessageBoxButton.OK, MessageBoxImage.Information);
         });
     }
 
-    public async Task ConvertPdfToExcelAsync()
+        public async Task ConvertPdfToExcelAsync()
     {
-        if (ActiveTab is null) return;
-        var optDlg = new ToolOptionsDialog(ToolDialogKind.ExportExcel, ActiveTab.PageCount) { Owner = Application.Current.MainWindow };
+        var exportTab = ActiveTab;
+        if (exportTab is null) return;
+        var optDlg = new ToolOptionsDialog(ToolDialogKind.ExportExcel, exportTab.PageCount) { Owner = Application.Current.MainWindow };
         if (optDlg.ShowDialog() != true) return;
 
         var targets = optDlg.ExportAllPages
-            ? Enumerable.Range(0, ActiveTab.PageCount).ToList()
-            : PageRangeParser.Parse(optDlg.ExportPageRangeText, ActiveTab.PageCount);
+            ? Enumerable.Range(0, exportTab.PageCount).ToList()
+            : PageRangeParser.Parse(optDlg.ExportPageRangeText, exportTab.PageCount);
         targets = targets.Distinct().ToList();
         if (targets.Count == 0)
         {
@@ -2188,63 +2202,50 @@ public sealed class MainViewModel : ObservableObject
         var dlg = new SaveFileDialog
         {
             Filter = "Excel Workbook (*.xlsx)|*.xlsx",
-            FileName = Path.ChangeExtension(ActiveTab.DisplayName, ".xlsx")
+            FileName = Path.ChangeExtension(exportTab.DisplayName, ".xlsx")
         };
         if (dlg.ShowDialog() != true) return;
 
-        var dispatcher = Application.Current.Dispatcher;
-        var exportTab = ActiveTab;
         var exportTargets = targets.ToArray();
-        var outputPath = dlg.FileName;
-        var separateSheets = optDlg.ExcelSeparateSheets;
-        var visualExport = optDlg.ExcelVisualExport;
-
+        string outputPath = dlg.FileName;
+        bool separateSheets = optDlg.ExcelSeparateSheets;
+        bool visualExport = optDlg.ExcelVisualExport;
         await RunBusyAsync($"Exporting {targets.Count} page(s) to Excel (.xlsx)...", async () =>
         {
-            // Snapshot all WPF-bound document state on the UI thread before starting
-            // the worker. The conversion worker must never touch the view model.
+            // Bake the active document on the UI thread, then run the conversion
+            // service away from the dispatcher. The service uses PdfPig, PDFium/
+            // Skia byte rendering, and Open XML; it does not create WPF UI objects.
             byte[] baked = BakeForExport(exportTab);
-            IProgress<(int Current, int Total)> progress = new Progress<(int Current, int Total)>(p =>
-            {
-                // Marshal explicitly: do not depend on whichever SynchronizationContext
-                // happens to be current when this operation is invoked.
-                if (dispatcher.CheckAccess())
-                    StatusMessage = $"Exporting PDF to Excel: page {p.Current} of {p.Total}...";
-                else
-                    dispatcher.BeginInvoke(() =>
-                        StatusMessage = $"Exporting PDF to Excel: page {p.Current} of {p.Total}...");
-            });
+            var progress = new Progress<(int Current, int Total)>(p =>
+                StatusMessage = $"Exporting PDF to Excel: page {p.Current} of {p.Total}...");
 
-            // PDF extraction/export remains on the WPF dispatcher because the current
-            // PDF processing stack may access dispatcher-owned resources.
             if (visualExport)
             {
-                OfficeConversionService.PdfToExcelVisual(baked, outputPath, exportTargets, 200, progress);
+                await Task.Run(() =>
+                    OfficeConversionService.PdfToExcelVisual(baked, outputPath, exportTargets, 200, progress));
             }
             else
             {
-                OfficeConversionService.PdfToExcel(
-                    baked, outputPath, exportTargets, progress, separateSheets);
+                await Task.Run(() =>
+                    OfficeConversionService.PdfToExcel(baked, outputPath, exportTargets, progress, separateSheets));
             }
 
-            await dispatcher.InvokeAsync(() =>
-            {
-                StatusMessage = visualExport
-                    ? $"Created a visual Excel workbook with {exportTargets.Length} page-image worksheet(s)."
-                    : separateSheets
-                        ? $"Exported {exportTargets.Length} worksheet(s) to {Path.GetFileName(outputPath)}."
-                        : $"Exported {exportTargets.Length} page(s) to one worksheet in {Path.GetFileName(outputPath)}.";
-                string modeNote = visualExport
-                    ? "Each worksheet contains a high-resolution page image. The original page appearance is preserved, but the page content is not editable as spreadsheet cells."
-                    : "Detected text is exported as editable cells; complex page layout may need adjustment.";
-                AddActivityEntry("Exported PDF to Excel", Path.GetFileName(outputPath));
-                MessageBox.Show($"Exported {exportTargets.Length} page(s) to Excel:\n{outputPath}\n\n{modeNote}",
-                    "PDF to Excel", MessageBoxButton.OK, MessageBoxImage.Information);
-            });
+            StatusMessage = visualExport
+                ? $"Created a visual Excel workbook with {exportTargets.Length} page-image worksheet(s)."
+                : separateSheets
+                    ? $"Exported {exportTargets.Length} worksheet(s) to {Path.GetFileName(outputPath)}."
+                    : $"Exported {exportTargets.Length} page(s) to one worksheet in {Path.GetFileName(outputPath)}.";
+            string modeNote = visualExport
+                ? "Each worksheet contains a high-resolution page image. The original page appearance is preserved, but the page content is not editable as spreadsheet cells."
+                : "Detected text is exported as editable cells; complex page layout may need adjustment.";
+            AddActivityEntry("Exported PDF to Excel", Path.GetFileName(outputPath));
+            MessageBox.Show(
+                $"Exported {exportTargets.Length} page(s) to Excel:\n{outputPath}\n\n{modeNote}",
+                "PDF to Excel", MessageBoxButton.OK, MessageBoxImage.Information);
         });
     }
 
-    public async Task ConvertPdfToImagesAsync(ExportImageFormat defaultFormat)
+        public async Task ConvertPdfToImagesAsync(ExportImageFormat defaultFormat)
     {
         if (ActiveTab is null) return;
         var optDlg = new ToolOptionsDialog(ToolDialogKind.ExportImages, ActiveTab.PageCount, defaultImgFmt: defaultFormat)
