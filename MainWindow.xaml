@@ -391,15 +391,13 @@
                                 <StackPanel Orientation="Horizontal"><TextBlock Text="▦" Width="28"/><TextBlock Text="Organize Pages"/></StackPanel>
                             </RadioButton>
 
-                            <TextBlock Text="CONVERT &amp; CREATE" Foreground="{DynamicResource SidebarMutedBrush}"
+                            <TextBlock Text="WORK WITH FILES" Foreground="{DynamicResource SidebarMutedBrush}"
                                        FontSize="10" FontWeight="Bold" Margin="12,20,0,8"/>
-                            <TextBlock Text="EXPORT PDF" Foreground="{DynamicResource SidebarMutedBrush}"
-                                       FontSize="10" FontWeight="Bold" Margin="12,20,0,6"/>
-                            <Button Content="PDF → Word" Style="{StaticResource SidebarUtilityButtonStyle}" Click="PdfToWord_Click" HorizontalContentAlignment="Left"/>
-                            <Button Content="PDF → Excel" Style="{StaticResource SidebarUtilityButtonStyle}" Click="PdfToExcel_Click" HorizontalContentAlignment="Left"/>
-                            <Button Content="PDF → PowerPoint" Style="{StaticResource SidebarUtilityButtonStyle}" Click="PdfToPowerPoint_Click" HorizontalContentAlignment="Left"/>
-                            <Button Content="PDF → JPEG" Style="{StaticResource SidebarUtilityButtonStyle}" Click="PdfToJpg_Click" HorizontalContentAlignment="Left"/>
-                            <Button Content="PDF → PNG" Style="{StaticResource SidebarUtilityButtonStyle}" Click="PdfToPng_Click" HorizontalContentAlignment="Left"/>
+                            <RadioButton x:Name="NavExportConvert" GroupName="AppNavigation" Tag="Export &amp; Convert"
+                                         Style="{StaticResource SidebarNavItemStyle}" Checked="WorkspaceNavigation_Checked"
+                                         ToolTip="Export PDF pages to Office and image formats, or create PDFs from files">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="⇄" Width="28"/><TextBlock Text="Export &amp; Convert"/></StackPanel>
+                            </RadioButton>
                             <RadioButton x:Name="NavCreatePdf" GroupName="AppNavigation" Tag="Create PDF"
                                          Style="{StaticResource SidebarNavItemStyle}" Checked="WorkspaceNavigation_Checked"
                                          ToolTip="Create PDF">
@@ -511,6 +509,21 @@
                                          Style="{StaticResource SidebarNavItemStyle}" Checked="WorkspaceNavigation_Checked"
                                          ToolTip="Forms">
                                 <StackPanel Orientation="Horizontal"><TextBlock Text="☷" Width="28"/><TextBlock Text="Forms"/></StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="NavCompare" GroupName="AppNavigation" Tag="Compare"
+                                         Style="{StaticResource SidebarNavItemStyle}" Checked="WorkspaceNavigation_Checked"
+                                         ToolTip="Compare two PDF documents">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="⇆" Width="28"/><TextBlock Text="Compare PDFs"/></StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="NavReview" GroupName="AppNavigation" Tag="Comment &amp; Review"
+                                         Style="{StaticResource SidebarNavItemStyle}" Checked="WorkspaceNavigation_Checked"
+                                         ToolTip="Review, highlight, annotate, and inspect PDF comments">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="▤" Width="28"/><TextBlock Text="Comment &amp; Review"/></StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="NavAccessibility" GroupName="AppNavigation" Tag="Accessibility"
+                                         Style="{StaticResource SidebarNavItemStyle}" Checked="WorkspaceNavigation_Checked"
+                                         ToolTip="Keyboard shortcuts and accessible viewing options">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="◎" Width="28"/><TextBlock Text="Accessibility"/></StackPanel>
                             </RadioButton>
                         </StackPanel>
                     </ScrollViewer>
