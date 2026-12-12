@@ -42,6 +42,31 @@ public sealed class PdfWorkspaceRegressionTests
     }
 
     [Fact]
+    public void BakeAnnotations_PreservesRotationAndProducesValidPdf()
+    {
+        byte[] source = CreatePdf(200);
+        var annotation = new PageAnnotation
+        {
+            PageIndex = 0,
+            Type = AnnotationType.ShapeRect,
+            X = 30,
+            Y = 40,
+            Width = 80,
+            Height = 50,
+            RotationDegrees = 37,
+            ColorHex = "#2563EB"
+        };
+
+        var clone = annotation.Clone();
+        Assert.Equal(37, clone.RotationDegrees);
+
+        byte[] result = PdfEditorService.BakeAnnotations(source, new[] { annotation });
+        using var stream = new MemoryStream(result);
+        using var pdf = PdfReader.Open(stream, PdfDocumentOpenMode.Import);
+        Assert.Single(pdf.Pages);
+    }
+
+    [Fact]
     public void DeletePages_RemovesSelectedPagesAndPreservesRemainingOrder()
     {
         byte[] source = CreatePdf(100, 110, 120, 130);
