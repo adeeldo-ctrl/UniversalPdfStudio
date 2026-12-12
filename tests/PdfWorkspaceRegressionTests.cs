@@ -368,6 +368,42 @@ public sealed class PdfWorkspaceRegressionTests
     }
 
     [Fact]
+    public void BakeAnnotations_ChangingOneNativeWordKeepsNeighbouringTextPosition()
+    {
+        byte[] source = CreateTwoTextObjectPdf();
+        var edit = new PageAnnotation
+        {
+            PageIndex = 0,
+            Type = AnnotationType.EditedText,
+            IsNativePdfTextEdit = true,
+            PdfiumObjectIndex = 0,
+            OriginalBounds = new RectPt(24, 28, 100, 18),
+            X = 24,
+            Y = 28,
+            Width = 100,
+            Height = 18,
+            Text = "replacement",
+            FontFamily = "Arial",
+            FontSize = 12,
+            OriginalNativeFontSize = 12,
+            ColorHex = "#000000",
+            OriginalNativeColorHex = "#000000"
+        };
+
+        byte[] result = PdfEditorService.BakeAnnotations(source, new[] { edit });
+        using var originalPdf = PdfPigDocument.Open(new MemoryStream(source));
+        using var editedPdf = PdfPigDocument.Open(new MemoryStream(result));
+        var originalNeighbour = Assert.Single(originalPdf.GetPage(1).GetWords()
+            .Where(word => word.Text == "NEIGHBOR"));
+        var editedNeighbour = Assert.Single(editedPdf.GetPage(1).GetWords()
+            .Where(word => word.Text == "NEIGHBOR"));
+        Assert.Equal(originalNeighbour.BoundingBox.Left, editedNeighbour.BoundingBox.Left, 2);
+        Assert.Equal(originalNeighbour.BoundingBox.Bottom, editedNeighbour.BoundingBox.Bottom, 2);
+        Assert.Contains(editedPdf.GetPage(1).GetWords(), word => word.Text == "replacement");
+        Assert.DoesNotContain(editedPdf.GetPage(1).GetWords(), word => word.Text == "old");
+    }
+
+    [Fact]
     public void BakeAnnotations_PreservesAllWordsWhenReplacingNativeTextWithSpaces()
     {
         byte[] source = CreateTextPdf("old");
@@ -832,6 +868,20 @@ public sealed class PdfWorkspaceRegressionTests
     public void DocumentInfo_RejectsEmptyInput()
     {
         Assert.Throws<InvalidDataException>(() => PdfDocumentInfoService.Inspect([]));
+    }
+
+    private static byte[] CreateTwoTextObjectPdf()
+    {
+        using var document = new PdfDocument();
+        var page = document.AddPage();
+        using (var graphics = XGraphics.FromPdfPage(page))
+        {
+            graphics.DrawString("old", new XFont("Arial", 12), XBrushes.Black, new XPoint(24, 40));
+            graphics.DrawString("NEIGHBOR", new XFont("Arial", 12), XBrushes.Black, new XPoint(220, 40));
+        }
+        using var output = new MemoryStream();
+        document.Save(output, false);
+        return output.ToArray();
     }
 
     private static byte[] CreateTextPdf(string text)
