@@ -4,6 +4,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Documents;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -38,6 +39,10 @@ public partial class MainWindow : Window
 
     private Point _thumbDragStart;
     private List<int> _draggedPageIndices = [];
+    private Border? _thumbDragSourceCard;
+    private AdornerLayer? _organizerAdornerLayer;
+    private OrganizerPageDragAdorner? _organizerDragAdorner;
+    private ListBoxItem? _organizerDropTarget;
     private Point _combineQueueDragStart;
     private CombineFileItem? _draggedCombineFile;
     private Task _pendingCanvasChange = Task.CompletedTask;
@@ -2328,6 +2333,7 @@ public partial class MainWindow : Window
     private void Thumb_MouseDown(object sender, MouseButtonEventArgs e)
     {
         _thumbDragStart = e.GetPosition(null);
+        _thumbDragSourceCard = FindOrganizerPageCard((DependencyObject)e.OriginalSource);
         var list = sender as ListBox;
         var item = FindAncestor<ListBoxItem>((DependencyObject)e.OriginalSource);
         if (item?.DataContext is not PdfPageViewModel page || list is null)
@@ -2367,9 +2373,148 @@ public partial class MainWindow : Window
                 _draggedPageIndices = currentSelection;
 
             var sourceList = sender as UIElement ?? OrganizerPageList;
-            DragDrop.DoDragDrop(sourceList, _draggedPageIndices.ToArray(), DragDropEffects.Move);
-            _draggedPageIndices = [];
+            BeginOrganizerPageLift();
+            try
+            {
+                _organizerAdornerLayer = AdornerLayer.GetAdornerLayer(OrganizerPageList);
+                if (_organizerAdornerLayer is not null && _thumbDragSourceCard is not null)
+                {
+                    _organizerDragAdorner = new OrganizerPageDragAdorner(OrganizerPageList, _thumbDragSourceCard);
+                    _organizerAdornerLayer.Add(_organizerDragAdorner);
+                    _organizerDragAdorner.UpdatePosition(Mouse.GetPosition(OrganizerPageList));
+                }
+                DragDrop.AddGiveFeedbackHandler(sourceList, OrganizerPage_GiveFeedback);
+                DragDrop.AddQueryContinueDragHandler(sourceList, OrganizerPage_QueryContinueDrag);
+                DragDrop.DoDragDrop(sourceList, _draggedPageIndices.ToArray(), DragDropEffects.Move);
+            }
+            finally
+            {
+                DragDrop.RemoveGiveFeedbackHandler(sourceList, OrganizerPage_GiveFeedback);
+                DragDrop.RemoveQueryContinueDragHandler(sourceList, OrganizerPage_QueryContinueDrag);
+                EndOrganizerPageDragVisuals();
+                _draggedPageIndices = [];
+            }
         }
+    }
+
+    private void OrganizerPage_GiveFeedback(object sender, GiveFeedbackEventArgs e)
+    {
+        _organizerDragAdorner?.UpdatePosition(Mouse.GetPosition(OrganizerPageList));
+        e.UseDefaultCursors = true;
+        e.Handled = true;
+    }
+
+    private void OrganizerPage_QueryContinueDrag(object sender, QueryContinueDragEventArgs e)
+    {
+        if (Keyboard.IsKeyDown(Key.Escape))
+        {
+            e.Action = DragAction.Cancel;
+            ClearOrganizerDropIndicator();
+            e.Handled = true;
+        }
+    }
+
+    private void BeginOrganizerPageLift()
+    {
+        if (_thumbDragSourceCard is null) return;
+        if (_reduceMotion) { _thumbDragSourceCard.Opacity = 0.72; return; }
+        var transform = new ScaleTransform(1, 1);
+        _thumbDragSourceCard.RenderTransform = transform;
+        transform.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(1.035, TimeSpan.FromMilliseconds(120)));
+        transform.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(1.035, TimeSpan.FromMilliseconds(120)));
+        _thumbDragSourceCard.Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 18, ShadowDepth = 5, Opacity = 0.28 };
+        _thumbDragSourceCard.Opacity = 0.78;
+    }
+
+    private void EndOrganizerPageDragVisuals()
+    {
+        ClearOrganizerDropIndicator();
+        if (_organizerAdornerLayer is not null && _organizerDragAdorner is not null)
+            _organizerAdornerLayer.Remove(_organizerDragAdorner);
+        _organizerDragAdorner = null;
+        _organizerAdornerLayer = null;
+        if (_thumbDragSourceCard is { } card)
+        {
+            card.Effect = null;
+            if (_reduceMotion)
+            {
+                card.RenderTransform = Transform.Identity;
+                card.Opacity = 1;
+            }
+            else
+            {
+                if (card.RenderTransform is ScaleTransform scale)
+                {
+                    var settle = new DoubleAnimation(1, TimeSpan.FromMilliseconds(150))
+                    { EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut } };
+                    scale.BeginAnimation(ScaleTransform.ScaleXProperty, settle);
+                    scale.BeginAnimation(ScaleTransform.ScaleYProperty, settle);
+                }
+                card.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(150)));
+                card.Dispatcher.BeginInvoke(new Action(() => card.RenderTransform = Transform.Identity),
+                    System.Windows.Threading.DispatcherPriority.Background);
+            }
+        }
+        _thumbDragSourceCard = null;
+        _organizerDropTarget = null;
+    }
+
+    private static Border? FindOrganizerPageCard(DependencyObject? current)
+    {
+        while (current is not null)
+        {
+            if (current is Border border && Equals(border.Tag, "OrganizerPageCard")) return border;
+            current = VisualTreeHelper.GetParent(current);
+        }
+        return null;
+    }
+
+    private static T? FindVisualChild<T>(DependencyObject parent, Func<T, bool>? predicate = null) where T : DependencyObject
+    {
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if (child is T match && (predicate is null || predicate(match))) return match;
+            var nested = FindVisualChild(child, predicate);
+            if (nested is not null) return nested;
+        }
+        return null;
+    }
+
+    private void ClearOrganizerDropIndicator()
+    {
+        if (_organizerDropTarget is not null)
+        {
+            var oldIndicator = FindVisualChild<Border>(_organizerDropTarget,
+                child => Equals(child.Tag, "DropIndicator"));
+            if (oldIndicator is not null) oldIndicator.Opacity = 0;
+        }
+        _organizerDropTarget = null;
+    }
+
+    private void UpdateOrganizerDropIndicator(DependencyObject originalSource, Point pointer, ListBoxItem targetItem)
+    {
+        var card = FindOrganizerPageCard(originalSource);
+        var indicator = card is null ? null : FindVisualChild<Border>(card,
+            child => Equals(child.Tag, "DropIndicator"));
+        if (indicator is null) { ClearOrganizerDropIndicator(); return; }
+        if (!ReferenceEquals(_organizerDropTarget, targetItem)) ClearOrganizerDropIndicator();
+        _organizerDropTarget = targetItem;
+        bool after = pointer.X >= targetItem.ActualWidth / 2;
+        indicator.HorizontalAlignment = after ? HorizontalAlignment.Right : HorizontalAlignment.Left;
+        indicator.Margin = after ? new Thickness(0, 0, -8, 0) : new Thickness(-8, 0, 0, 0);
+        indicator.BeginAnimation(OpacityProperty, null);
+        indicator.Opacity = 1;
+    }
+
+    private void AutoScrollOrganizerDuringDrag(Point pointer)
+    {
+        var scroll = FindVisualChild<ScrollViewer>(OrganizerPageList);
+        if (scroll is null || scroll.ScrollableHeight <= 0) return;
+        const double edge = 42, step = 18;
+        if (pointer.Y < edge) scroll.ScrollToVerticalOffset(Math.Max(0, scroll.VerticalOffset - step));
+        else if (pointer.Y > scroll.ActualHeight - edge)
+            scroll.ScrollToVerticalOffset(Math.Min(scroll.ScrollableHeight, scroll.VerticalOffset + step));
     }
 
     private void OrganizerPageCard_DragOver(object sender, DragEventArgs e)
@@ -2398,6 +2543,12 @@ public partial class MainWindow : Window
     {
         if (e.Data.GetDataPresent(typeof(int[])))
         {
+            var target = FindAncestor<ListBoxItem>((DependencyObject)e.OriginalSource);
+            if (target is not null)
+            {
+                UpdateOrganizerDropIndicator((DependencyObject)e.OriginalSource, e.GetPosition(target), target);
+                AutoScrollOrganizerDuringDrag(e.GetPosition(OrganizerPageList));
+            }
             e.Effects = DragDropEffects.Move;
             e.Handled = true;
             return;
@@ -2419,6 +2570,7 @@ public partial class MainWindow : Window
 
     private async void Thumb_Drop(object sender, DragEventArgs e)
     {
+        ClearOrganizerDropIndicator();
         var targetItem = FindAncestor<ListBoxItem>((DependencyObject)e.OriginalSource);
         int insertAt = ViewModel.ActiveTab?.PageCount ?? 0;
         if (targetItem?.DataContext is PdfPageViewModel targetPage)
@@ -2521,4 +2673,32 @@ public sealed class TabActiveConverter : IMultiValueConverter
 
     public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) =>
         throw new NotSupportedException();
+}
+
+public sealed class OrganizerPageDragAdorner : Adorner
+{
+    private readonly VisualBrush _visualBrush;
+    private readonly Size _previewSize;
+    private Point _position;
+
+    public OrganizerPageDragAdorner(UIElement adornedElement, UIElement pageVisual) : base(adornedElement)
+    {
+        IsHitTestVisible = false;
+        _visualBrush = new VisualBrush(pageVisual) { Opacity = 0.88, Stretch = Stretch.Uniform };
+        _previewSize = new Size(Math.Min(204, Math.Max(120, pageVisual.RenderSize.Width)),
+            Math.Min(270, Math.Max(150, pageVisual.RenderSize.Height)));
+    }
+
+    public void UpdatePosition(Point position)
+    {
+        _position = new Point(position.X + 18, position.Y + 18);
+        InvalidateVisual();
+    }
+
+    protected override void OnRender(DrawingContext drawingContext)
+    {
+        var rect = new Rect(_position, _previewSize);
+        drawingContext.DrawRoundedRectangle(_visualBrush,
+            new Pen(new SolidColorBrush(Color.FromArgb(190, 80, 135, 245)), 1.5), rect, 9, 9);
+    }
 }
