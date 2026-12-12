@@ -96,7 +96,19 @@ public static class PdfFontHelper
                 double size = Math.Clamp(sample.HeightPt * 0.82, 5, 72);
                 try
                 {
-                    var font = CreateXFont(family, size, bold, italic);
+                    // Do not use CreateXFont here: that helper intentionally falls
+                    // back to Arial when a family cannot be loaded. In a matcher that
+                    // would make an unavailable candidate look like Arial and could
+                    // produce a false "best match". Skip candidates that cannot be
+                    // measured instead, while preserving the user's preferred fallback.
+                    var style = (bold, italic) switch
+                    {
+                        (true, true) => XFontStyleEx.BoldItalic,
+                        (true, false) => XFontStyleEx.Bold,
+                        (false, true) => XFontStyleEx.Italic,
+                        _ => XFontStyleEx.Regular
+                    };
+                    var font = new XFont(family, size, style);
                     XSize measuredSize = graphics.MeasureString(sample.Text, font);
                     if (measuredSize.Width <= 0 || measuredSize.Height <= 0) continue;
 
