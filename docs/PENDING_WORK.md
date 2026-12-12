@@ -180,3 +180,12 @@ Commit: `26672695807cffd50c47465110f06b1a20d02969`.
 - Overlay opacity and 650 ms blink modes, sensitivity threshold, per-page status list, and selectable difference navigation are already wired in the comparison dialog.
 - TXT/CSV report export is now available, with spreadsheet formula-injection protection for CSV cells.
 - These are source-level findings only. Actual alignment quality and viewport feel still require Windows GUI testing with representative PDFs, including rotated, cropped, low-contrast, and scanned pages.
+
+
+### Batch processing foundation (13 December 2026)
+
+- Added a reusable batch-processing service for rotate, page numbering, and compression using the existing PDF operation engines.
+- Batch processing deduplicates repeated input paths, preserves source files, writes into a separate chosen output directory, creates outputs exclusively without overwriting existing files, and adds numeric suffixes to avoid filename collisions.
+- Per-file failures are recorded without stopping later files; cancellation is checked between files and before writing each result; progress reports completed count and current filename.
+- Added regression tests for source preservation, all-page rotation, duplicate input handling, progress reporting, and continuing after a missing-file failure.
+- This is the processing layer only. Batch workspace UI, file queue, operation settings, progress/cancel controls, and Windows acceptance remain pending.
