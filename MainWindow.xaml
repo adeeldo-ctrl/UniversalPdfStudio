@@ -11,6 +11,9 @@
         PreviewKeyDown="Window_PreviewKeyDown" PreviewKeyUp="Window_PreviewKeyUp">
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+        <Style TargetType="{x:Type MenuItem}">
+            <EventSetter Event="SubmenuOpened" Handler="MenuItem_SubmenuOpened"/>
+        </Style>
     </Window.Resources>
 
     <Grid>
