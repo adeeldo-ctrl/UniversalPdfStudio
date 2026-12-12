@@ -300,3 +300,8 @@ Run: https://github.com/adeeldo-ctrl/UniversalPdfStudio/actions/runs/48260992491
 - [ ] Confirm ordinary click clears an unrelated group and selects one annotation; Escape clears the group.
 - [ ] Verify group selection, movement, nudging, and deletion with mixed text, images, shapes, and replacement annotations at multiple zoom levels.
 - [ ] Verify submenu fade/scale opening in both themes and keyboard navigation; confirm menu styles do not regress.
+
+- [ ] Rotate a text, image, signature, stamp, and shape annotation using the on-object rotation handle; confirm selection and resize handles remain easy to use.
+- [ ] Save, close, and reopen a PDF containing rotated annotations; verify the rotation remains visible and matches the editor preview.
+- [ ] Verify rotation is baked into the exported PDF for native text replacements as well as ordinary annotations.
+- [ ] Confirm toolbar button hover motion is subtle, smooth, and does not shift surrounding layout in Hybrid, Light, and Dark themes.
