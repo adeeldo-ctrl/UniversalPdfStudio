@@ -127,6 +127,11 @@ public partial class MainWindow : Window
     {
         if (sender is not RadioButton item || item.Tag is not string workspace) return;
 
+        // A previous sidebar search must not leave the rest of navigation hidden
+        // after the user opens a result. Restore the complete navigation immediately.
+        if (SidebarSearchBox is not null && !string.IsNullOrWhiteSpace(SidebarSearchBox.Text))
+            SidebarSearchBox.Clear();
+
         if (FormsWorkspacePanel.Visibility == Visibility.Visible &&
             workspace != "Forms" && ViewModel.FormFields.Any(field => field.IsModified))
         {
@@ -569,7 +574,14 @@ public partial class MainWindow : Window
 
     private void ApplySidebarSearchFilter()
     {
-        if (_isAppNavigationCollapsed || SidebarSearchBox is null || AppNavigationSidebar is null) return;
+        if (SidebarSearchBox is null || AppNavigationSidebar is null) return;
+        if (_isAppNavigationCollapsed)
+        {
+            // Keep the collapsed rail fully navigable; search is temporarily hidden there.
+            foreach (var item in FindVisualChildren<RadioButton>(AppNavigationSidebar))
+                item.Visibility = Visibility.Visible;
+            return;
+        }
 
         string query = SidebarSearchBox.Text.Trim();
         foreach (var item in FindVisualChildren<RadioButton>(AppNavigationSidebar))
@@ -702,6 +714,12 @@ public partial class MainWindow : Window
                 ToolSelect.IsChecked = true;
                 UpdateTextContextToolbar();
             }
+            else if (NavHome?.IsChecked != true)
+            {
+                // Every dedicated workspace has a predictable Escape route back to Home.
+                // WorkspaceNavigation_Checked still owns unsaved Forms/Edit confirmations.
+                NavHome.IsChecked = true;
+            }
             return;
         }
 
@@ -820,6 +838,13 @@ public partial class MainWindow : Window
                 menu.IsOpen = false;
                 dismissed = true;
             }
+        }
+        // Submenus are hosted in separate WPF popups and are not reliably found by
+        // walking the window's visual tree. Close their owning MenuItem explicitly.
+        foreach (var item in FindVisualChildren<MenuItem>(this).Where(item => item.IsSubmenuOpen))
+        {
+            item.IsSubmenuOpen = false;
+            dismissed = true;
         }
         return dismissed;
     }
