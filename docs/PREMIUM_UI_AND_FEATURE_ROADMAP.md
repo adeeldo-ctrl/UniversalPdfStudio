@@ -125,6 +125,12 @@ No paid cloud conversion API, subscription SDK, or user-document upload service 
 9. Completion report; ask user before final build.
 
 
+### Unsaved document state tracking
+- [x] Mark page rotation, page reordering, page insertion, page replacement, page deletion, merge-into-active, watermark updates, compression, and automatic/manual OCR as unsaved document changes.
+- [x] Ensure automatic editable OCR clears stale page text/image detection caches and retains an undo snapshot before replacing the in-memory PDF bytes.
+- [x] Reject out-of-range OCR page selections instead of silently skipping them.
+- [ ] Manually verify dirty indicators, close-tab Save / Don't Save / Cancel prompts, Undo restoration, and save-close-reopen persistence for every operation above.
+
 ### Document attachment management
 - [x] List document-level embedded files from the PDF attachment name tree, including nested name-tree nodes.
 - [x] Add files to the active PDF with duplicate-safe names and per-file / total size limits.
