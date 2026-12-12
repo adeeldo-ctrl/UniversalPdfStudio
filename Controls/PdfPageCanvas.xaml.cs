@@ -113,7 +113,7 @@ public partial class PdfPageCanvas : UserControl
             _isUpdatingGroupSelection = true;
             try
             {
-                foreach (var item in _vm.Annotations)
+                foreach (var item in _vm.Annotations.Where(item => !item.IsDeletedReplacement))
                 {
                     item.IsSelected = true;
                     _groupSelection.Add(item);
