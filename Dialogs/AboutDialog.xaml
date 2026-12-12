@@ -106,6 +106,13 @@
                                    TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" Margin="0,5,0,0" LineHeight="17"/>
                     </StackPanel>
                 </Border>
+                <Border Background="{DynamicResource BgSurfaceBrush}" CornerRadius="9" Padding="14" Margin="0,10,0,0">
+                    <StackPanel>
+                        <TextBlock Text="Local-first and free-resource approach" FontWeight="SemiBold"/>
+                        <TextBlock Text="Core PDF viewing, editing, rendering, comparison and OCR are designed to run on this PC. Office-to-PDF conversion uses Microsoft Office when installed, or an optional free LibreOffice installation. AI assistance is optional; remote AI is only used after consent, and PDF text sharing stays off unless you enable it."
+                                   TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" Margin="0,5,0,0" LineHeight="17"/>
+                    </StackPanel>
+                </Border>
             </StackPanel>
         </ScrollViewer>
         <Border Grid.Row="2" Background="{DynamicResource BgElevatedBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="28,15">
