@@ -112,6 +112,10 @@ No paid cloud conversion API, subscription SDK, or user-document upload service 
 - One consolidated verification pass after implementation; no repetitive build/test cycles during small changes.
 - Final Windows x64 Release build only after the user explicitly authorizes it.
 
+## Latest UI implementation note — 13 December 2026
+
+The long application quick-tools list is now grouped into four collapsible sections (Edit & Annotate, Organize Pages, Review & Optimize, Create PDF). Existing actions and handlers were retained. Full compact navigation, pinned/recent shortcuts, contextual enablement, and complete tool-search coverage remain pending. See `docs/PENDING_WORK.md` for the consolidated outstanding work register.
+
 ## Implementation sequence
 
 1. Shell/theme/navigation foundation.
