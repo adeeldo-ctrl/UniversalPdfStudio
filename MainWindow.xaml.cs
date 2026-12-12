@@ -2181,14 +2181,25 @@ public partial class MainWindow : Window
 
     private void OrganizerPageList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (OrganizerPageList.SelectedItem is PdfPageViewModel page && ViewModel.ActiveTab is not null)
+        int selectedCount = OrganizerPageList.SelectedItems.Count;
+        if (ViewModel.ActiveTab is null)
         {
-            ViewModel.ActiveTab.CurrentPageIndex = page.PageIndex;
-            int selectedCount = OrganizerPageList.SelectedItems.Count;
-            OrganizerSelectionText.Text = selectedCount > 1
-                ? $"{selectedCount} pages selected — current page {page.PageIndex + 1} of {ViewModel.ActiveTab.PageCount}"
-                : $"Selected Page {page.PageIndex + 1} of {ViewModel.ActiveTab.PageCount}";
+            OrganizerSelectionText.Text = "Open a PDF to organize its pages.";
+            AutomationProperties.SetHelpText(OrganizerPageList, OrganizerSelectionText.Text);
+            return;
         }
+
+        if (OrganizerPageList.SelectedItem is PdfPageViewModel page)
+            ViewModel.ActiveTab.CurrentPageIndex = page.PageIndex;
+
+        OrganizerSelectionText.Text = selectedCount switch
+        {
+            0 => $"{ViewModel.ActiveTab.PageCount} pages — select a page or right-click for actions",
+            1 when OrganizerPageList.SelectedItem is PdfPageViewModel selected =>
+                $"Page {selected.PageIndex + 1} of {ViewModel.ActiveTab.PageCount} selected",
+            _ => $"{selectedCount} pages selected — right-click any selected page for group actions"
+        };
+        AutomationProperties.SetHelpText(OrganizerPageList, OrganizerSelectionText.Text);
     }
 
     private void ScrollToPage(int pageIndex)
