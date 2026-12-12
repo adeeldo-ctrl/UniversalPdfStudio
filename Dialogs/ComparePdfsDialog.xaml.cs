@@ -25,6 +25,7 @@ public partial class ComparePdfsDialog : Window
     public ComparePdfsDialog()
     {
         InitializeComponent();
+        UniversalPdfStudio.Infrastructure.WindowEscapeBehavior.Attach(this);
         _blinkTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(650) };
         _blinkTimer.Tick += BlinkTimer_Tick;
         Closed += (_, _) =>
