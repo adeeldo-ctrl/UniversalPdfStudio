@@ -1124,8 +1124,9 @@ public sealed class MainViewModel : ObservableObject
         var selected = pageIndices.Distinct()
             .Where(index => index >= 0 && index < tab.PageCount)
             .Order().ToList();
-        if (selected.Count == 0 || targetIndex < 0 || targetIndex >= tab.PageCount ||
-            selected.Contains(targetIndex))
+        // targetIndex == PageCount means append after the final page.
+        if (selected.Count == 0 || targetIndex < 0 || targetIndex > tab.PageCount ||
+            (targetIndex < tab.PageCount && selected.Contains(targetIndex)))
             return;
 
         var pageOrder = Enumerable.Range(0, tab.PageCount)
