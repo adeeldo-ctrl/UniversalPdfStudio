@@ -52,6 +52,12 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 
 ## Edit mode and viewing
 
+- [ ] Click once on an object without moving the pointer; confirm it selects without drifting or creating an undo entry. Then drag beyond the movement threshold and confirm one smooth, undoable move.
+- [ ] Confirm selected objects show a move cursor in Select mode and an explanatory tooltip; unselected objects show a clear selection cursor.
+- [ ] Rotate an object, resize an inline text box, and move an inline text box; verify each gesture creates one undoable history step and Undo/Redo restores exact geometry/rotation.
+- [ ] Resize small native text runs and small multi-selected text boxes; verify handles do not force them to jump to a large fixed minimum size.
+- [ ] Verify all move/resize/rotate gestures at 50%, 100%, 150%, and 200% zoom, including dragging beyond the original object's edge while mouse capture remains active.
+
 - [ ] Edit PDF ribbon retains an obvious Exit Editing / Close control; Escape exits Edit PDF and handles pending edits with the correct save/discard prompt.
 - [ ] Verify Cancel only discards the active inline text edit and does not accidentally exit the workspace or commit it.
 - [ ] Edit a native PDF text object and change a short word: confirm only that text object changes; neighbouring text, images, lines, and page coordinates remain unchanged after save, close, and reopen.
@@ -358,3 +364,12 @@ Run: https://github.com/adeeldo-ctrl/UniversalPdfStudio/actions/runs/48260992491
 - [ ] Edited-text overlay clipping: replace a word with text wider and taller than its original bounds; verify saved output clips replacement ink to the editable box and never paints over neighbouring objects. Deliberately resize the box and verify the newly exposed area is available; verify Added Text remains unaffected.
 
 - [ ] In native text formatting, move focus from Size to Color and back without ending the inline edit; verify typed text, caret position, and pending formatting survive until focus leaves the entire toolbar, then save/reopen and verify the selected object only changed.
+
+
+## Editing interaction implementation update — 2026-12-12 (code changed; runtime verification pending)
+
+- [x] Add context-sensitive move/select cursors and plain-language hover guidance for placed objects.
+- [x] Ignore sub-3-DIP pointer jitter before beginning a drag, preventing a simple click from nudging an object without an undo snapshot.
+- [x] Capture undo history for rotation and dedicated inline text move/resize gestures.
+- [x] Reduce fixed minimum dimensions that could force small native text objects to expand during individual/group resize.
+- [ ] Manually verify caret placement, no-flash typing, pointer smoothness, zoom consistency, undo/redo, and save/reopen against representative PDFs.
