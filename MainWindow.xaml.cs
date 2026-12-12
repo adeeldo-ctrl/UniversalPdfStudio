@@ -179,6 +179,12 @@ public partial class MainWindow : Window
 
     private void ShowWorkspace(string workspace)
     {
+        if (workspace == "Compare")
+        {
+            ShowLandingWorkspace(workspace);
+            return;
+        }
+
         if (workspace == "View PDF")
         {
             ReturnToViewMode();
@@ -280,7 +286,10 @@ public partial class MainWindow : Window
         WorkspaceSubtitleText.Text = workspace switch
         {
             "Home" => "Open a document or jump straight into a PDF task.",
-            "Export PDF" => "Choose an output format. Original layout is preserved where the source and export engine support it.",
+            "Export & Convert" or "Export PDF" => "Convert PDF pages to editable Office files or high-quality images, and create PDFs from supported files.",
+            "Compare" => "Select two PDF files and review their differences side by side.",
+            "Comment & Review" => "Add review markups and move between annotated PDF content.",
+            "Accessibility" => "Keyboard-first navigation, readable viewing controls, and practical shortcuts.",
             "Create PDF" => "Create a PDF from a blank page, Office document, or image files.",
             "Combine Files" => "Bring multiple PDF documents together in the order you choose.",
             "Scan & OCR" => "Recognize text in scanned documents and make pages searchable.",
@@ -349,6 +358,7 @@ public partial class MainWindow : Window
                     AddWorkspaceCard("⌕", "No matching documents", "No pinned or recent files match this filter. Open a document to add it to Home.", "Open a document", Open_Click);
                 break;
 
+            case "Export & Convert":
             case "Export PDF":
                 AddWorkspaceCard("W", "PDF to Word — editable content", "Editable paragraphs and headings with matched font families, sizes, colors, reconstructed spacing, and separate positioned pictures.", "Export Word document", PdfToWord_Click);
                 AddWorkspaceCard("X", "PDF to Excel — editable / visual", "Choose editable cell extraction or high-resolution page-image worksheets to preserve the original appearance.", "Export to Excel", PdfToExcel_Click);
@@ -383,6 +393,22 @@ public partial class MainWindow : Window
 
             case "Protect PDF":
                 AddWorkspaceCard("◇", "Password protection", "Encrypt the active PDF with separate open and owner passwords, and choose document permissions.", "Protect active PDF", ProtectPdf_Click);
+                break;
+
+            case "Compare":
+                AddWorkspaceCard("⇆", "Compare two PDFs", "Choose an original and a revised PDF to inspect differences using the comparison view.", "Choose PDFs", ComparePdfs_Click);
+                break;
+
+            case "Comment & Review":
+                AddWorkspaceCard("▨", "Highlight content", "Open the active PDF with the Highlight tool ready for review markup.", "Start highlighting", StartHighlightReview_Click);
+                AddWorkspaceCard("⇆", "Compare revisions", "Review changes between two versions of a PDF.", "Compare PDFs", ComparePdfs_Click);
+                AddWorkspaceCard("⌕", "Find review text", "Search for words or phrases in the open document.", "Find in PDF", FocusSearch_Click);
+                break;
+
+            case "Accessibility":
+                AddWorkspaceCard("⌨", "Keyboard shortcuts", "View the main shortcuts for opening, saving, editing, finding, and navigating PDFs.", "View shortcuts", ShowKeyboardShortcuts_Click);
+                AddWorkspaceCard("◉", "Fit page to window", "Use a comfortable page scale without changing the PDF content.", "Fit page", FitPage_Click);
+                AddWorkspaceCard("◐", "Display theme", "Switch between the available light/hybrid and dark display themes.", "Toggle theme", ToggleTheme_Click);
                 break;
 
             case "Settings":
@@ -602,6 +628,39 @@ public partial class MainWindow : Window
         }
     }
 
+    private void StartHighlightReview_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel.ActiveTab is null)
+        {
+            ViewModel.OpenFilesDialog();
+            return;
+        }
+
+        NavViewPdf.IsChecked = true;
+        SideToolHighlight.IsChecked = true;
+        ViewModel.StatusMessage = "Highlight tool selected — drag across text or page content to mark it for review.";
+    }
+
+    private void ShowKeyboardShortcuts_Click(object sender, RoutedEventArgs e)
+    {
+        MessageBox.Show(
+            "PDF EDITOR keyboard shortcuts\n\n" +
+            "Ctrl + O    Open file\n" +
+            "Ctrl + N    New blank PDF\n" +
+            "Ctrl + S    Save\n" +
+            "Ctrl + Shift + S    Save As\n" +
+            "Ctrl + P    Print\n" +
+            "Ctrl + Z / Ctrl + Y    Undo / Redo\n" +
+            "Ctrl + F    Find in PDF\n" +
+            "Ctrl + E    Enter Edit PDF\n" +
+            "Escape    Finish/leave the current tool or workspace\n" +
+            "Space + drag    Pan the page\n" +
+            "Arrow keys    Nudge selected object; Shift + Arrow for larger steps",
+            "Keyboard Shortcuts",
+            MessageBoxButton.OK,
+            MessageBoxImage.Information);
+    }
+
     private void ToggleAppNavigation_Click(object sender, RoutedEventArgs e)
     {
         _isAppNavigationCollapsed = !_isAppNavigationCollapsed;
@@ -609,8 +668,9 @@ public partial class MainWindow : Window
         SidebarSearchBox.Visibility = _isAppNavigationCollapsed ? Visibility.Collapsed : Visibility.Visible;
         foreach (var item in new[]
         {
-            NavHome, NavViewPdf, NavEditPdf, NavOrganizePages, NavCreatePdf,
+            NavHome, NavViewPdf, NavEditPdf, NavOrganizePages, NavExportConvert, NavCreatePdf,
             NavCombineFiles, NavScanOcr, NavSignPdf, NavProtectPdf, NavForms, NavSettings,
+            NavCompare, NavReview, NavAccessibility,
             SideToolSelect, SideToolEditText, SideToolMove, SideToolText, SideToolImage,
             SideToolHighlight, SideToolRectangle, SideToolCircle, SideToolLine, SideToolArrow
         })
