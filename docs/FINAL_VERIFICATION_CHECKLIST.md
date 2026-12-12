@@ -305,3 +305,7 @@ Run: https://github.com/adeeldo-ctrl/UniversalPdfStudio/actions/runs/48260992491
 - [ ] Save, close, and reopen a PDF containing rotated annotations; verify the rotation remains visible and matches the editor preview.
 - [ ] Verify rotation is baked into the exported PDF for native text replacements as well as ordinary annotations.
 - [ ] Confirm toolbar button hover motion is subtle, smooth, and does not shift surrounding layout in Hybrid, Light, and Dark themes.
+
+- [ ] Ctrl+click a mixed set of annotations and resize from each side/corner of the shared group frame; confirm relative spacing is preserved and no item crosses page bounds.
+- [ ] Confirm group resize works at several zoom levels and with text, image, signature, and shape annotations; verify text retains a usable minimum size.
+- [ ] After group resize and group drag, confirm the selection frame follows the new union bounds and keyboard nudging still moves the entire group.
