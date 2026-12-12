@@ -109,6 +109,15 @@ public static class OcrService
         CancellationToken cancellationToken = default,
         Func<int, IReadOnlyList<OcrWordReview>, IReadOnlyDictionary<int, string>?>? reviewLowConfidenceWords = null)
     {
+        ArgumentNullException.ThrowIfNull(pdfBytes);
+        ArgumentNullException.ThrowIfNull(pageIndices);
+        if (pdfBytes.Length == 0)
+            throw new InvalidDataException("The source PDF is empty.");
+        if (renderDpi is < 72 or > 450)
+            throw new ArgumentOutOfRangeException(nameof(renderDpi), "OCR resolution must be between 72 and 450 DPI.");
+        if (pageIndices.Count == 0)
+            throw new ArgumentException("Select at least one page to recognize.", nameof(pageIndices));
+
         cancellationToken.ThrowIfCancellationRequested();
         PdfFontHelper.EnsureInitialized();
 
