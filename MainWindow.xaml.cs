@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -834,6 +835,36 @@ public partial class MainWindow : Window
     {
         if (_isPdfEditMode) return;
         EditPdfEntry_Click(this, new RoutedEventArgs());
+    }
+
+    private void MenuItem_SubmenuOpened(object sender, RoutedEventArgs e)
+    {
+        if (sender is not MenuItem item) return;
+
+        // WPF creates the submenu Popup after the routed open event. Apply the
+        // native fade plus a very short scale-in once that popup is attached.
+        item.Dispatcher.BeginInvoke(new Action(() =>
+        {
+            foreach (var popup in FindVisualChildren<Popup>(item))
+            {
+                popup.PopupAnimation = System.Windows.Controls.Primitives.PopupAnimation.Fade;
+                if (popup.Child is not FrameworkElement content) continue;
+
+                content.RenderTransformOrigin = new Point(0.5, 0);
+                var scale = new ScaleTransform(1, 0.96);
+                content.RenderTransform = scale;
+                scale.BeginAnimation(ScaleTransform.ScaleYProperty,
+                    new DoubleAnimation(0.96, 1.0, TimeSpan.FromMilliseconds(135))
+                    {
+                        EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+                    });
+                content.BeginAnimation(UIElement.OpacityProperty,
+                    new DoubleAnimation(0.72, 1.0, TimeSpan.FromMilliseconds(135))
+                    {
+                        EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+                    });
+            }
+        }), System.Windows.Threading.DispatcherPriority.Loaded);
     }
 
     private void ToggleLeftSidebar_Click(object sender, RoutedEventArgs e)
