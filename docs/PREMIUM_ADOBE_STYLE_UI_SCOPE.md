@@ -139,6 +139,29 @@ Every document tool must have a predictable exit path. Pressing **Escape** cance
 - [ ] Record actual test/build results and known limitations; do not claim visual or runtime verification without performing it.
 - [ ] Do not merge into `main` or create a release installer without separate user approval.
 
+## Latest source review — December 2026
+
+The following code-level items were completed after the initial scope pass:
+
+- Home recent-file cards now provide a right-click menu with **Show in folder** and **Remove from recent**. Removing a recent entry updates the persisted recent-file list only; it never deletes the original document.
+- The application minimum window size was reduced from 1050×660 to 900×600 so the workspace can be opened in a more compact window. Full 100–200% DPI and compact-layout acceptance still requires a Windows GUI review.
+- Fixed the Organize Pages **Ctrl+D** shortcut so page duplication runs only when exactly one page is selected. Previously, missing braces allowed the duplicate command to run even when the selection count was not one.
+- Recent-file menu construction now uses a local context-menu reference and displays normal newline formatting in error messages.
+
+### Static consistency review
+
+Latest source review fetched the current branch versions of `MainWindow.xaml`, `MainWindow.xaml.cs`, `ViewModels/MainViewModel.cs`, `Dialogs/ComparePdfsDialog.xaml.cs`, and `tests/PdfWorkspaceRegressionTests.cs`.
+
+- 272 XAML event attributes scanned; 126 unique handler names found; **0 missing handler methods**.
+- **0 duplicate method names** found by the source-level declaration scan.
+- Compare workspace source includes cancellation, changed/added/removed page summary, text-difference details, and page-difference selection navigation.
+- Home recent-file actions and the guarded Ctrl+D selection condition are present.
+- The test source contains 52 `[Fact]` / `[Theory]` declarations in total. This is a source count, **not a test-run result**.
+
+### Remaining acceptance boundary
+
+The source review does not prove WPF runtime behavior. Automated tests, compilation, manual UI interaction, theme contrast, keyboard-only navigation, 100–200% DPI, large-document responsiveness, and export regression tests remain unverified. No build, EXE, installer, or merge was produced. Final Release build and runtime acceptance remain gated on the user's explicit approval.
+
 ## Implementation progress
 
 The current feature-branch implementation reuses existing PDF EDITOR capabilities and adds a more coherent workspace layer around them. This is a code-integration report, not a claim of successful runtime verification.
