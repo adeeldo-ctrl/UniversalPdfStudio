@@ -121,7 +121,7 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 - [ ] Resize an inline text editor with its grip and move it with its dedicated move grip; verify caret/edit session behavior and save/reopen geometry.
 - [ ] Verify line/arrow endpoint handles preserve correct direction when dragging either endpoint past the opposite endpoint.
 - [ ] Verify mouse wheel zoom, Ctrl+wheel zoom, space+drag pan, and fit-page/fit-width do not interfere with drawing or object selection.
-- [ ] With an object selected and focus outside text-entry controls, use arrow keys for 1-point movement and Shift+Arrow for 10-point movement; verify movement is bounded by page edges.
+- [ ] With an object selected, use arrow keys for 1-point movement and Shift+Arrow for 10-point movement while focus is on the canvas, ribbon, toolbar, or inspector; verify text-entry controls retain normal caret navigation and movement is bounded by page edges.
 - [ ] Verify Delete/Backspace, Escape, Ctrl+Z, and Ctrl+Y behave consistently for selected annotations without deleting PDF page content or losing unsaved text.
 - [ ] Verify selection, drawing, moving, resizing, and keyboard movement work on every page and after switching tabs/workspaces; no stale selection or pointer capture may leak between pages.
 - [ ] Verify mouse/keyboard shortcuts are discoverable in tooltips or the relevant toolbar and that drawing previews remain responsive during long strokes.
