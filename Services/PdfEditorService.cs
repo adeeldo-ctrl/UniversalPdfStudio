@@ -858,6 +858,13 @@ public sealed record ExtractedPdfImage(string FilePath, int PageNumber, int Imag
             case AnnotationType.EditedText:
             {
                 if (string.IsNullOrEmpty(ann.Text)) break;
+                // Edited text must stay inside its explicit box. In particular, a long
+                // replacement must never paint over neighbouring PDF objects. The user
+                // can enlarge the box deliberately with its resize handle when needed.
+                var textState = gfx.Save();
+                if (ann.Type == AnnotationType.EditedText)
+                    gfx.IntersectClip(new XRect(ann.X, ann.Y, Math.Max(1, ann.Width), Math.Max(1, ann.Height)));
+
                 var font = PdfFontHelper.CreateXFont(ann.FontFamily, ann.FontSize, ann.IsBold, ann.IsItalic);
                 var brush = new XSolidBrush(ParseXColor(ann.ColorHex, ann.Opacity));
                 var lines = ann.Text.Replace("\r\n", "\n").Split('\n');
@@ -873,10 +880,12 @@ public sealed record ExtractedPdfImage(string FilePath, int PageNumber, int Imag
 
                 foreach (var line in lines)
                 {
-                    var layout = new XRect(ann.X + 2, y, Math.Max(10, ann.Width - 4), lineHeight);
+                    var layout = new XRect(ann.X + 2, y, Math.Max(1, ann.Width - 4), lineHeight);
                     gfx.DrawString(line, font, brush, layout, format);
                     y += lineHeight;
                 }
+
+                gfx.Restore(textState);
                 break;
             }
 
