@@ -13,6 +13,7 @@ public sealed class BatchProcessDialog : Window
     private readonly ListBox _files = new() { MinHeight = 180, SelectionMode = SelectionMode.Extended };
     private readonly ComboBox _operation = new() { Width = 230, SelectedIndex = 0 };
     private readonly TextBox _output = new() { Text = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "PDF EDITOR Batch Output") };
+    private readonly ListBox _results = new() { MinHeight = 90, MaxHeight = 130 };
     private readonly TextBox _watermark = new() { Text = "CONFIDENTIAL" };
     private readonly TextBox _pagePrefix = new() { Text = "" };
     private readonly TextBox _pageSuffix = new() { Text = "" };
@@ -79,8 +80,20 @@ public sealed class BatchProcessDialog : Window
         root.Children.Add(Label("Watermark text"));
         root.Children.Add(_watermark);
 
-        root.Children.Add(Label("Output folder (editable)"));
-        root.Children.Add(_output);
+        root.Children.Add(Label("Output folder"));
+        var outputRow = new DockPanel();
+        var browseOutput = new Button { Content = "Browse…", Padding = new Thickness(12, 7, 12, 7), Margin = new Thickness(8, 0, 0, 0) };
+        browseOutput.Click += (_, _) =>
+        {
+            var folderPicker = new OpenFolderDialog { Title = "Choose batch output folder", FolderName = _output.Text };
+            if (folderPicker.ShowDialog(this) == true) _output.Text = folderPicker.FolderName;
+        };
+        DockPanel.SetDock(browseOutput, Dock.Right);
+        outputRow.Children.Add(browseOutput);
+        outputRow.Children.Add(_output);
+        root.Children.Add(outputRow);
+        root.Children.Add(Label("Output results"));
+        root.Children.Add(_results);
         root.Children.Add(new TextBlock { Text = "Existing files are not overwritten. New names receive a numeric suffix when needed.", FontSize = 11, Margin = new Thickness(0, 5, 0, 10), TextWrapping = TextWrapping.Wrap });
         root.Children.Add(_progress);
         root.Children.Add(_status);
@@ -146,7 +159,13 @@ public sealed class BatchProcessDialog : Window
                 _progress.Value = p.Completed;
                 _status.Text = $"Processing {p.Completed} of {p.Total}: {p.CurrentFile}";
             });
-            var results = await Task.Run(() => BatchPdfService.ProcessFiles(paths, _output.Text, options, progress, _cts.Token));
+            string outputDirectory = _output.Text;
+            var results = await Task.Run(() => BatchPdfService.ProcessFiles(paths, outputDirectory, options, progress, _cts.Token));
+            _results.Items.Clear();
+            foreach (var item in results)
+                _results.Items.Add(item.Succeeded
+                    ? "✓  " + item.OutputPath
+                    : "✕  " + Path.GetFileName(item.SourcePath) + " — " + item.Error);
             int ok = results.Count(r => r.Succeeded), failed = results.Count - ok;
             _status.Text = $"Finished: {ok} succeeded, {failed} failed. Output: {Path.GetFullPath(_output.Text)}";
             var details = string.Join(Environment.NewLine, results.Where(r => !r.Succeeded).Select(r => $"{Path.GetFileName(r.SourcePath)}: {r.Error}"));
