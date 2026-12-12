@@ -566,12 +566,10 @@ public partial class PdfPageCanvas : UserControl
             double startLeft = left, startTop = top, startWidth = width, startHeight = height;
             Dictionary<PageAnnotation, Rect> origins = [];
             double pendingGroupX = 0, pendingGroupY = 0;
-            double appliedGroupX = 0, appliedGroupY = 0;
             bool groupResizeSnapshotRequested = false;
             handle.DragStarted += (_, _) =>
             {
                 pendingGroupX = pendingGroupY = 0;
-                appliedGroupX = appliedGroupY = 0;
                 groupResizeSnapshotRequested = false;
                 startLeft = selected.Min(item => item.X);
                 startTop = selected.Min(item => item.Y);
@@ -593,12 +591,10 @@ public partial class PdfPageCanvas : UserControl
                     groupResizeSnapshotRequested = true;
                 }
                 double scale = Math.Max(0.1, Zoom);
-                double totalX = pendingGroupX / scale;
-                double totalY = pendingGroupY / scale;
-                double dx = totalX - appliedGroupX;
-                double dy = totalY - appliedGroupY;
-                appliedGroupX = totalX;
-                appliedGroupY = totalY;
+                // Group geometry is recalculated from the drag-start snapshot, so use
+                // the cumulative pointer offset rather than only the latest delta.
+                double dx = pendingGroupX / scale;
+                double dy = pendingGroupY / scale;
                 double newLeft = startLeft, newTop = startTop;
                 double newRight = startLeft + startWidth, newBottom = startTop + startHeight;
 
