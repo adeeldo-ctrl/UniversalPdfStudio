@@ -1049,7 +1049,7 @@
                                                 BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
                                                 ContextMenuOpening="OrganizerPage_ContextMenuOpening">
                                             <Border.ContextMenu>
-                                                <ContextMenu>
+                                                <ContextMenu DataContext="{Binding}">
                                                     <MenuItem Header="Insert blank page before" Click="InsertBlankPageBefore_Click"/>
                                                     <MenuItem Header="Insert blank page after" Click="InsertBlankPageAfter_Click"/>
                                                     <MenuItem Header="Add PDF before..." Tag="{Binding PageIndex}" Click="InsertPdfBeforePage_Click"/>
