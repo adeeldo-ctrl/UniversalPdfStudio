@@ -997,6 +997,9 @@
                                            Foreground="{DynamicResource TextPrimaryBrush}"/>
                                 <TextBlock Text="Select pages, drag to reorder, or right-click a page for its actions."
                                            Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,5,0,0"/>
+                                <TextBlock Text="Shortcuts: Ctrl+A select all  •  Delete remove  •  Ctrl+D duplicate  •  Ctrl+Shift+N blank page  •  Ctrl+Shift+I insert PDF  •  Ctrl+Shift+E extract  •  Ctrl+Shift+←/→ rotate"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"
+                                           FontSize="11" Margin="0,7,0,0" Opacity="0.88"/>
                             </StackPanel>
                             <TextBlock x:Name="OrganizerPageCountText" DockPanel.Dock="Right"
                                        Text="{Binding ActiveTab.PageCount, StringFormat={}{0} pages}"
@@ -1047,6 +1050,8 @@
                                         <Border x:Name="OrganizerPageCard" Width="204" Padding="10"
                                                 CornerRadius="10" Background="{DynamicResource BgSurfaceBrush}"
                                                 BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                                AutomationProperties.Name="{Binding PageNumber, StringFormat=PDF page {0}}"
+                                                AutomationProperties.HelpText="Select this page. Right-click to open page actions. Use Ctrl or Shift to select multiple pages."
                                                 ContextMenuOpening="OrganizerPage_ContextMenuOpening"
                                                 DragOver="OrganizerPageCard_DragOver"
                                                 DragLeave="OrganizerPageCard_DragLeave">
