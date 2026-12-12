@@ -932,6 +932,70 @@ public partial class MainWindow : Window
             }
         }
 
+        // Organizer shortcuts are contextual: they only act while the page grid is
+        // visible and never steal keystrokes from text fields or another workspace.
+        if (!hasTextFocus && OrganizePagesPanel.Visibility == Visibility.Visible &&
+            ViewModel.ActiveTab is not null)
+        {
+            bool control = (modifiers & ModifierKeys.Control) != 0;
+            bool shift = (modifiers & ModifierKeys.Shift) != 0;
+            var selectedPages = GetOrganizerSelectedPageIndices();
+            if (control && key == Key.A)
+            {
+                OrganizerPageList.SelectAll();
+                e.Handled = true;
+                return;
+            }
+            if (control && key == Key.D)
+            {
+                if (selectedPages.Count == 1)
+                    await ViewModel.DuplicatePageAtIndexAsync(selectedPages[0]);
+                else
+                    ViewModel.StatusMessage = "Select one page to duplicate.";
+                e.Handled = true;
+                return;
+            }
+            if (control && shift && key == Key.N)
+            {
+                await ViewModel.InsertBlankPageAtIndexAsync(
+                    selectedPages.Count > 0 ? selectedPages[^1] + 1 : ViewModel.ActiveTab.PageCount);
+                e.Handled = true;
+                return;
+            }
+            if (control && shift && key == Key.I)
+            {
+                await ViewModel.InsertPdfAtIndexAsync(
+                    selectedPages.Count > 0 ? selectedPages[^1] + 1 : ViewModel.ActiveTab.PageCount);
+                e.Handled = true;
+                return;
+            }
+            if (control && shift && key == Key.E)
+            {
+                if (selectedPages.Count > 0)
+                    await ViewModel.ExtractPagesByIndicesAsync(selectedPages);
+                else
+                    ViewModel.StatusMessage = "Select the pages you want to extract.";
+                e.Handled = true;
+                return;
+            }
+            if (control && shift && key is Key.Left or Key.Right)
+            {
+                if (selectedPages.Count > 0)
+                    await ViewModel.RotatePagesAsync(selectedPages, key == Key.Left ? -90 : 90);
+                else
+                    ViewModel.StatusMessage = "Select the pages you want to rotate.";
+                e.Handled = true;
+                return;
+            }
+            if (key == Key.Delete && modifiers == ModifierKeys.None)
+            {
+                if (selectedPages.Count > 0)
+                    await DeleteOrganizerSelectionOrCurrentPageAsync();
+                e.Handled = true;
+                return;
+            }
+        }
+
         if ((modifiers & ModifierKeys.Control) != 0)
         {
             // Save is intentionally available while an inline editor or formatting field has
