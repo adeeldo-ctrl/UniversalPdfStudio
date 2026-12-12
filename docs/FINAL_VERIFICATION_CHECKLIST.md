@@ -74,6 +74,8 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 - [ ] Click Cancel scan during rendering, first-pass OCR, retry OCR, and editable reconstruction; verify cancellation closes the scan window, restores the main window, leaves the PDF bytes unchanged, and does not add an undo entry. Confirm the current in-flight Windows OCR call is allowed to finish before cancellation is observed.
 - [ ] Verify OCR completes before Edit PDF opens, and the user can immediately select/edit reconstructed text.
 - [ ] Verify OCR errors close the progress window cleanly, restore the main window, and leave the original PDF content recoverable.
+- [ ] Verify automatic OCR marks the active tab dirty, clears stale detected text/image overlays, and creates exactly one undo snapshot before applying reconstructed content.
+- [ ] Verify OCR rejects any out-of-range page index with a clear error instead of silently skipping pages.
 - [ ] Test blank pages, sparse text pages, mixed PDFs, long PDFs, rotated scans, and low-quality scans to tune detection thresholds.
 - [ ] Test clean, skewed, low-resolution, faded, multi-column, table, mixed-language, and rotated scans.
 - [ ] Confirm OCR retry selection prefers a stronger confidence/word-count combination rather than simply the pass with the most recognized words.
