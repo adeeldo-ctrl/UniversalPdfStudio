@@ -22,6 +22,7 @@ public partial class PrintPreviewDialog : Window
     public PrintPreviewDialog(byte[] pdfBytes, IReadOnlyList<PdfPageViewModel> pages, int currentPageIndex, string jobTitle)
     {
         InitializeComponent();
+        UniversalPdfStudio.Infrastructure.WindowEscapeBehavior.Attach(this);
         _pdfBytes = pdfBytes;
         _pages = pages.ToList();
         _currentPageIndex = currentPageIndex;
