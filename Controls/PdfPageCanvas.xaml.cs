@@ -1019,16 +1019,25 @@ public partial class PdfPageCanvas : UserControl
             if (!dragThresholdPassed && dx * dx + dy * dy < 9)
                 return;
             dragThresholdPassed = true;
+            var nextPositions = dragOrigins.Select(pair => new
+            {
+                Item = pair.Key,
+                X = Math.Clamp(pair.Value.X + dx, 0, Math.Max(0, (_vm?.WidthPt ?? 612) - pair.Key.Width)),
+                Y = Math.Clamp(pair.Value.Y + dy, 0, Math.Max(0, (_vm?.HeightPt ?? 792) - pair.Key.Height))
+            }).Where(next => Math.Abs(next.X - next.Item.X) > 0.001 ||
+                             Math.Abs(next.Y - next.Item.Y) > 0.001).ToList();
+            if (nextPositions.Count == 0)
+                return;
+
             if (!gestureSnapshotRequested)
             {
                 AnnotationGestureStarted?.Invoke(ann);
                 gestureSnapshotRequested = true;
             }
-            foreach (var pair in dragOrigins)
+            foreach (var next in nextPositions)
             {
-                var item = pair.Key;
-                item.X = Math.Clamp(pair.Value.X + dx, 0, Math.Max(0, (_vm?.WidthPt ?? 612) - item.Width));
-                item.Y = Math.Clamp(pair.Value.Y + dy, 0, Math.Max(0, (_vm?.HeightPt ?? 792) - item.Height));
+                next.Item.X = next.X;
+                next.Item.Y = next.Y;
             }
         };
 
