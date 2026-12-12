@@ -2260,8 +2260,11 @@ public partial class MainWindow : Window
             return;
         }
 
-        // Preserve an existing multi-selection when dragging one of its members.
-        if (!list.SelectedItems.Contains(page))
+        // Keep WPF's standard Ctrl/Shift selection behavior. A plain click on
+        // an unselected page starts a fresh selection; dragging a selected page
+        // preserves the current group.
+        bool selectionModifier = (Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Shift)) != 0;
+        if (!list.SelectedItems.Contains(page) && !selectionModifier)
         {
             list.SelectedItems.Clear();
             list.SelectedItem = page;
@@ -2280,6 +2283,13 @@ public partial class MainWindow : Window
         if (Math.Abs(diff.X) > SystemParameters.MinimumHorizontalDragDistance ||
             Math.Abs(diff.Y) > SystemParameters.MinimumVerticalDragDistance)
         {
+            // Re-read after WPF has applied Ctrl/Shift selection from the click.
+            var currentSelection = OrganizerPageList.SelectedItems
+                .Cast<PdfPageViewModel>()
+                .Select(page => page.PageIndex).Distinct().Order().ToList();
+            if (currentSelection.Count > 0)
+                _draggedPageIndices = currentSelection;
+
             var sourceList = sender as UIElement ?? OrganizerPageList;
             DragDrop.DoDragDrop(sourceList, _draggedPageIndices.ToArray(), DragDropEffects.Move);
             _draggedPageIndices = [];
