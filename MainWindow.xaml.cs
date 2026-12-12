@@ -29,6 +29,12 @@ public partial class MainWindow : Window
     public ICommand FocusSearchCommand { get; }
     public ICommand DeleteSelectedAnnotationCommand { get; }
 
+    private bool _isSpacePanKeyDown;
+    private bool _isSpacePanning;
+    private Point _spacePanStart;
+    private double _spacePanHorizontalOffset;
+    private double _spacePanVerticalOffset;
+
     private Point _thumbDragStart;
     private List<int> _draggedPageIndices = [];
     private Point _combineQueueDragStart;
@@ -635,11 +641,30 @@ public partial class MainWindow : Window
     }
 
 
+    private void Window_PreviewKeyUp(object sender, KeyEventArgs e)
+    {
+        Key key = e.Key == Key.System ? e.SystemKey : e.Key;
+        if (key != Key.Space) return;
+        _isSpacePanKeyDown = false;
+        if (_isSpacePanning)
+        {
+            _isSpacePanning = false;
+            PageScrollViewer.ReleaseMouseCapture();
+            Mouse.OverrideCursor = null;
+        }
+    }
+
     private async void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         Key key = e.Key == Key.System ? e.SystemKey : e.Key;
         ModifierKeys modifiers = Keyboard.Modifiers;
         bool hasTextFocus = IsTextEntryFocused(e);
+
+        if (key == Key.Space && !hasTextFocus)
+        {
+            _isSpacePanKeyDown = true;
+            return;
+        }
 
         if (key == Key.Escape)
         {
@@ -1764,6 +1789,37 @@ public partial class MainWindow : Window
         double avail = Math.Max(300, PageScrollViewer.ViewportWidth - 64);
         double pageW = ViewModel.ActiveTab.Pages[ViewModel.ActiveTab.CurrentPageIndex].WidthPt;
         ViewModel.ActiveTab.Zoom = Math.Clamp(avail / Math.Max(100, pageW), 0.05, 3.0);
+    }
+
+    private void PageScrollViewer_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (!_isSpacePanKeyDown || sender is not ScrollViewer viewer) return;
+        _isSpacePanning = true;
+        _spacePanStart = e.GetPosition(viewer);
+        _spacePanHorizontalOffset = viewer.HorizontalOffset;
+        _spacePanVerticalOffset = viewer.VerticalOffset;
+        viewer.CaptureMouse();
+        Mouse.OverrideCursor = Cursors.SizeAll;
+        e.Handled = true;
+    }
+
+    private void PageScrollViewer_PreviewMouseMove(object sender, MouseEventArgs e)
+    {
+        if (!_isSpacePanning || sender is not ScrollViewer viewer) return;
+        Point current = e.GetPosition(viewer);
+        Vector delta = current - _spacePanStart;
+        viewer.ScrollToHorizontalOffset(_spacePanHorizontalOffset - delta.X);
+        viewer.ScrollToVerticalOffset(_spacePanVerticalOffset - delta.Y);
+        e.Handled = true;
+    }
+
+    private void PageScrollViewer_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (!_isSpacePanning || sender is not ScrollViewer viewer) return;
+        _isSpacePanning = false;
+        viewer.ReleaseMouseCapture();
+        Mouse.OverrideCursor = null;
+        e.Handled = true;
     }
 
     private void PageScrollViewer_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
