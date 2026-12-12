@@ -2358,7 +2358,10 @@ public partial class MainWindow : Window
 
     private void Thumb_MouseMove(object sender, MouseEventArgs e)
     {
-        if (e.LeftButton != MouseButtonState.Pressed || _draggedPageIndices.Count == 0) return;
+        // Do not gate on the cached selection here: PreviewMouseLeftButtonDown
+        // runs before ListBox selection updates, so Ctrl/Shift selection can
+        // legitimately be empty at mouse-down and populated by this move.
+        if (e.LeftButton != MouseButtonState.Pressed || _thumbDragSourceCard is null) return;
         var diff = _thumbDragStart - e.GetPosition(null);
         // The organizer is a wrapping thumbnail grid: dragging across columns
         // must start a reorder just as reliably as dragging between rows.
@@ -2369,8 +2372,8 @@ public partial class MainWindow : Window
             var currentSelection = OrganizerPageList.SelectedItems
                 .Cast<PdfPageViewModel>()
                 .Select(page => page.PageIndex).Distinct().Order().ToList();
-            if (currentSelection.Count > 0)
-                _draggedPageIndices = currentSelection;
+            if (currentSelection.Count == 0) return;
+            _draggedPageIndices = currentSelection;
 
             var sourceList = sender as UIElement ?? OrganizerPageList;
             BeginOrganizerPageLift();
