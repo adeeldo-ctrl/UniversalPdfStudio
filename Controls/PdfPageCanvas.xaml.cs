@@ -1021,6 +1021,18 @@ public partial class PdfPageCanvas : UserControl
     public bool IsInlineTextEditorKeyboardFocused =>
         _activeInlineBox?.IsKeyboardFocused == true && _activeInlineAnnotation?.IsNativePdfTextEdit == true;
 
+    public bool CancelActiveDrawing()
+    {
+        if (!_isDrawing) return false;
+        _isDrawing = false;
+        AnnotationLayer.ReleaseMouseCapture();
+        if (_drawPreview is not null)
+            AnnotationLayer.Children.Remove(_drawPreview);
+        _drawPreview = null;
+        _inkStrokePoints.Clear();
+        return true;
+    }
+
     public void CancelInlineTextEdit() => _completeInlineEdit?.Invoke(true);
     public void CommitInlineTextEdit() => _completeInlineEdit?.Invoke(false);
 
