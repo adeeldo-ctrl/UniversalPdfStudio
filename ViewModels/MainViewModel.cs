@@ -1158,15 +1158,28 @@ public sealed class MainViewModel : ObservableObject
     public async Task InsertBlankPageAfterCurrentAsync()
     {
         if (ActiveTab is null) return;
-        int insertAt = ActiveTab.CurrentPageIndex + 1;
-        PushUndoSnapshot();
-        ActiveTab.WorkingPdfBytes = await Task.Run(() => PdfEditorService.InsertBlankPage(ActiveTab.WorkingPdfBytes, insertAt));
-        ActiveTab.IsDirty = true;
-        foreach (var ann in ActiveTab.Pages.SelectMany(p => p.Annotations).Where(a => a.PageIndex >= insertAt))
-            ann.PageIndex++;
-        await ReloadTabPagesAsync(ActiveTab, preserveAnnotations: true);
-        ActiveTab.CurrentPageIndex = insertAt;
-        StatusMessage = $"Inserted blank page at {insertAt + 1}.";
+        await InsertBlankPageAtIndexAsync(ActiveTab.CurrentPageIndex + 1);
+    }
+
+    public async Task InsertBlankPageAtIndexAsync(int insertAtIndex)
+    {
+        if (ActiveTab is null) return;
+        var tab = ActiveTab;
+        int insertAt = Math.Clamp(insertAtIndex, 0, tab.PageCount);
+        await RunBusyAsync("Inserting blank page...", async () =>
+        {
+            PushUndoSnapshot();
+            tab.WorkingPdfBytes = await Task.Run(() =>
+                PdfEditorService.InsertBlankPage(tab.WorkingPdfBytes, insertAt));
+            tab.IsDirty = true;
+            foreach (var annotation in tab.Pages.SelectMany(page => page.Annotations)
+                         .Where(annotation => annotation.PageIndex >= insertAt))
+                annotation.PageIndex++;
+
+            await ReloadTabPagesAsync(tab, preserveAnnotations: true);
+            tab.CurrentPageIndex = Math.Clamp(insertAt, 0, tab.PageCount - 1);
+            StatusMessage = $"Inserted blank page at {insertAt + 1}.";
+        });
     }
 
     public async Task DuplicateCurrentPageAsync()
