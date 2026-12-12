@@ -836,6 +836,7 @@ public partial class PdfPageCanvas : UserControl
         Point dragStart = default;
         Dictionary<PageAnnotation, Point> dragOrigins = [];
         bool dragging = false;
+        bool dragThresholdPassed = false;
         bool gestureSnapshotRequested = false;
 
         host.MouseLeftButtonDown += (_, e) =>
@@ -931,6 +932,7 @@ public partial class PdfPageCanvas : UserControl
 
             Focus();
             dragging = true;
+            dragThresholdPassed = false;
             gestureSnapshotRequested = false;
             dragStart = e.GetPosition(AnnotationLayer);
             List<PageAnnotation> moving = ann.IsSelected
@@ -947,7 +949,12 @@ public partial class PdfPageCanvas : UserControl
             var cur = e.GetPosition(AnnotationLayer);
             double dx = cur.X - dragStart.X;
             double dy = cur.Y - dragStart.Y;
-            if (!gestureSnapshotRequested && (Math.Abs(dx) > 1.5 || Math.Abs(dy) > 1.5))
+            // Ignore hand tremor/click jitter until the pointer has moved a few page DIPs.
+            // This keeps a simple selection click from nudging an object without an undo step.
+            if (!dragThresholdPassed && dx * dx + dy * dy < 9)
+                return;
+            dragThresholdPassed = true;
+            if (!gestureSnapshotRequested)
             {
                 AnnotationGestureStarted?.Invoke(ann);
                 gestureSnapshotRequested = true;
@@ -964,6 +971,7 @@ public partial class PdfPageCanvas : UserControl
         {
             if (!dragging) return;
             dragging = false;
+            dragThresholdPassed = false;
             gestureSnapshotRequested = false;
             host.ReleaseMouseCapture();
             var changed = dragOrigins.Keys.Where(item =>
