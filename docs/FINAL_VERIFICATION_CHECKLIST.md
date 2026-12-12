@@ -55,6 +55,7 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 - [ ] Click once on an object without moving the pointer; confirm it selects without drifting or creating an undo entry. Then drag beyond the movement threshold and confirm one smooth, undoable move.
 - [ ] Confirm selected objects show a move cursor in Select mode and an explanatory tooltip; unselected objects show a clear selection cursor.
 - [ ] Rotate an object, resize an inline text box, and move an inline text box; verify each gesture creates one undoable history step and Undo/Redo restores exact geometry/rotation.
+- [ ] Resize one native text object and save/reopen; verify the selected object's appearance changes as intended while neighboring text coordinates remain unchanged.
 - [ ] Resize small native text runs and small multi-selected text boxes; verify handles do not force them to jump to a large fixed minimum size.
 - [ ] Verify all move/resize/rotate gestures at 50%, 100%, 150%, and 200% zoom, including dragging beyond the original object's edge while mouse capture remains active.
 
