@@ -2783,7 +2783,15 @@ public sealed class OrganizerPageDragAdorner : Adorner
 
     public void UpdatePosition(Point position)
     {
-        _position = new Point(position.X + 18, position.Y + 18);
+        double x = position.X + 18;
+        double y = position.Y + 18;
+        if (AdornedElement is FrameworkElement host)
+        {
+            x = Math.Clamp(x, 0, Math.Max(0, host.ActualWidth - _previewSize.Width));
+            y = Math.Clamp(y, 0, Math.Max(0, host.ActualHeight - _previewSize.Height));
+        }
+
+        _position = new Point(x, y);
         InvalidateVisual();
     }
 
