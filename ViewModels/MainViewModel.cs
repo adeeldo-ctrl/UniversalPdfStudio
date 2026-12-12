@@ -327,6 +327,30 @@ public sealed class MainViewModel : ObservableObject
     public bool IsPinnedFile(string path) =>
         PinnedFiles.Contains(path, StringComparer.OrdinalIgnoreCase);
 
+    public void RemoveRecentFile(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return;
+
+        for (int i = RecentFiles.Count - 1; i >= 0; i--)
+        {
+            if (string.Equals(RecentFiles[i], path, StringComparison.OrdinalIgnoreCase))
+                RecentFiles.RemoveAt(i);
+        }
+
+        if (!IsPinnedFile(path))
+            _lastOpenedUtc.Remove(path);
+
+        var settings = AppSettingsService.Load();
+        settings.IsDarkTheme = IsDarkTheme;
+        settings.RecentFiles = RecentFiles.ToList();
+        settings.PinnedFiles = PinnedFiles.ToList();
+        settings.LastOpenedUtc = new Dictionary<string, DateTimeOffset>(_lastOpenedUtc, StringComparer.OrdinalIgnoreCase);
+        AppSettingsService.Save(settings);
+        OnPropertyChanged(nameof(RecentFiles));
+        StatusMessage = $"Removed {Path.GetFileName(path)} from recent files. The original file was not deleted.";
+    }
+
+
     public string GetLastOpenedLabel(string path)
     {
         if (!_lastOpenedUtc.TryGetValue(path, out var openedUtc))
