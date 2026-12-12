@@ -1138,9 +1138,11 @@ public sealed class MainViewModel : ObservableObject
         bool completed = false;
         await RunBusyAsync("Reordering selected pages...", async () =>
         {
-            PushUndoSnapshot();
-            tab.WorkingPdfBytes = await Task.Run(() =>
+            byte[] reorderedBytes = await Task.Run(() =>
                 PdfEditorService.ReorderPages(tab.WorkingPdfBytes, pageOrder));
+            // Only add an undo entry after the PDF rewrite has succeeded.
+            PushUndoSnapshot();
+            tab.WorkingPdfBytes = reorderedBytes;
             tab.IsDirty = true;
 
             var newIndexByOldIndex = pageOrder
