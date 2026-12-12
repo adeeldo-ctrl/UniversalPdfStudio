@@ -681,6 +681,7 @@
                                 AnnotationCreated="PageCanvas_AnnotationCreated"
                                 AnnotationSelected="PageCanvas_AnnotationSelected"
                                 AnnotationChanged="PageCanvas_AnnotationChanged"
+                                AnnotationGestureStarted="PageCanvas_AnnotationGestureStarted"
                                 InlineTextEditorFocused="PageCanvas_InlineTextEditorFocused"
                                 ImagePlacementRequested="PageCanvas_ImagePlacementRequested"
                                 SignaturePlacementRequested="PageCanvas_SignaturePlacementRequested"
