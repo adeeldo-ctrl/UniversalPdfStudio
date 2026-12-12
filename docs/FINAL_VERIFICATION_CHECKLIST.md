@@ -59,6 +59,7 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 - [ ] Confirm long replacement text remains reachable using the inline editor's in-box vertical scrollbar without resizing the PDF object; after save, verify text outside the original box is not unintentionally covered or displaced.
 - [ ] Confirm the inline editor stays attached and steady while typing, with no repeated visual flash/rebuild or caret reset; clicking elsewhere commits once, and Escape follows the documented edit-cancel/exit flow.
 - [ ] Verify the dedicated MOVE grip drags the complete text box smoothly at 50%, 100%, and 200% zoom; verify resize occurs only when the resize grip is deliberately dragged.
+- [ ] Confirm the move handle is visibly labelled MOVE, the resize handle has a clear tooltip, and neither handle steals normal caret clicks inside the text.
 - [ ] On first opening each PDF tab, automatically fit the whole page inside the available viewing area without clipping; retain manual zoom afterwards.
 - [ ] Verify Fit Page and Fit Width, zoom slider, zoom in/out, Ctrl+mouse-wheel, and page navigation work together.
 - [ ] Simulate a destination write/replace failure during Save; confirm the existing PDF remains intact and in-memory annotations/edits are not cleared.
