@@ -355,6 +355,11 @@
                                  BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
                                  ToolTip="Search workspaces and PDF tools"
                                  TextChanged="SidebarSearch_TextChanged"/>
+                        <TextBlock x:Name="SidebarSearchEmptyText"
+                                   Text="No matching tools. Try a shorter search."
+                                   Foreground="{DynamicResource SidebarMutedBrush}"
+                                   FontSize="11" TextWrapping="Wrap" Margin="8,7,4,0"
+                                   Visibility="Collapsed"/>
                     </StackPanel>
 
                     <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
