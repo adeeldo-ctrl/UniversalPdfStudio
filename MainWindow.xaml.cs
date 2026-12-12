@@ -41,6 +41,7 @@ public partial class MainWindow : Window
     private Point _combineQueueDragStart;
     private CombineFileItem? _draggedCombineFile;
     private Task _pendingCanvasChange = Task.CompletedTask;
+    private readonly HashSet<string> _nativeGestureUndoSnapshotIds = new(StringComparer.Ordinal);
     private bool _isPdfEditMode;
     private bool _isPreparingPdfEdit;
     private bool _isLeftSidebarVisible = false;
@@ -1468,10 +1469,20 @@ public partial class MainWindow : Window
 
     private void PageCanvas_AnnotationGestureStarted(PageAnnotation ann)
     {
-        // Native PDF text edits retain their dedicated object-level undo snapshot.
-        // All overlay/group gestures capture one document snapshot before geometry changes.
-        if (!ann.IsNativePdfTextEdit)
-            ViewModel.PushUndoSnapshot();
+        if (ann.IsNativePdfTextEdit)
+        {
+            // Native text edits use a temporary annotation to host editing. Capture the
+            // original PDF state before its first geometry gesture, excluding that temporary
+            // object; reuse the same snapshot for subsequent move/resize/rotate gestures in
+            // this live edit session.
+            var tab = ViewModel.ActiveTab;
+            if (tab is not null && _nativeGestureUndoSnapshotIds.Add(ann.Id))
+                ViewModel.PushNativeTextEditUndoSnapshot(tab, ann);
+            return;
+        }
+
+        // Overlay and group gestures capture one document snapshot before geometry changes.
+        ViewModel.PushUndoSnapshot();
     }
 
     private void PageCanvas_AnnotationChanged(PageAnnotation ann)
@@ -1483,7 +1494,8 @@ public partial class MainWindow : Window
         var ownerTab = page is null
             ? ViewModel.ActiveTab
             : ViewModel.Tabs.FirstOrDefault(tab => tab.Pages.Contains(page));
-        if (ownerTab is not null && ann.IsNativePdfTextEdit)
+        if (ownerTab is not null && ann.IsNativePdfTextEdit &&
+            !_nativeGestureUndoSnapshotIds.Remove(ann.Id))
             ViewModel.PushNativeTextEditUndoSnapshot(ownerTab, ann);
         _pendingCanvasChange = CommitCanvasChangeAsync(ownerTab, ann);
     }
