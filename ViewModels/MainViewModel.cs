@@ -839,10 +839,21 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
-    public void PushNativeTextEditUndoSnapshot(PdfDocumentTab tab, PageAnnotation ann)
+    public void PushNativeTextEditUndoSnapshot(PdfDocumentTab tab, PageAnnotation ann) =>
+        PushNativeTextEditUndoSnapshot(tab, new[] { ann.Id });
+
+    public void PushNativeTextEditUndoSnapshot(PdfDocumentTab tab, IEnumerable<string> temporaryAnnotationIds)
     {
+        ArgumentNullException.ThrowIfNull(tab);
+        ArgumentNullException.ThrowIfNull(temporaryAnnotationIds);
+        var ids = temporaryAnnotationIds.ToHashSet(StringComparer.Ordinal);
+        if (ids.Count == 0) return;
+
+        // Native text annotations are temporary editor hosts, not persistent overlays.
+        // Exclude every host participating in this gesture while preserving all other
+        // page annotations in the undo snapshot.
         var snapshot = tab.CaptureSnapshot();
-        snapshot.Annotations.RemoveAll(item => string.Equals(item.Id, ann.Id, StringComparison.Ordinal));
+        snapshot.Annotations.RemoveAll(item => ids.Contains(item.Id));
         tab.History.PushUndo(snapshot);
         OnPropertyChanged(nameof(CanUndo));
         OnPropertyChanged(nameof(CanRedo));
