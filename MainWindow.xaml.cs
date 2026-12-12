@@ -395,7 +395,8 @@ public partial class MainWindow : Window
                             ViewModel.TogglePinnedFile(capturedPath);
                             ShowLandingWorkspace("Home");
                         });
-                    recentCard.ContextMenu = new ContextMenu();
+                    var recentMenu = new ContextMenu();
+                    recentCard.ContextMenu = recentMenu;
                     var revealRecent = new MenuItem { Header = "Show in folder" };
                     revealRecent.Click += (_, _) =>
                     {
@@ -406,7 +407,7 @@ public partial class MainWindow : Window
                         }
                         catch (Exception ex)
                         {
-                            MessageBox.Show(this, "Could not open the file location.\\n\\n" + ex.Message,
+                            MessageBox.Show(this, "Could not open the file location.\n\n" + ex.Message,
                                 "Show in folder", MessageBoxButton.OK, MessageBoxImage.Warning);
                         }
                     };
@@ -416,8 +417,8 @@ public partial class MainWindow : Window
                         ViewModel.RemoveRecentFile(capturedPath);
                         ShowLandingWorkspace("Home");
                     };
-                    recentCard.ContextMenu.Items.Add(revealRecent);
-                    recentCard.ContextMenu.Items.Add(removeRecent);
+                    recentMenu.Items.Add(revealRecent);
+                    recentMenu.Items.Add(removeRecent);
                 }
                 if (!hasMatchingDocuments)
                     AddWorkspaceCard("⌕", "No matching documents", "No pinned or recent files match this filter. Open a document to add it to Home.", "Open a document", Open_Click);
