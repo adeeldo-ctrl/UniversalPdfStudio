@@ -956,6 +956,7 @@ public sealed class MainViewModel : ObservableObject
         int idx = ActiveTab.CurrentPageIndex;
         PushUndoSnapshot();
         ActiveTab.WorkingPdfBytes = await Task.Run(() => PdfEditorService.RotatePage(ActiveTab.WorkingPdfBytes, idx, deltaDeg));
+        ActiveTab.IsDirty = true;
         await ReloadTabPagesAsync(ActiveTab, preserveAnnotations: true);
         StatusMessage = $"Rotated page {idx + 1} by {deltaDeg}°.";
     }
@@ -1058,6 +1059,7 @@ public sealed class MainViewModel : ObservableObject
         byte[] source = tab.WorkingPdfBytes;
         tab.WorkingPdfBytes = await Task.Run(() =>
             PdfEditorService.RotatePages(source, indices, deltaDegrees));
+        tab.IsDirty = true;
         await ReloadTabPagesAsync(tab, preserveAnnotations: true);
         StatusMessage = $"Rotated {indices.Count} selected page(s) by {deltaDegrees}°.";
     }
@@ -1071,6 +1073,7 @@ public sealed class MainViewModel : ObservableObject
 
         PushUndoSnapshot();
         ActiveTab.WorkingPdfBytes = await Task.Run(() => PdfEditorService.ReorderPage(ActiveTab.WorkingPdfBytes, from, to));
+        ActiveTab.IsDirty = true;
         foreach (var p in ActiveTab.Pages)
         {
             foreach (var a in p.Annotations)
@@ -1091,6 +1094,7 @@ public sealed class MainViewModel : ObservableObject
 
         PushUndoSnapshot();
         ActiveTab.WorkingPdfBytes = await Task.Run(() => PdfEditorService.ReorderPage(ActiveTab.WorkingPdfBytes, fromIndex, toIndex));
+        ActiveTab.IsDirty = true;
         foreach (var ann in ActiveTab.Pages.SelectMany(p => p.Annotations))
         {
             if (ann.PageIndex == fromIndex) ann.PageIndex = toIndex;
@@ -1124,6 +1128,7 @@ public sealed class MainViewModel : ObservableObject
             PushUndoSnapshot();
             tab.WorkingPdfBytes = await Task.Run(() =>
                 PdfEditorService.ReorderPages(tab.WorkingPdfBytes, pageOrder));
+            tab.IsDirty = true;
 
             var newIndexByOldIndex = pageOrder
                 .Select((oldIndex, newIndex) => (oldIndex, newIndex))
@@ -1145,6 +1150,7 @@ public sealed class MainViewModel : ObservableObject
         int insertAt = ActiveTab.CurrentPageIndex + 1;
         PushUndoSnapshot();
         ActiveTab.WorkingPdfBytes = await Task.Run(() => PdfEditorService.InsertBlankPage(ActiveTab.WorkingPdfBytes, insertAt));
+        ActiveTab.IsDirty = true;
         foreach (var ann in ActiveTab.Pages.SelectMany(p => p.Annotations).Where(a => a.PageIndex >= insertAt))
             ann.PageIndex++;
         await ReloadTabPagesAsync(ActiveTab, preserveAnnotations: true);
@@ -1163,6 +1169,7 @@ public sealed class MainViewModel : ObservableObject
             byte[] baked = BakeForExport(tab);
             PushUndoSnapshot();
             tab.WorkingPdfBytes = await Task.Run(() => PdfEditorService.DuplicatePage(baked, sourceIndex));
+            tab.IsDirty = true;
             foreach (var page in tab.Pages) page.Annotations.Clear();
             await ReloadTabPagesAsync(tab, preserveAnnotations: false);
             tab.CurrentPageIndex = insertAt;
@@ -1189,6 +1196,7 @@ public sealed class MainViewModel : ObservableObject
             PushUndoSnapshot();
             tab.WorkingPdfBytes = await Task.Run(() =>
                 PdfEditorService.InsertPageFromPdf(destination, source, 0, insertAt));
+            tab.IsDirty = true;
             foreach (var page in tab.Pages) page.Annotations.Clear();
             await ReloadTabPagesAsync(tab, preserveAnnotations: false);
             tab.CurrentPageIndex = insertAt;
@@ -1219,6 +1227,7 @@ public sealed class MainViewModel : ObservableObject
             PushUndoSnapshot();
             tab.WorkingPdfBytes = await Task.Run(() =>
                 PdfEditorService.InsertPdfPages(destination, source, insertAt));
+            tab.IsDirty = true;
 
             // Keep annotations attached to their original pages after inserting
             // another document in the middle of the page sequence.
@@ -1265,6 +1274,7 @@ public sealed class MainViewModel : ObservableObject
 
             PushUndoSnapshot();
             tab.WorkingPdfBytes = destination;
+            tab.IsDirty = true;
             foreach (var annotation in tab.Pages.SelectMany(page => page.Annotations)
                          .Where(annotation => annotation.PageIndex >= insertAt))
                 annotation.PageIndex += insertedPageCount;
@@ -1316,6 +1326,7 @@ public sealed class MainViewModel : ObservableObject
             PushUndoSnapshot();
             tab.WorkingPdfBytes = await Task.Run(() =>
                 PdfEditorService.ReplacePagesFromPdf(destination, source, targetIndices, sourceIndices));
+            tab.IsDirty = true;
             foreach (int targetIndex in targetIndices)
                 if (targetIndex >= 0 && targetIndex < tab.Pages.Count)
                     tab.Pages[targetIndex].Annotations.Clear();
@@ -1337,6 +1348,7 @@ public sealed class MainViewModel : ObservableObject
         int delIdx = ActiveTab.CurrentPageIndex;
         PushUndoSnapshot();
         ActiveTab.WorkingPdfBytes = await Task.Run(() => PdfEditorService.DeletePages(ActiveTab.WorkingPdfBytes, [delIdx]));
+        ActiveTab.IsDirty = true;
         ActiveTab.Pages[delIdx].Annotations.Clear();
         foreach (var ann in ActiveTab.Pages.SelectMany(p => p.Annotations).Where(a => a.PageIndex > delIdx))
             ann.PageIndex--;
@@ -1360,6 +1372,7 @@ public sealed class MainViewModel : ObservableObject
         int oldCurrent = tab.CurrentPageIndex;
         PushUndoSnapshot();
         tab.WorkingPdfBytes = await Task.Run(() => PdfEditorService.DeletePages(tab.WorkingPdfBytes, indices));
+        tab.IsDirty = true;
 
         foreach (var page in tab.Pages.Where(p => indices.Contains(p.PageIndex)))
             page.Annotations.Clear();
