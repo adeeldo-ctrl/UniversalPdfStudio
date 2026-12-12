@@ -139,6 +139,18 @@ Every document tool must have a predictable exit path. Pressing **Escape** cance
 - [ ] Record actual test/build results and known limitations; do not claim visual or runtime verification without performing it.
 - [ ] Do not merge into `main` or create a release installer without separate user approval.
 
+## Follow-up source review — December 2026
+
+A further pass found that the earlier Organize Pages cleanup was incomplete in the document's left **Thumbnails** sidebar: its legacy page template still showed separate **Add PDF before** and **Add PDF after** buttons on every page. These controls have now been removed from that legacy thumbnail template as well. The sidebar thumbnails now show only the page preview and page number, with right-click/context-menu and drag interactions retained. Page insertion remains available through the dedicated Organize Pages context menus and blank-canvas insertion actions.
+
+The OCR implementation was inspected beyond the UI entry point. It currently uses Windows OCR recognition and image enhancement/retry passes, and can rebuild recognized words as visible editable PDF text. However, the automatic Edit PDF OCR path currently requests Arial as its reconstruction font. It does **not** identify the original typeface from the scan or synthesize a faithful matching font. This remains an explicit functional limitation, not a completed same-font feature. Exact font recovery from raster scans cannot be guaranteed; a practical implementation needs per-region font/size/style estimation, glyph-shape analysis, confidence reporting, and a user review step before replacing visible scan content.
+
+The PDF-to-Office and Office-to-PDF command handlers were also inspected. Office input handlers open files into the document workflow, and some output conversions run through existing synchronous dispatcher paths. A fully responsive, cancellable, determinate-progress export workflow is not yet established by source review. The conversion engine was intentionally left unchanged in this follow-up because the existing user-reported working export behavior must be preserved.
+
+Existing native PDF text formatting controls intentionally disable Bold, Italic, Underline, and Alignment where the current PDFium text-object API path does not support changing those attributes. These are known capability limits; the UI must not imply those controls are functional.
+
+No build, automated test execution, or Windows GUI test was performed for this follow-up. The source change is committed, but runtime behavior still requires later authorized verification.
+
 ## Latest source review — December 2026
 
 The following code-level items were completed after the initial scope pass:
