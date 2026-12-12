@@ -810,6 +810,16 @@ public sealed record ExtractedPdfImage(string FilePath, int PageNumber, int Imag
             if (ann.IsDeletedReplacement) return;
         }
 
+        // Keep the replacement cover aligned with the original PDF content, then
+        // rotate only the replacement artwork around its own center.
+        var annotationState = gfx.Save();
+        if (Math.Abs(ann.RotationDegrees) > 0.01)
+        {
+            gfx.TranslateTransform(ann.X + ann.Width / 2, ann.Y + ann.Height / 2);
+            gfx.RotateTransform(ann.RotationDegrees);
+            gfx.TranslateTransform(-(ann.X + ann.Width / 2), -(ann.Y + ann.Height / 2));
+        }
+
         switch (ann.Type)
         {
             case AnnotationType.Stamp:
@@ -951,6 +961,8 @@ public sealed record ExtractedPdfImage(string FilePath, int PageNumber, int Imag
                 break;
             }
         }
+
+        gfx.Restore(annotationState);
     }
 
     public enum PdfPageNumberPosition
