@@ -157,6 +157,7 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 - [ ] Verify sidebar collapse/expand retains usable tool icons and does not clip controls.
 - [ ] Verify contextual Edit PDF controls (save, cancel, exit, selected-text formatting) remain available without restoring the category tabs.
 - [ ] Verify the dropdown menus and sidebar actions at minimum window size and with long filenames.
+- [ ] Verify every File/Edit/View/Document/Organize/Convert/Tools/Help submenu opens with the subtle fade-and-scale animation, remains readable in both themes, and closes normally without trapping focus.
 
 - [ ] Verify Export PDF is a compact Acrobat-style group in the left sidebar, not a full-page workspace/tab.
 - [ ] Verify PDF → Word, Excel, PowerPoint, JPEG, and PNG are directly selectable from the Export PDF sidebar group.
