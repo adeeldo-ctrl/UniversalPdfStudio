@@ -64,6 +64,7 @@ This is the consolidated working list. It groups the unchecked items in the UI s
 - [ ] Complete side-by-side comparison, synchronized pan/zoom, overlay opacity, blink, sensitivity, page status, and difference navigation.
 - [ ] Make text, image, and layout differences distinguishable where supported.
 - [ ] Verify comparison reports and ensure neither source PDF is modified.
+- [x] Add TXT and Excel-friendly CSV comparison report export with quoted cells, UTF-8 BOM, invariant numeric formatting, and spreadsheet-formula-injection protection (real-file export verification still pending).
 - [ ] Group highlight, underline, strikeout, note, drawing, stamps, and review markup in a clear Review workspace.
 - [ ] Make comments/annotations easy to show, hide, select, and navigate.
 
@@ -165,3 +166,9 @@ Commit: `26672695807cffd50c47465110f06b1a20d02969`.
 - CSV cells are quoted and embedded quotation marks are escaped; line breaks are normalized within cells, and visual-difference percentages use invariant decimal formatting.
 - Report writing is wrapped in error handling and uses UTF-8 with BOM for better compatibility with spreadsheet applications.
 - This improves report export only; comparison matching accuracy, synchronized viewport behavior, and real-PDF correctness still require dedicated regression/GUI verification.
+
+
+### CSV report safety refinement
+
+- Comparison CSV export treats extracted PDF text as untrusted data. Cells beginning with spreadsheet formula trigger characters are prefixed with an apostrophe before CSV quoting to reduce formula-injection risk when opened in spreadsheet software.
+- The export remains source-preserving; the comparison dialog writes only the chosen report file.
