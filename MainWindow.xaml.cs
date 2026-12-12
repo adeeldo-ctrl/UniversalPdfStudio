@@ -128,6 +128,12 @@ public partial class MainWindow : Window
         dialog.ShowDialog();
     }
 
+    private void BatchProcess_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new UniversalPdfStudio.Dialogs.BatchProcessDialog { Owner = this };
+        dialog.ShowDialog();
+    }
+
     private bool _isAppNavigationCollapsed;
     private bool _reduceMotion;
 
@@ -341,6 +347,7 @@ public partial class MainWindow : Window
                 AddWorkspaceCard("📎", "Attachments", "View and manage embedded document attachments.", "Manage attachments", Attachments_Click);
                 AddWorkspaceCard("▧", "Extract Images", "Save embedded images from the active PDF.", "Extract images", ExtractImages_Click);
                 AddWorkspaceCard("▣", "Flatten PDF", "Create a flattened copy of annotations and form content.", "Flatten copy", FlattenAnnotations_Click);
+                AddWorkspaceCard("▤", "Batch PDF Processing", "Rotate, number, watermark, or compress several PDFs in one run.", "Open batch tools", BatchProcess_Click);
                 AddWorkspaceCard("◎", "Accessibility", "Keyboard shortcuts and comfortable viewing controls.", "Accessibility", (_, _) => NavAccessibility.IsChecked = true);
                 break;
 
