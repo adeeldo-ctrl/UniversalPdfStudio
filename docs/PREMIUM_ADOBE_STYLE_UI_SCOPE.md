@@ -1,7 +1,7 @@
 # Premium Adobe-Style PDF Editor UI — Implementation Scope
 
 **Target branch:** `feature/premium-hybrid-workspaces`  
-**Status:** Approved scope definition; implementation not started in this document update.  
+**Status:** Implementation integrated on the feature branch; final runtime acceptance is pending the user's approval to build/test.  
 **Reference direction:** Adobe Acrobat Pro-style information architecture and workflow clarity, without copying Adobe branding or assets.
 
 ## Product goals
@@ -116,6 +116,39 @@
 - [ ] Run the relevant automated tests and one consolidated Release x64 build only after implementation is complete and the user explicitly authorizes the build.
 - [ ] Record actual test/build results and known limitations; do not claim visual or runtime verification without performing it.
 - [ ] Do not merge into `main` or create a release installer without separate user approval.
+
+## Implementation progress
+
+The current feature-branch implementation reuses existing PDF EDITOR capabilities and adds a more coherent workspace layer around them. This is a code-integration report, not a claim of successful runtime verification.
+
+| Package | Current implementation status |
+|---|---|
+| 1. Global shell/navigation | Added dedicated **All Tools**, **Export & Convert**, **Compare**, **Comment & Review**, and **Accessibility** navigation entries. Existing searchable/collapsible sidebar and active-workspace routing are retained. |
+| 2. Home/start experience | Existing Home dashboard, open-file action, recent files, pinned files, and file-type filter retained. |
+| 3. Export & Convert | Added a prominent dedicated navigation entry that opens the existing format-card workspace. Existing PDF→Word/Excel/PowerPoint/JPEG/PNG and Word/Excel/PowerPoint/images→PDF command handlers remain the action targets; conversion engines were not refactored. |
+| 4. Organize Pages | Existing dedicated thumbnail organizer and page-operation commands retained. |
+| 5. Edit PDF | Existing contextual edit workspace and seven editing-interaction improvements retained. |
+| 6. Comment/review/compare | Added a dedicated review landing page with highlight, find, and compare entry points; added a dedicated Compare navigation entry connected to the existing two-PDF comparison dialog. |
+| 7. Create/forms/protect/sign/document | Existing Create PDF, Combine Files, Forms, Protect PDF, Sign PDF, OCR, metadata, bookmarks, attachments, watermark, page-number, and document-property commands retained. |
+| 8. Properties panel | Existing hide/show inspector and contextual property controls retained. |
+| 9. Visual design system | Existing shared theme resources, button styles, navigation styles, and workspace cards retained; workspace cards now provide a restrained accent-border hover state. |
+| 10. Motion | Added short easing-based workspace fade and sidebar-width transitions, plus subtle card hover movement. Added a session-level **Reduce motion** option that disables decorative transitions. |
+| 11. Usability/accessibility | Added a keyboard-shortcut guide and an Accessibility workspace with fit-page and theme actions. Existing keyboard commands, tooltips, collapsible navigation, and scrollable panels retained. |
+| 12. Reliability/regression | Existing PDF editing regression tests and command handlers retained. No export/conversion engine changes were made. Runtime and export regression tests have not been run in this implementation pass. |
+| 13. Acceptance/delivery | This progress report is recorded here. No build, EXE, installer, merge, or release has been generated. Final runtime acceptance remains pending user authorization. |
+
+### Commits in this UI implementation pass
+
+- `a3e8a977` — dedicated Export, Compare, Review, and Accessibility navigation.
+- `c706c9a` — workspace routing and task landing pages.
+- `8c5f6eb` — workspace and navigation transitions.
+- `6f3e2e1` — All Tools workspace navigation.
+- `5b37303` — All Tools hub and reduced-motion option.
+- `dba281d` — workspace-card hover feedback.
+
+### Verification boundary
+
+The changes above were committed to the feature branch through GitHub. Source-level consistency was checked for the new navigation names and workspace handlers. **No compilation, automated test run, manual GUI test, export test, or visual DPI/theme acceptance has been performed.** The application must not be described as runtime-verified until those checks are authorized and completed.
 
 ## Implementation rules
 
