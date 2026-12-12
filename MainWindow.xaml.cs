@@ -2507,6 +2507,49 @@ public partial class MainWindow : Window
         indicator.Opacity = 1;
     }
 
+    private Dictionary<int, Point> CaptureOrganizerPagePositions()
+    {
+        var positions = new Dictionary<int, Point>();
+        for (int index = 0; index < OrganizerPageList.Items.Count; index++)
+        {
+            if (OrganizerPageList.ItemContainerGenerator.ContainerFromIndex(index) is not ListBoxItem item ||
+                !item.IsVisible) continue;
+            try
+            {
+                positions[index] = item.TransformToAncestor(OrganizerPageList).Transform(new Point(0, 0));
+            }
+            catch (InvalidOperationException) { }
+        }
+        return positions;
+    }
+
+    private void AnimateOrganizerPageReflow(IReadOnlyDictionary<int, Point> oldPositions, IReadOnlyList<int> newOrder)
+    {
+        if (_reduceMotion || oldPositions.Count == 0) return;
+        OrganizerPageList.UpdateLayout();
+        for (int newIndex = 0; newIndex < newOrder.Count; newIndex++)
+        {
+            int oldIndex = newOrder[newIndex];
+            if (!oldPositions.TryGetValue(oldIndex, out var oldPoint) ||
+                OrganizerPageList.ItemContainerGenerator.ContainerFromIndex(newIndex) is not ListBoxItem item ||
+                !item.IsVisible) continue;
+            try
+            {
+                Point newPoint = item.TransformToAncestor(OrganizerPageList).Transform(new Point(0, 0));
+                var offset = new TranslateTransform(oldPoint.X - newPoint.X, oldPoint.Y - newPoint.Y);
+                item.RenderTransform = offset;
+                var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+                offset.BeginAnimation(TranslateTransform.XProperty,
+                    new DoubleAnimation(0, TimeSpan.FromMilliseconds(190)) { EasingFunction = ease });
+                offset.BeginAnimation(TranslateTransform.YProperty,
+                    new DoubleAnimation(0, TimeSpan.FromMilliseconds(190)) { EasingFunction = ease });
+                item.Dispatcher.BeginInvoke(new Action(() => item.RenderTransform = Transform.Identity),
+                    System.Windows.Threading.DispatcherPriority.Background);
+            }
+            catch (InvalidOperationException) { }
+        }
+    }
+
     private void AutoScrollOrganizerDuringDrag(Point pointer)
     {
         var scroll = FindVisualChild<ScrollViewer>(OrganizerPageList);
@@ -2597,7 +2640,16 @@ public partial class MainWindow : Window
         if (!e.Data.GetDataPresent(typeof(int[]))) return;
         var sourceIndices = (int[])e.Data.GetData(typeof(int[]));
         if (ViewModel.ActiveTab is not null)
+        {
+            var oldPositions = CaptureOrganizerPagePositions();
+            var oldOrder = Enumerable.Range(0, ViewModel.ActiveTab.PageCount).ToList();
+            var selected = sourceIndices.Distinct().Where(index => index >= 0 && index < oldOrder.Count).Order().ToList();
+            var expectedOrder = oldOrder.Where(index => !selected.Contains(index)).ToList();
+            int insertion = Math.Clamp(insertAt - selected.Count(index => index < insertAt), 0, expectedOrder.Count);
+            expectedOrder.InsertRange(insertion, selected);
             await ViewModel.ReorderPagesAsync(sourceIndices, insertAt);
+            AnimateOrganizerPageReflow(oldPositions, expectedOrder);
+        }
         e.Handled = true;
     }
 
