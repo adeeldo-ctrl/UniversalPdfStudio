@@ -2063,6 +2063,57 @@ public partial class MainWindow : Window
         await SaveAfterInlineCommitAsync();
     }
 
+    private void OrganizerPage_RightButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        var item = FindAncestor<ListBoxItem>((DependencyObject)e.OriginalSource);
+        if (item?.DataContext is not PdfPageViewModel page) return;
+        SelectOrganizerContextPage(page);
+    }
+
+    private void OrganizerPage_ContextMenuOpening(object sender, ContextMenuEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: PdfPageViewModel page })
+            SelectOrganizerContextPage(page);
+    }
+
+    private void SelectOrganizerContextPage(PdfPageViewModel page)
+    {
+        // Right-clicking a page outside the current selection makes it the sole
+        // target. Right-clicking inside a multi-selection preserves that group.
+        if (!OrganizerPageList.SelectedItems.Contains(page))
+        {
+            OrganizerPageList.SelectedItems.Clear();
+            OrganizerPageList.SelectedItem = page;
+        }
+
+        if (ViewModel.ActiveTab is not null)
+            ViewModel.ActiveTab.CurrentPageIndex = page.PageIndex;
+    }
+
+    private async void InsertBlankPageBefore_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel.ActiveTab is null) return;
+        await ViewModel.InsertBlankPageAtIndexAsync(ViewModel.ActiveTab.CurrentPageIndex);
+    }
+
+    private async void InsertBlankPageAfter_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel.ActiveTab is null) return;
+        await ViewModel.InsertBlankPageAtIndexAsync(ViewModel.ActiveTab.CurrentPageIndex + 1);
+    }
+
+    private async void InsertBlankAtEnd_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel.ActiveTab is null) return;
+        await ViewModel.InsertBlankPageAtIndexAsync(ViewModel.ActiveTab.PageCount);
+    }
+
+    private async void InsertPdfAtEnd_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel.ActiveTab is null) return;
+        await ViewModel.InsertPdfAtIndexAsync(ViewModel.ActiveTab.PageCount);
+    }
+
     private void OrganizerPageList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (OrganizerPageList.SelectedItem is PdfPageViewModel page && ViewModel.ActiveTab is not null)
