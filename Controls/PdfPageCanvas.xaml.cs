@@ -203,10 +203,10 @@ public partial class PdfPageCanvas : UserControl
         double step = fineMovement ? 10 : 1;
         double dx = key == Key.Left ? -step : key == Key.Right ? step : 0;
         double dy = key == Key.Up ? -step : key == Key.Down ? step : 0;
-        var moving = ann.IsSelected
+        List<PageAnnotation> moving = ann.IsSelected
             ? _vm.Annotations.Where(candidate => candidate.IsSelected).ToList()
-            : [ann];
-        if (moving.Count == 0) moving = [ann];
+            : new List<PageAnnotation> { ann };
+        if (moving.Count == 0) moving = new List<PageAnnotation> { ann };
 
         foreach (var item in moving)
         {
@@ -711,10 +711,10 @@ public partial class PdfPageCanvas : UserControl
             Focus();
             dragging = true;
             dragStart = e.GetPosition(AnnotationLayer);
-            var moving = ann.IsSelected
-                ? _vm?.Annotations.Where(candidate => candidate.IsSelected).ToList() ?? [ann]
-                : [ann];
-            if (moving.Count == 0) moving = [ann];
+            List<PageAnnotation> moving = ann.IsSelected
+                ? _vm?.Annotations.Where(candidate => candidate.IsSelected).ToList() ?? new List<PageAnnotation> { ann }
+                : new List<PageAnnotation> { ann };
+            if (moving.Count == 0) moving = new List<PageAnnotation> { ann };
             dragOrigins = moving.ToDictionary(candidate => candidate, candidate => new Point(candidate.X, candidate.Y));
             host.CaptureMouse();
         };
