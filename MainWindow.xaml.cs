@@ -276,6 +276,11 @@ public partial class MainWindow : Window
         FormsWorkspacePanel.Visibility = Visibility.Collapsed;
         CombineFilesPanel.Visibility = Visibility.Collapsed;
         WorkspaceLandingPanel.Visibility = Visibility.Visible;
+        WorkspaceLandingPanel.Opacity = 0;
+        WorkspaceLandingPanel.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(160))
+        {
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+        });
         NormalActionRibbon.Visibility = Visibility.Collapsed;
         EditPdfRibbon.Visibility = Visibility.Collapsed;
         WorkspaceCardsPanel.Children.Clear();
@@ -664,7 +669,13 @@ public partial class MainWindow : Window
     private void ToggleAppNavigation_Click(object sender, RoutedEventArgs e)
     {
         _isAppNavigationCollapsed = !_isAppNavigationCollapsed;
-        AppNavigationSidebar.Width = _isAppNavigationCollapsed ? 76 : 236;
+        AppNavigationSidebar.BeginAnimation(FrameworkElement.WidthProperty, new DoubleAnimation(
+            AppNavigationSidebar.ActualWidth,
+            _isAppNavigationCollapsed ? 76 : 236,
+            TimeSpan.FromMilliseconds(180))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+        });
         SidebarSearchBox.Visibility = _isAppNavigationCollapsed ? Visibility.Collapsed : Visibility.Visible;
         foreach (var item in new[]
         {
