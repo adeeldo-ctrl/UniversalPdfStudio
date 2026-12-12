@@ -15,6 +15,74 @@ namespace UniversalPdfStudio.Tests;
 public sealed class PdfWorkspaceRegressionTests
 {
     [Fact]
+    public void BatchRotate_ProcessesFilesWithoutOverwritingSourcesAndReportsProgress()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "PdfEditorBatchTests", Guid.NewGuid().ToString("N"));
+        string output = Path.Combine(root, "output");
+        Directory.CreateDirectory(root);
+        try
+        {
+            string first = Path.Combine(root, "first.pdf");
+            string second = Path.Combine(root, "second.pdf");
+            byte[] firstBytes = CreatePdf(100, 110);
+            byte[] secondBytes = CreatePdf(120);
+            File.WriteAllBytes(first, firstBytes);
+            File.WriteAllBytes(second, secondBytes);
+            var progressUpdates = new List<BatchPdfProgress>();
+            var progress = new InlineProgress<BatchPdfProgress>(progressUpdates.Add);
+
+            var results = BatchPdfService.ProcessFiles(
+                new[] { first, second, first }, output,
+                new BatchPdfOptions(BatchPdfOperation.Rotate, RotationDegrees: 90), progress);
+
+            Assert.Equal(2, results.Count);
+            Assert.All(results, result => Assert.True(result.Succeeded, result.Error));
+            Assert.All(results, result => Assert.True(File.Exists(result.OutputPath)));
+            Assert.Equal(firstBytes, File.ReadAllBytes(first));
+            Assert.Equal(secondBytes, File.ReadAllBytes(second));
+            Assert.Equal(new[] { 1, 2 }, progressUpdates.Select(item => item.Completed));
+            Assert.All(results, result =>
+            {
+                using var stream = File.OpenRead(result.OutputPath!);
+                using var pdf = PdfReader.Open(stream, PdfDocumentOpenMode.Import);
+                Assert.All(pdf.Pages, page => Assert.Equal(90, page.Rotate));
+            });
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void BatchRotate_IsolatesMissingFileAndDoesNotStopFollowingFiles()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "PdfEditorBatchTests", Guid.NewGuid().ToString("N"));
+        string output = Path.Combine(root, "output");
+        Directory.CreateDirectory(root);
+        try
+        {
+            string missing = Path.Combine(root, "missing.pdf");
+            string valid = Path.Combine(root, "valid.pdf");
+            File.WriteAllBytes(valid, CreatePdf(100));
+
+            var results = BatchPdfService.ProcessFiles(
+                new[] { missing, valid }, output,
+                new BatchPdfOptions(BatchPdfOperation.Rotate));
+
+            Assert.Equal(2, results.Count);
+            Assert.False(results[0].Succeeded);
+            Assert.Contains("not found", results[0].Error, StringComparison.OrdinalIgnoreCase);
+            Assert.True(results[1].Succeeded, results[1].Error);
+            Assert.True(File.Exists(results[1].OutputPath));
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
     public void OrganizePages_ReordersSelectedPagesAndPreservesSourceBytes()
     {
         byte[] source = CreatePdf(100, 110, 120, 130);
@@ -1017,6 +1085,11 @@ public sealed class PdfWorkspaceRegressionTests
         using var output = new MemoryStream();
         document.Save(output, false);
         return output.ToArray();
+    }
+
+    private sealed class InlineProgress<T>(Action<T> report) : IProgress<T>
+    {
+        public void Report(T value) => report(value);
     }
 
     private static byte[] CreatePdf(params double[] pageWidths)
