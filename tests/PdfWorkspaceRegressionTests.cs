@@ -15,6 +15,52 @@ namespace UniversalPdfStudio.Tests;
 public sealed class PdfWorkspaceRegressionTests
 {
     [Fact]
+    public void OrganizePages_ReordersSelectedPagesAndPreservesSourceBytes()
+    {
+        byte[] source = CreatePdf(100, 110, 120, 130);
+        byte[] snapshot = source.ToArray();
+
+        byte[] reordered = PdfEditorService.ReorderPages(source, new[] { 2, 0, 3, 1 });
+
+        Assert.Equal(snapshot, source);
+        using var stream = new MemoryStream(reordered);
+        using var pdf = PdfReader.Open(stream, PdfDocumentOpenMode.Import);
+        Assert.Equal(4, pdf.PageCount);
+        Assert.Equal(new[] { 120d, 100d, 130d, 110d },
+            pdf.Pages.Select(page => page.Width.Point).ToArray());
+    }
+
+    [Fact]
+    public void OrganizePages_InsertsBlankPageAtRequestedPosition()
+    {
+        byte[] source = CreatePdf(100, 110, 120);
+        byte[] snapshot = source.ToArray();
+
+        byte[] inserted = PdfEditorService.InsertBlankPage(source, 1, 300, 400);
+
+        Assert.Equal(snapshot, source);
+        using var stream = new MemoryStream(inserted);
+        using var pdf = PdfReader.Open(stream, PdfDocumentOpenMode.Import);
+        Assert.Equal(4, pdf.PageCount);
+        Assert.Equal(new[] { 100d, 300d, 110d, 120d },
+            pdf.Pages.Select(page => page.Width.Point).ToArray());
+        Assert.Equal(400, pdf.Pages[1].Height.Point, 1);
+    }
+
+    [Fact]
+    public void OrganizePages_RejectsIncompleteOrDuplicateReorderMaps()
+    {
+        byte[] source = CreatePdf(100, 110, 120);
+
+        Assert.Throws<ArgumentException>(() =>
+            PdfEditorService.ReorderPages(source, new[] { 0, 1 }));
+        Assert.Throws<ArgumentException>(() =>
+            PdfEditorService.ReorderPages(source, new[] { 0, 0, 2 }));
+        Assert.Throws<ArgumentException>(() =>
+            PdfEditorService.ReorderPages(source, new[] { 0, 1, 3 }));
+    }
+
+    [Fact]
     public void RotatePages_RotatesOnlySelectedPagesAndNormalizesAngles()
     {
         byte[] source = CreatePdf(100, 110, 120);
