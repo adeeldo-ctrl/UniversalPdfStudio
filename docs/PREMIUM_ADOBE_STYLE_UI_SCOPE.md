@@ -161,6 +161,15 @@ The following code-level items were completed after the initial scope pass:
 - Fixed the Organize Pages **Ctrl+D** shortcut so page duplication runs only when exactly one page is selected. Previously, missing braces allowed the duplicate command to run even when the selection count was not one.
 - Recent-file menu construction now uses a local context-menu reference and displays normal newline formatting in error messages.
 
+### Follow-up source consistency check
+
+After the thumbnail cleanup, the main window XAML was scanned again against its code-behind:
+- 276 XAML event attributes and 131 unique handler names were found.
+- **0 missing event-handler methods** and **0 duplicate method names** were found by the same source-level scan.
+- The only remaining “Add PDF before/after” labels are the two intended page-specific context-menu actions in Organize Pages; no per-thumbnail buttons remain in either thumbnail list.
+- OCR source inspection confirmed per-style font metric matching against installed Windows fonts, plus an explicit preferred-font fallback status. This is approximate matching, not exact original-font recovery.
+- These are static source checks only. No build, test execution, or Windows GUI acceptance was performed.
+
 ### Static consistency review
 
 Latest source review fetched the current branch versions of `MainWindow.xaml`, `MainWindow.xaml.cs`, `ViewModels/MainViewModel.cs`, `Dialogs/ComparePdfsDialog.xaml.cs`, and `tests/PdfWorkspaceRegressionTests.cs`.
