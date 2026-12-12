@@ -369,3 +369,10 @@ This is the execution checklist for completing the remaining scope. Work in this
 - [ ] Do not merge into `main` unless the user separately approves it.
 
 **Execution rule:** Finish implementation Steps 1–11 first. Do not create intermediate builds or run repeated mini-verification cycles. Step 12 is one consolidated verification pass after implementation. Step 13 requires explicit user approval.
+
+## Modal dialog escape consistency
+
+- [x] Add shared Escape handling for modal dialogs: the first Escape dismisses an open combo-box, context menu, or submenu; the next Escape closes the dialog without applying pending changes.
+- [x] Apply the behavior to About, Compare PDFs, Bookmarks, Page Number, Print Preview, Signature, Tool Options, Watermark, Crop, Protect PDF, and Resize Page dialogs.
+- [x] Keep the OCR scanning window's existing Escape-to-cancel request behavior.
+- [ ] Manually verify cancellation, Apply/OK, and unsaved-change behavior in every dialog before release.
