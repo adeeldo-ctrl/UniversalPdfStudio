@@ -2584,19 +2584,13 @@ public partial class MainWindow : Window
              e.Data.GetData(DataFormats.FileDrop) is string[] paths &&
              paths.Any(path => string.Equals(System.IO.Path.GetExtension(path), ".pdf", StringComparison.OrdinalIgnoreCase)));
         if (validDrop && sender is Border card)
-        {
-            card.BorderBrush = (Brush)FindResource("AccentBrush");
-            card.BorderThickness = new Thickness(2);
-        }
+            card.Opacity = 0.9;
     }
 
     private void OrganizerPageCard_DragLeave(object sender, DragEventArgs e)
     {
         if (sender is Border card)
-        {
-            card.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
-            card.BorderThickness = new Thickness(1);
-        }
+            card.Opacity = 1;
     }
 
     private void Thumb_DragOver(object sender, DragEventArgs e)
