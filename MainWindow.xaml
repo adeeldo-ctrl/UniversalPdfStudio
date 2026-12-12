@@ -679,6 +679,7 @@
                                 ImagePlacementRequested="PageCanvas_ImagePlacementRequested"
                                 SignaturePlacementRequested="PageCanvas_SignaturePlacementRequested"
                                 PageFocused="PageCanvas_PageFocused"
+                                DeleteSelectedRequested="PageCanvas_DeleteSelectedRequested"
                                 Loaded="PdfPageCanvas_Loaded"/>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
