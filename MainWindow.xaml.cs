@@ -419,7 +419,17 @@ public partial class MainWindow : Window
                     recentMenu.Items.Add(removeRecent);
                 }
                 if (!hasMatchingDocuments)
-                    AddWorkspaceCard("⌕", "No matching documents", "No pinned or recent files match this filter. Open a document to add it to Home.", "Open a document", Open_Click);
+                {
+                    bool hasSavedEntries = ViewModel.PinnedFiles.Any() || ViewModel.RecentFiles.Any();
+                    AddWorkspaceCard(
+                        "⌕",
+                        hasSavedEntries ? "No matching documents" : "Your Home is ready",
+                        hasSavedEntries
+                            ? "No pinned or recent files match this filter. Change the file-type filter or browse for a document."
+                            : "Open a PDF or supported Office/image file. Your recent documents will appear here for quick access.",
+                        "Browse files",
+                        Open_Click);
+                }
                 break;
 
             case "Export & Convert":
@@ -553,7 +563,7 @@ public partial class MainWindow : Window
         var card = new Border
         {
             Width = 264,
-            MinHeight = 224,
+            MinHeight = 196,
             Margin = new Thickness(0, 0, 16, 16),
             Padding = new Thickness(16),
             Background = (Brush)FindResource("BgSecondaryBrush"),
