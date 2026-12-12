@@ -28,6 +28,9 @@ public sealed class PdfWorkspaceRegressionTests
             byte[] secondBytes = CreatePdf(120);
             File.WriteAllBytes(first, firstBytes);
             File.WriteAllBytes(second, secondBytes);
+            Directory.CreateDirectory(output);
+            string existingOutput = Path.Combine(output, "first_rotate.pdf");
+            File.WriteAllText(existingOutput, "keep this existing file");
             var progressUpdates = new List<BatchPdfProgress>();
             var progress = new InlineProgress<BatchPdfProgress>(progressUpdates.Add);
 
@@ -38,6 +41,8 @@ public sealed class PdfWorkspaceRegressionTests
             Assert.Equal(2, results.Count);
             Assert.All(results, result => Assert.True(result.Succeeded, result.Error));
             Assert.All(results, result => Assert.True(File.Exists(result.OutputPath)));
+            Assert.EndsWith("first_rotate_2.pdf", results[0].OutputPath!, StringComparison.OrdinalIgnoreCase);
+            Assert.Equal("keep this existing file", File.ReadAllText(existingOutput));
             Assert.Equal(firstBytes, File.ReadAllBytes(first));
             Assert.Equal(secondBytes, File.ReadAllBytes(second));
             Assert.Equal(new[] { 1, 2 }, progressUpdates.Select(item => item.Completed));
