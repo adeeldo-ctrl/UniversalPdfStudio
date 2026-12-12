@@ -1404,6 +1404,15 @@ public partial class MainWindow : Window
     {
         if (ViewModel.ActiveTab is not null)
             ViewModel.ActiveTab.SelectedAnnotation = ann;
+
+        if (ann is not null && ann.IsSelected &&
+            ViewModel.ActiveTab?.Pages.ElementAtOrDefault(ann.PageIndex) is { } page)
+        {
+            int selectedCount = page.Annotations.Count(item => item.IsSelected);
+            if (selectedCount > 1)
+                ViewModel.StatusMessage = $"{selectedCount} objects selected — drag to move, use the blue frame to resize, Delete to remove, or Esc to clear.";
+        }
+
         if (ann is null || !ann.IsNativePdfTextEdit || ViewModel.ActiveTool != ToolMode.EditContent)
             UpdateTextContextToolbar();
     }
