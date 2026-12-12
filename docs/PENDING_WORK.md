@@ -132,3 +132,11 @@ This is the consolidated working list. It groups the unchecked items in the UI s
 The application navigation's previously long, always-expanded quick-tools list is now grouped into four collapsible sections: Edit & Annotate, Organize Pages, Review & Optimize, and Create PDF. Existing control names, click handlers, and radio-tool tags were retained. Static source inspection found 83 named controls with no duplicate names, 119 unique event-handler references with no missing method names, and balanced opening/closing Expander tags. This is not a XAML compilation or runtime GUI test.
 
 Commit: `26672695807cffd50c47465110f06b1a20d02969`.
+
+
+## Sidebar compact-mode refinement (13 December 2026)
+
+- The compact navigation rail now hides the brand text and the entire expandable quick-tools stack, centers the brand mark, and keeps the primary workspace destinations visible with their icon tooltips. This prevents quick-tool labels and Expander contents from overflowing the narrow rail.
+- Expanded navigation now starts at the same 236 px width used by the expand animation, avoiding the previous first-toggle width jump.
+- Quick tools remain available in expanded mode and through All Tools/workspace entry points. The active document and selected workspace are not reset by this visual collapse/expand operation.
+- Source-only change; XAML compilation, runtime, keyboard, DPI, and Windows GUI acceptance remain pending.
