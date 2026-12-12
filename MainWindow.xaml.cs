@@ -384,7 +384,7 @@ public partial class MainWindow : Window
                 {
                     hasMatchingDocuments = true;
                     string capturedPath = recentPath;
-                    AddWorkspaceCard("PDF", System.IO.Path.GetFileName(capturedPath), GetFileMetadata(capturedPath),
+                    var recentCard = AddWorkspaceCard("PDF", System.IO.Path.GetFileName(capturedPath), GetFileMetadata(capturedPath),
                         "Open recent", (_, _) =>
                         {
                             NavViewPdf.IsChecked = true;
@@ -395,6 +395,29 @@ public partial class MainWindow : Window
                             ViewModel.TogglePinnedFile(capturedPath);
                             ShowLandingWorkspace("Home");
                         });
+                    recentCard.ContextMenu = new ContextMenu();
+                    var revealRecent = new MenuItem { Header = "Show in folder" };
+                    revealRecent.Click += (_, _) =>
+                    {
+                        try
+                        {
+                            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+                                "explorer.exe", $"/select,\\"{capturedPath}\\"") { UseShellExecute = true });
+                        }
+                        catch (Exception ex)
+                        {
+                            MessageBox.Show(this, "Could not open the file location.\\n\\n" + ex.Message,
+                                "Show in folder", MessageBoxButton.OK, MessageBoxImage.Warning);
+                        }
+                    };
+                    var removeRecent = new MenuItem { Header = "Remove from recent" };
+                    removeRecent.Click += (_, _) =>
+                    {
+                        ViewModel.RemoveRecentFile(capturedPath);
+                        ShowLandingWorkspace("Home");
+                    };
+                    recentCard.ContextMenu.Items.Add(revealRecent);
+                    recentCard.ContextMenu.Items.Add(removeRecent);
                 }
                 if (!hasMatchingDocuments)
                     AddWorkspaceCard("⌕", "No matching documents", "No pinned or recent files match this filter. Open a document to add it to Home.", "Open a document", Open_Click);
@@ -501,7 +524,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private void AddWorkspaceCard(
+    private Border AddWorkspaceCard(
         string glyph,
         string title,
         string description,
@@ -609,6 +632,7 @@ public partial class MainWindow : Window
         content.Children.Add(actionRow);
         card.Child = content;
         WorkspaceCardsPanel.Children.Add(card);
+        return card;
     }
 
 
@@ -955,10 +979,14 @@ public partial class MainWindow : Window
             if (control && key == Key.D)
             {
                 if (selectedPages.Count == 1)
+                {
                     ViewModel.ActiveTab!.CurrentPageIndex = selectedPages[0];
                     await ViewModel.DuplicateCurrentPageAsync();
+                }
                 else
-                    ViewModel.StatusMessage = "Select one page to duplicate.";
+                {
+                    ViewModel.StatusMessage = "Select exactly one page to duplicate.";
+                }
                 e.Handled = true;
                 return;
             }
