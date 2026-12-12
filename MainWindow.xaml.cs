@@ -40,6 +40,7 @@ public partial class MainWindow : Window
     private Point _thumbDragStart;
     private List<int> _draggedPageIndices = [];
     private Border? _thumbDragSourceCard;
+    private ListBox? _organizerDragHost;
     private AdornerLayer? _organizerAdornerLayer;
     private OrganizerPageDragAdorner? _organizerDragAdorner;
     private ListBoxItem? _organizerDropTarget;
@@ -2369,22 +2370,23 @@ public partial class MainWindow : Window
             Math.Abs(diff.Y) > SystemParameters.MinimumVerticalDragDistance)
         {
             // Re-read after WPF has applied Ctrl/Shift selection from the click.
-            var currentSelection = OrganizerPageList.SelectedItems
+            var sourceList = sender as ListBox ?? OrganizerPageList;
+            var currentSelection = sourceList.SelectedItems
                 .Cast<PdfPageViewModel>()
                 .Select(page => page.PageIndex).Distinct().Order().ToList();
             if (currentSelection.Count == 0) return;
             _draggedPageIndices = currentSelection;
 
-            var sourceList = sender as UIElement ?? OrganizerPageList;
+            _organizerDragHost = sourceList;
             BeginOrganizerPageLift();
             try
             {
-                _organizerAdornerLayer = AdornerLayer.GetAdornerLayer(OrganizerPageList);
+                _organizerAdornerLayer = AdornerLayer.GetAdornerLayer(sourceList);
                 if (_organizerAdornerLayer is not null && _thumbDragSourceCard is not null)
                 {
-                    _organizerDragAdorner = new OrganizerPageDragAdorner(OrganizerPageList, _thumbDragSourceCard);
+                    _organizerDragAdorner = new OrganizerPageDragAdorner(sourceList, _thumbDragSourceCard);
                     _organizerAdornerLayer.Add(_organizerDragAdorner);
-                    _organizerDragAdorner.UpdatePosition(Mouse.GetPosition(OrganizerPageList));
+                    _organizerDragAdorner.UpdatePosition(Mouse.GetPosition(sourceList));
                 }
                 DragDrop.AddGiveFeedbackHandler(sourceList, OrganizerPage_GiveFeedback);
                 DragDrop.AddQueryContinueDragHandler(sourceList, OrganizerPage_QueryContinueDrag);
@@ -2402,7 +2404,7 @@ public partial class MainWindow : Window
 
     private void OrganizerPage_GiveFeedback(object sender, GiveFeedbackEventArgs e)
     {
-        _organizerDragAdorner?.UpdatePosition(Mouse.GetPosition(OrganizerPageList));
+        _organizerDragAdorner?.UpdatePosition(Mouse.GetPosition(_organizerDragHost ?? OrganizerPageList));
         e.UseDefaultCursors = true;
         e.Handled = true;
     }
@@ -2467,6 +2469,7 @@ public partial class MainWindow : Window
             }
         }
         _thumbDragSourceCard = null;
+        _organizerDragHost = null;
         _organizerDropTarget = null;
     }
 
@@ -2518,35 +2521,35 @@ public partial class MainWindow : Window
         indicator.Opacity = 1;
     }
 
-    private Dictionary<int, Point> CaptureOrganizerPagePositions()
+    private Dictionary<int, Point> CaptureOrganizerPagePositions(ListBox list)
     {
         var positions = new Dictionary<int, Point>();
-        for (int index = 0; index < OrganizerPageList.Items.Count; index++)
+        for (int index = 0; index < list.Items.Count; index++)
         {
-            if (OrganizerPageList.ItemContainerGenerator.ContainerFromIndex(index) is not ListBoxItem item ||
+            if (list.ItemContainerGenerator.ContainerFromIndex(index) is not ListBoxItem item ||
                 !item.IsVisible) continue;
             try
             {
-                positions[index] = item.TransformToAncestor(OrganizerPageList).Transform(new Point(0, 0));
+                positions[index] = item.TransformToAncestor(list).Transform(new Point(0, 0));
             }
             catch (InvalidOperationException) { }
         }
         return positions;
     }
 
-    private void AnimateOrganizerPageReflow(IReadOnlyDictionary<int, Point> oldPositions, IReadOnlyList<int> newOrder)
+    private void AnimateOrganizerPageReflow(ListBox list, IReadOnlyDictionary<int, Point> oldPositions, IReadOnlyList<int> newOrder)
     {
         if (_reduceMotion || oldPositions.Count == 0) return;
-        OrganizerPageList.UpdateLayout();
+        list.UpdateLayout();
         for (int newIndex = 0; newIndex < newOrder.Count; newIndex++)
         {
             int oldIndex = newOrder[newIndex];
             if (!oldPositions.TryGetValue(oldIndex, out var oldPoint) ||
-                OrganizerPageList.ItemContainerGenerator.ContainerFromIndex(newIndex) is not ListBoxItem item ||
+                list.ItemContainerGenerator.ContainerFromIndex(newIndex) is not ListBoxItem item ||
                 !item.IsVisible) continue;
             try
             {
-                Point newPoint = item.TransformToAncestor(OrganizerPageList).Transform(new Point(0, 0));
+                Point newPoint = item.TransformToAncestor(list).Transform(new Point(0, 0));
                 var offset = new TranslateTransform(oldPoint.X - newPoint.X, oldPoint.Y - newPoint.Y);
                 item.RenderTransform = offset;
                 var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
@@ -2564,9 +2567,9 @@ public partial class MainWindow : Window
         }
     }
 
-    private void AutoScrollOrganizerDuringDrag(Point pointer)
+    private void AutoScrollOrganizerDuringDrag(ListBox list, Point pointer)
     {
-        var scroll = FindVisualChild<ScrollViewer>(OrganizerPageList);
+        var scroll = FindVisualChild<ScrollViewer>(list);
         if (scroll is null || scroll.ScrollableHeight <= 0) return;
         const double edge = 42, step = 18;
         if (pointer.Y < edge) scroll.ScrollToVerticalOffset(Math.Max(0, scroll.VerticalOffset - step));
@@ -2608,7 +2611,8 @@ public partial class MainWindow : Window
 
             // Keep scrolling responsive even when the pointer is over the
             // empty area at the end of the thumbnail grid.
-            AutoScrollOrganizerDuringDrag(e.GetPosition(OrganizerPageList));
+            AutoScrollOrganizerDuringDrag(sender as ListBox ?? OrganizerPageList,
+                e.GetPosition(sender as ListBox ?? OrganizerPageList));
             e.Effects = DragDropEffects.Move;
             e.Handled = true;
             return;
@@ -2631,6 +2635,7 @@ public partial class MainWindow : Window
     private async void Thumb_Drop(object sender, DragEventArgs e)
     {
         ClearOrganizerDropIndicator();
+        var list = sender as ListBox ?? OrganizerPageList;
         var targetItem = FindAncestor<ListBoxItem>((DependencyObject)e.OriginalSource);
         int insertAt = ViewModel.ActiveTab?.PageCount ?? 0;
         if (targetItem?.DataContext is PdfPageViewModel targetPage)
@@ -2646,7 +2651,7 @@ public partial class MainWindow : Window
             var pdfFiles = droppedFiles
                 .Where(path => string.Equals(System.IO.Path.GetExtension(path), ".pdf", StringComparison.OrdinalIgnoreCase))
                 .ToArray();
-            if (pdfFiles.Length > 0 && OrganizePagesPanel.Visibility == Visibility.Visible)
+            if (pdfFiles.Length > 0)
             {
                 e.Handled = true;
                 await ViewModel.InsertPdfFilesAtIndexAsync(insertAt, pdfFiles);
@@ -2686,10 +2691,10 @@ public partial class MainWindow : Window
                 return;
             }
 
-            var oldPositions = CaptureOrganizerPagePositions();
+            var oldPositions = CaptureOrganizerPagePositions(list);
             bool reorderSucceeded = await ViewModel.ReorderPagesAsync(sourceIndices, insertAt);
             if (reorderSucceeded)
-                AnimateOrganizerPageReflow(oldPositions, expectedOrder);
+                AnimateOrganizerPageReflow(list, oldPositions, expectedOrder);
         }
         e.Handled = true;
     }
