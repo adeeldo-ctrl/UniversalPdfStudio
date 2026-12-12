@@ -442,6 +442,44 @@ public sealed class PdfWorkspaceRegressionTests
     }
 
     [Fact]
+    public void BakeAnnotations_ResizingOneNativeTextObjectKeepsNeighbouringTextPosition()
+    {
+        byte[] source = CreateTwoTextObjectPdf();
+        var resize = new PageAnnotation
+        {
+            PageIndex = 0,
+            Type = AnnotationType.EditedText,
+            IsNativePdfTextEdit = true,
+            PdfiumObjectIndex = 0,
+            OriginalBounds = new RectPt(24, 28, 100, 18),
+            X = 24,
+            Y = 28,
+            Width = 160,
+            Height = 30,
+            Text = "old",
+            FontFamily = "Arial",
+            FontSize = 12,
+            OriginalNativeFontSize = 12,
+            ColorHex = "#000000",
+            OriginalNativeColorHex = "#000000"
+        };
+
+        byte[] result = PdfEditorService.BakeAnnotations(source, new[] { resize });
+        using var originalPdf = PdfPigDocument.Open(new MemoryStream(source));
+        using var resizedPdf = PdfPigDocument.Open(new MemoryStream(result));
+
+        var originalText = Assert.Single(originalPdf.GetPage(1).GetWords().Where(word => word.Text == "old"));
+        var resizedText = Assert.Single(resizedPdf.GetPage(1).GetWords().Where(word => word.Text == "old"));
+        var originalNeighbour = Assert.Single(originalPdf.GetPage(1).GetWords().Where(word => word.Text == "NEIGHBOR"));
+        var resizedNeighbour = Assert.Single(resizedPdf.GetPage(1).GetWords().Where(word => word.Text == "NEIGHBOR"));
+
+        Assert.Equal(originalText.BoundingBox.Left, resizedText.BoundingBox.Left, 2);
+        Assert.Equal(originalText.BoundingBox.Bottom, resizedText.BoundingBox.Bottom, 2);
+        Assert.Equal(originalNeighbour.BoundingBox.Left, resizedNeighbour.BoundingBox.Left, 2);
+        Assert.Equal(originalNeighbour.BoundingBox.Bottom, resizedNeighbour.BoundingBox.Bottom, 2);
+    }
+
+    [Fact]
     public void BakeAnnotations_PreservesAllWordsWhenReplacingNativeTextWithSpaces()
     {
         byte[] source = CreateTextPdf("old");
