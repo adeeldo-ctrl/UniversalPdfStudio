@@ -123,6 +123,7 @@ public partial class MainWindow : Window
     }
 
     private bool _isAppNavigationCollapsed;
+    private bool _reduceMotion;
 
     private async void WorkspaceNavigation_Checked(object sender, RoutedEventArgs e)
     {
@@ -276,11 +277,19 @@ public partial class MainWindow : Window
         FormsWorkspacePanel.Visibility = Visibility.Collapsed;
         CombineFilesPanel.Visibility = Visibility.Collapsed;
         WorkspaceLandingPanel.Visibility = Visibility.Visible;
-        WorkspaceLandingPanel.Opacity = 0;
-        WorkspaceLandingPanel.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(160))
+        WorkspaceLandingPanel.BeginAnimation(OpacityProperty, null);
+        if (_reduceMotion)
         {
-            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
-        });
+            WorkspaceLandingPanel.Opacity = 1;
+        }
+        else
+        {
+            WorkspaceLandingPanel.Opacity = 0;
+            WorkspaceLandingPanel.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(160))
+            {
+                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+            });
+        }
         NormalActionRibbon.Visibility = Visibility.Collapsed;
         EditPdfRibbon.Visibility = Visibility.Collapsed;
         WorkspaceCardsPanel.Children.Clear();
@@ -307,6 +316,20 @@ public partial class MainWindow : Window
 
         switch (workspace)
         {
+            case "All Tools":
+                AddWorkspaceCard("✎", "Edit PDF", "Change existing text and objects or add new content.", "Edit PDF", (_, _) => NavEditPdf.IsChecked = true);
+                AddWorkspaceCard("⇄", "Export & Convert", "Move between PDF, Office, and image formats.", "Browse formats", (_, _) => NavExportConvert.IsChecked = true);
+                AddWorkspaceCard("▦", "Organize Pages", "Reorder, rotate, crop, insert, extract, and split pages.", "Organize pages", (_, _) => NavOrganizePages.IsChecked = true);
+                AddWorkspaceCard("▧", "Create / Combine PDF", "Create a blank PDF, convert files, or merge documents.", "Create PDF", (_, _) => NavCreatePdf.IsChecked = true);
+                AddWorkspaceCard("⌕", "Scan & OCR", "Recognize scanned text and make documents searchable.", "Open OCR", (_, _) => NavScanOcr.IsChecked = true);
+                AddWorkspaceCard("⇆", "Compare PDFs", "Review differences between two PDF versions.", "Compare", ComparePdfs_Click);
+                AddWorkspaceCard("▤", "Comment & Review", "Highlight content and find text for document review.", "Review tools", (_, _) => NavReview.IsChecked = true);
+                AddWorkspaceCard("✍", "Sign PDF", "Create and place a visual signature.", "Sign PDF", (_, _) => NavSignPdf.IsChecked = true);
+                AddWorkspaceCard("◇", "Protect PDF", "Apply password protection and document permissions.", "Protect PDF", (_, _) => NavProtectPdf.IsChecked = true);
+                AddWorkspaceCard("☷", "Forms", "Detect, fill, and apply supported interactive form fields.", "Open forms", (_, _) => NavForms.IsChecked = true);
+                AddWorkspaceCard("◎", "Accessibility", "Keyboard shortcuts and comfortable viewing controls.", "Accessibility", (_, _) => NavAccessibility.IsChecked = true);
+                break;
+
             case "Home":
                 AddWorkspaceCard("↗", "Open a document", "Open PDF, Word, Excel, PowerPoint, or image files.", "Open files", Open_Click);
                 AddWorkspaceCard("＋", "Create a PDF", "Start with a clean blank PDF document.", "New blank PDF", NewBlank_Click);
@@ -414,6 +437,7 @@ public partial class MainWindow : Window
                 AddWorkspaceCard("⌨", "Keyboard shortcuts", "View the main shortcuts for opening, saving, editing, finding, and navigating PDFs.", "View shortcuts", ShowKeyboardShortcuts_Click);
                 AddWorkspaceCard("◉", "Fit page to window", "Use a comfortable page scale without changing the PDF content.", "Fit page", FitPage_Click);
                 AddWorkspaceCard("◐", "Display theme", "Switch between the available light/hybrid and dark display themes.", "Toggle theme", ToggleTheme_Click);
+                AddWorkspaceCard("◌", "Reduce motion", _reduceMotion ? "Reduced motion is enabled for navigation and workspace transitions." : "Turn off decorative workspace and sidebar transitions.", _reduceMotion ? "Enable motion" : "Reduce motion", ToggleReducedMotion_Click);
                 break;
 
             case "Settings":
@@ -633,6 +657,15 @@ public partial class MainWindow : Window
         }
     }
 
+    private void ToggleReducedMotion_Click(object sender, RoutedEventArgs e)
+    {
+        _reduceMotion = !_reduceMotion;
+        ViewModel.StatusMessage = _reduceMotion
+            ? "Reduced motion enabled for this session."
+            : "Workspace animations enabled.";
+        ShowLandingWorkspace("Accessibility");
+    }
+
     private void StartHighlightReview_Click(object sender, RoutedEventArgs e)
     {
         if (ViewModel.ActiveTab is null)
@@ -669,17 +702,25 @@ public partial class MainWindow : Window
     private void ToggleAppNavigation_Click(object sender, RoutedEventArgs e)
     {
         _isAppNavigationCollapsed = !_isAppNavigationCollapsed;
-        AppNavigationSidebar.BeginAnimation(FrameworkElement.WidthProperty, new DoubleAnimation(
-            AppNavigationSidebar.ActualWidth,
-            _isAppNavigationCollapsed ? 76 : 236,
-            TimeSpan.FromMilliseconds(180))
+        AppNavigationSidebar.BeginAnimation(FrameworkElement.WidthProperty, null);
+        if (_reduceMotion)
         {
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-        });
+            AppNavigationSidebar.Width = _isAppNavigationCollapsed ? 76 : 236;
+        }
+        else
+        {
+            AppNavigationSidebar.BeginAnimation(FrameworkElement.WidthProperty, new DoubleAnimation(
+                AppNavigationSidebar.ActualWidth,
+                _isAppNavigationCollapsed ? 76 : 236,
+                TimeSpan.FromMilliseconds(180))
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+            });
+        }
         SidebarSearchBox.Visibility = _isAppNavigationCollapsed ? Visibility.Collapsed : Visibility.Visible;
         foreach (var item in new[]
         {
-            NavHome, NavViewPdf, NavEditPdf, NavOrganizePages, NavExportConvert, NavCreatePdf,
+            NavHome, NavAllTools, NavViewPdf, NavEditPdf, NavOrganizePages, NavExportConvert, NavCreatePdf,
             NavCombineFiles, NavScanOcr, NavSignPdf, NavProtectPdf, NavForms, NavSettings,
             NavCompare, NavReview, NavAccessibility,
             SideToolSelect, SideToolEditText, SideToolMove, SideToolText, SideToolImage,
