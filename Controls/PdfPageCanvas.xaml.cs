@@ -86,6 +86,7 @@ public partial class PdfPageCanvas : UserControl
     private Point _drawStart;
     private FrameworkElement? _drawPreview;
     private readonly List<Point> _inkStrokePoints = [];
+    private readonly HashSet<PageAnnotation> _groupSelection = [];
     private string? _pendingInlineEditId;
     private TextBox? _activeInlineBox;
     private PageAnnotation? _activeInlineAnnotation;
@@ -103,6 +104,21 @@ public partial class PdfPageCanvas : UserControl
     {
         // Never steal editing keys from a live text editor or another text-entry control.
         if (Keyboard.FocusedElement is TextBoxBase) return;
+
+        if ((Keyboard.Modifiers & ModifierKeys.Control) != 0 && e.Key == Key.A && _vm is not null)
+        {
+            _groupSelection.Clear();
+            foreach (var item in _vm.Annotations)
+            {
+                item.IsSelected = true;
+                _groupSelection.Add(item);
+            }
+            if (_groupSelection.Count > 0)
+                AnnotationSelected?.Invoke(_groupSelection.First());
+            RebuildAnnotationLayer();
+            e.Handled = true;
+            return;
+        }
 
         if (e.Key == Key.Escape)
         {
@@ -243,6 +259,12 @@ public partial class PdfPageCanvas : UserControl
             or nameof(PageAnnotation.Width) or nameof(PageAnnotation.Height))
         {
             UpdateAnnotationElementPosition(ann);
+            return;
+        }
+
+        if (e.PropertyName == nameof(PageAnnotation.IsSelected))
+        {
+            RebuildAnnotationLayer();
             return;
         }
 
@@ -616,7 +638,7 @@ public partial class PdfPageCanvas : UserControl
 
         // Drag to move
         Point dragStart = default;
-        double origX = 0, origY = 0;
+        Dictionary<PageAnnotation, Point> dragOrigins = [];
         bool dragging = false;
 
         host.MouseLeftButtonDown += (_, e) =>
@@ -667,8 +689,11 @@ public partial class PdfPageCanvas : UserControl
             Focus();
             dragging = true;
             dragStart = e.GetPosition(AnnotationLayer);
-            origX = ann.X;
-            origY = ann.Y;
+            var moving = ann.IsSelected
+                ? _vm?.Annotations.Where(candidate => candidate.IsSelected).ToList() ?? [ann]
+                : [ann];
+            if (moving.Count == 0) moving = [ann];
+            dragOrigins = moving.ToDictionary(candidate => candidate, candidate => new Point(candidate.X, candidate.Y));
             host.CaptureMouse();
         };
 
@@ -676,8 +701,14 @@ public partial class PdfPageCanvas : UserControl
         {
             if (!dragging) return;
             var cur = e.GetPosition(AnnotationLayer);
-            ann.X = Math.Clamp(origX + (cur.X - dragStart.X), 0, Math.Max(0, (_vm?.WidthPt ?? 612) - ann.Width));
-            ann.Y = Math.Clamp(origY + (cur.Y - dragStart.Y), 0, Math.Max(0, (_vm?.HeightPt ?? 792) - ann.Height));
+            double dx = cur.X - dragStart.X;
+            double dy = cur.Y - dragStart.Y;
+            foreach (var pair in dragOrigins)
+            {
+                var item = pair.Key;
+                item.X = Math.Clamp(pair.Value.X + dx, 0, Math.Max(0, (_vm?.WidthPt ?? 612) - item.Width));
+                item.Y = Math.Clamp(pair.Value.Y + dy, 0, Math.Max(0, (_vm?.HeightPt ?? 792) - item.Height));
+            }
         };
 
         host.MouseLeftButtonUp += (_, e) =>
@@ -685,10 +716,14 @@ public partial class PdfPageCanvas : UserControl
             if (!dragging) return;
             dragging = false;
             host.ReleaseMouseCapture();
-            bool moved = Math.Abs(ann.X - origX) > 1.5 || Math.Abs(ann.Y - origY) > 1.5;
+            var changed = dragOrigins.Keys.Where(item =>
+                Math.Abs(item.X - dragOrigins[item].X) > 1.5 ||
+                Math.Abs(item.Y - dragOrigins[item].Y) > 1.5).ToList();
+            bool moved = changed.Count > 0;
             if (moved)
             {
-                AnnotationChanged?.Invoke(ann);
+                foreach (var item in changed)
+                    AnnotationChanged?.Invoke(item);
                 // A one-shot Move Content action returns to the normal Select tool
                 // as soon as the drag finishes, rather than leaving move mode armed.
                 if (ActiveTool == ToolMode.MoveContent)
