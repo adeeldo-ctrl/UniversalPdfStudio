@@ -2599,10 +2599,13 @@ public partial class MainWindow : Window
         {
             var target = FindAncestor<ListBoxItem>((DependencyObject)e.OriginalSource);
             if (target is not null)
-            {
                 UpdateOrganizerDropIndicator((DependencyObject)e.OriginalSource, e.GetPosition(target), target);
-                AutoScrollOrganizerDuringDrag(e.GetPosition(OrganizerPageList));
-            }
+            else
+                ClearOrganizerDropIndicator();
+
+            // Keep scrolling responsive even when the pointer is over the
+            // empty area at the end of the thumbnail grid.
+            AutoScrollOrganizerDuringDrag(e.GetPosition(OrganizerPageList));
             e.Effects = DragDropEffects.Move;
             e.Handled = true;
             return;
@@ -2650,14 +2653,37 @@ public partial class MainWindow : Window
 
         if (!e.Data.GetDataPresent(typeof(int[]))) return;
         var sourceIndices = (int[])e.Data.GetData(typeof(int[]));
-        if (ViewModel.ActiveTab is not null)
+        if (ViewModel.ActiveTab is { } activeTab)
         {
-            var oldPositions = CaptureOrganizerPagePositions();
-            var oldOrder = Enumerable.Range(0, ViewModel.ActiveTab.PageCount).ToList();
-            var selected = sourceIndices.Distinct().Where(index => index >= 0 && index < oldOrder.Count).Order().ToList();
+            var oldOrder = Enumerable.Range(0, activeTab.PageCount).ToList();
+            var selected = sourceIndices.Distinct()
+                .Where(index => index >= 0 && index < oldOrder.Count)
+                .Order()
+                .ToList();
+
+            // Match the ViewModel's drop validation before calculating any
+            // visual reflow. A rejected drop must not animate pages into a
+            // temporary order that was never committed to the document.
+            if (selected.Count == 0 || insertAt < 0 || insertAt > activeTab.PageCount ||
+                (insertAt < activeTab.PageCount && selected.Contains(insertAt)))
+            {
+                e.Handled = true;
+                return;
+            }
+
             var expectedOrder = oldOrder.Where(index => !selected.Contains(index)).ToList();
-            int insertion = Math.Clamp(insertAt - selected.Count(index => index < insertAt), 0, expectedOrder.Count);
+            int insertion = Math.Clamp(
+                insertAt - selected.Count(index => index < insertAt),
+                0,
+                expectedOrder.Count);
             expectedOrder.InsertRange(insertion, selected);
+            if (expectedOrder.SequenceEqual(oldOrder))
+            {
+                e.Handled = true;
+                return;
+            }
+
+            var oldPositions = CaptureOrganizerPagePositions();
             await ViewModel.ReorderPagesAsync(sourceIndices, insertAt);
             AnimateOrganizerPageReflow(oldPositions, expectedOrder);
         }
