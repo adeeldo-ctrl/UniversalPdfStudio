@@ -1469,19 +1469,32 @@ public partial class MainWindow : Window
 
     private void PageCanvas_AnnotationGestureStarted(PageAnnotation ann)
     {
-        if (ann.IsNativePdfTextEdit)
+        var tab = ViewModel.ActiveTab;
+        if (tab is null) return;
+
+        // A Ctrl+selected group can contain temporary native-text editor hosts alongside
+        // ordinary overlays. Exclude all such hosts from the one pre-gesture snapshot while
+        // retaining the original positions of every persistent annotation in that group.
+        var page = tab.Pages.ElementAtOrDefault(ann.PageIndex);
+        var nativeIds = page?.Annotations
+            .Where(item => item.IsNativePdfTextEdit && (item.IsSelected || ReferenceEquals(item, ann)))
+            .Select(item => item.Id)
+            .Distinct(StringComparer.Ordinal)
+            .ToList() ?? new List<string>();
+
+        if (nativeIds.Count > 0)
         {
-            // Native text edits use a temporary annotation to host editing. Capture the
-            // original PDF state before its first geometry gesture, excluding that temporary
-            // object; reuse the same snapshot for subsequent move/resize/rotate gestures in
-            // this live edit session.
-            var tab = ViewModel.ActiveTab;
-            if (tab is not null && _nativeGestureUndoSnapshotIds.Add(ann.Id))
-                ViewModel.PushNativeTextEditUndoSnapshot(tab, ann);
+            var newIds = nativeIds.Where(id => !_nativeGestureUndoSnapshotIds.Contains(id)).ToList();
+            if (newIds.Count > 0)
+            {
+                foreach (string id in newIds)
+                    _nativeGestureUndoSnapshotIds.Add(id);
+                ViewModel.PushNativeTextEditUndoSnapshot(tab, nativeIds);
+            }
             return;
         }
 
-        // Overlay and group gestures capture one document snapshot before geometry changes.
+        // Overlay-only gestures capture one document snapshot before geometry changes.
         ViewModel.PushUndoSnapshot();
     }
 
