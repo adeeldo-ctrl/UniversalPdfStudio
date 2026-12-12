@@ -718,8 +718,12 @@ public partial class MainWindow : Window
         ViewModel.StatusMessage = _reduceMotion
             ? "Reduced motion enabled for this session."
             : "Workspace animations enabled.";
+        bool accessibilityAlreadyActive = NavAccessibility.IsChecked == true;
         NavAccessibility.IsChecked = true;
-        ShowLandingWorkspace("Accessibility");
+        // The Checked event performs the workspace transition when changing tabs.
+        // Rebuild directly only when Accessibility was already selected.
+        if (accessibilityAlreadyActive)
+            ShowLandingWorkspace("Accessibility");
     }
 
     private void StartReviewTool(RadioButton tool)
