@@ -704,6 +704,24 @@ public partial class MainWindow : Window
             return;
         }
 
+        // Route arrow nudging at window level as well as canvas level. This keeps
+        // selected objects movable when focus is on a toolbar, ribbon, or inspector.
+        if (!hasTextFocus && (modifiers & (ModifierKeys.Control | ModifierKeys.Alt)) == 0 &&
+            key is Key.Left or Key.Right or Key.Up or Key.Down &&
+            ViewModel.ActiveTab?.SelectedAnnotation is { } selected)
+        {
+            var selectedCanvas = FindVisualChildren<Controls.PdfPageCanvas>(PagesItemsControl)
+                .FirstOrDefault(canvas =>
+                    canvas.DataContext is PdfPageViewModel page &&
+                    page.PageIndex == selected.PageIndex &&
+                    ReferenceEquals(canvas.SelectedAnnotation, selected));
+            if (selectedCanvas?.NudgeSelectedAnnotation(key, (modifiers & ModifierKeys.Shift) != 0) == true)
+            {
+                e.Handled = true;
+                return;
+            }
+        }
+
         if ((modifiers & ModifierKeys.Control) != 0)
         {
             // Save is intentionally available while an inline editor or formatting field has
