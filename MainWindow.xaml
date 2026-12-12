@@ -662,6 +662,9 @@
             <ScrollViewer x:Name="PageScrollViewer" Grid.Column="1" Background="{DynamicResource BgCanvasBrush}"
                           HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
                           PreviewMouseWheel="PageScrollViewer_PreviewMouseWheel"
+                          PreviewMouseLeftButtonDown="PageScrollViewer_PreviewMouseLeftButtonDown"
+                          PreviewMouseMove="PageScrollViewer_PreviewMouseMove"
+                          PreviewMouseLeftButtonUp="PageScrollViewer_PreviewMouseLeftButtonUp"
                           SizeChanged="PageScrollViewer_SizeChanged">
                 <ItemsControl x:Name="PagesItemsControl" ItemsSource="{Binding ActiveTab.Pages}" Margin="16">
                     <ItemsControl.ItemTemplate>
