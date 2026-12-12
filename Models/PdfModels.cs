@@ -155,6 +155,7 @@ public sealed class PageAnnotation : ObservableObject
     private string _fillColorHex = "#00000000";
     private double _strokeThickness = 2;
     private double _opacity = 1.0;
+    private double _rotationDegrees;
     private byte[]? _imageBytes;
     private string _backgroundColorHex = "#FFFFFFFF";
     private bool _isDeletedReplacement;
@@ -188,6 +189,7 @@ public sealed class PageAnnotation : ObservableObject
     public string FillColorHex { get => _fillColorHex; set => SetProperty(ref _fillColorHex, value); }
     public double StrokeThickness { get => _strokeThickness; set => SetProperty(ref _strokeThickness, Math.Clamp(value, 0.5, 24)); }
     public double Opacity { get => _opacity; set => SetProperty(ref _opacity, Math.Clamp(value, 0.05, 1.0)); }
+    public double RotationDegrees { get => _rotationDegrees; set => SetProperty(ref _rotationDegrees, Math.Clamp(value, -180, 180)); }
     public byte[]? ImageBytes { get => _imageBytes; set => SetProperty(ref _imageBytes, value); }
     public string BackgroundColorHex { get => _backgroundColorHex; set => SetProperty(ref _backgroundColorHex, value); }
     public bool IsDeletedReplacement { get => _isDeletedReplacement; set => SetProperty(ref _isDeletedReplacement, value); }
@@ -222,6 +224,7 @@ public sealed class PageAnnotation : ObservableObject
         FillColorHex = FillColorHex,
         StrokeThickness = StrokeThickness,
         Opacity = Opacity,
+        RotationDegrees = RotationDegrees,
         ImageBytes = ImageBytes?.ToArray(),
         InkPoints = [.. InkPoints],
         BackgroundColorHex = BackgroundColorHex,
