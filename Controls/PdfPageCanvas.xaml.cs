@@ -557,9 +557,14 @@ public partial class PdfPageCanvas : UserControl
 
             double startLeft = left, startTop = top, startWidth = width, startHeight = height;
             Dictionary<PageAnnotation, Rect> origins = [];
+            double pendingGroupX = 0, pendingGroupY = 0;
+            double appliedGroupX = 0, appliedGroupY = 0;
+            bool groupResizeSnapshotRequested = false;
             handle.DragStarted += (_, _) =>
             {
-                if (selected.Count > 0) AnnotationGestureStarted?.Invoke(selected[0]);
+                pendingGroupX = pendingGroupY = 0;
+                appliedGroupX = appliedGroupY = 0;
+                groupResizeSnapshotRequested = false;
                 startLeft = selected.Min(item => item.X);
                 startTop = selected.Min(item => item.Y);
                 startWidth = selected.Max(item => item.X + item.Width) - startLeft;
@@ -569,9 +574,23 @@ public partial class PdfPageCanvas : UserControl
             };
             handle.DragDelta += (_, e) =>
             {
+                pendingGroupX += e.HorizontalChange;
+                pendingGroupY += e.VerticalChange;
+                if (!groupResizeSnapshotRequested &&
+                    pendingGroupX * pendingGroupX + pendingGroupY * pendingGroupY < 9)
+                    return;
+                if (!groupResizeSnapshotRequested)
+                {
+                    if (selected.Count > 0) AnnotationGestureStarted?.Invoke(selected[0]);
+                    groupResizeSnapshotRequested = true;
+                }
                 double scale = Math.Max(0.1, Zoom);
-                double dx = e.HorizontalChange / scale;
-                double dy = e.VerticalChange / scale;
+                double totalX = pendingGroupX / scale;
+                double totalY = pendingGroupY / scale;
+                double dx = totalX - appliedGroupX;
+                double dy = totalY - appliedGroupY;
+                appliedGroupX = totalX;
+                appliedGroupY = totalY;
                 double newLeft = startLeft, newTop = startTop;
                 double newRight = startLeft + startWidth, newBottom = startTop + startHeight;
 
@@ -594,6 +613,7 @@ public partial class PdfPageCanvas : UserControl
             };
             handle.DragCompleted += (_, _) =>
             {
+                if (!groupResizeSnapshotRequested) return;
                 foreach (var item in selected)
                     AnnotationChanged?.Invoke(item);
                 RebuildAnnotationLayer();
@@ -818,15 +838,45 @@ public partial class PdfPageCanvas : UserControl
                     BorderThickness = new Thickness(0.8),
                     ToolTip = isLineLike ? "Drag endpoint" : "Resize object"
                 };
-                handle.DragStarted += (_, _) => AnnotationGestureStarted?.Invoke(ann);
+                double pendingResizeX = 0;
+                double pendingResizeY = 0;
+                double appliedResizeX = 0;
+                double appliedResizeY = 0;
+                bool resizeSnapshotRequested = false;
+                handle.DragStarted += (_, _) =>
+                {
+                    pendingResizeX = pendingResizeY = 0;
+                    appliedResizeX = appliedResizeY = 0;
+                    resizeSnapshotRequested = false;
+                };
                 handle.DragDelta += (_, e) =>
                 {
-                    // Thumb deltas are reported in rendered DIPs. Convert them back to
-                    // PDF page points so resize speed stays identical at every zoom level.
+                    // Wait for a deliberate movement before changing geometry or creating
+                    // an undo entry. Accumulate the initial sub-threshold deltas so no
+                    // movement is lost when the threshold is crossed.
+                    pendingResizeX += e.HorizontalChange;
+                    pendingResizeY += e.VerticalChange;
+                    if (!resizeSnapshotRequested &&
+                        pendingResizeX * pendingResizeX + pendingResizeY * pendingResizeY < 9)
+                        return;
+                    if (!resizeSnapshotRequested)
+                    {
+                        AnnotationGestureStarted?.Invoke(ann);
+                        resizeSnapshotRequested = true;
+                    }
+
                     double scale = Math.Max(0.1, Zoom);
-                    resize(e.HorizontalChange / scale, e.VerticalChange / scale);
+                    double totalX = pendingResizeX / scale;
+                    double totalY = pendingResizeY / scale;
+                    resize(totalX - appliedResizeX, totalY - appliedResizeY);
+                    appliedResizeX = totalX;
+                    appliedResizeY = totalY;
                 };
-                handle.DragCompleted += (_, _) => AnnotationChanged?.Invoke(ann);
+                handle.DragCompleted += (_, _) =>
+                {
+                    if (resizeSnapshotRequested)
+                        AnnotationChanged?.Invoke(ann);
+                };
                 Panel.SetZIndex(handle, 20);
                 host.Children.Add(handle);
             }
