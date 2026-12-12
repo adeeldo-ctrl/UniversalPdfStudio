@@ -54,6 +54,10 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 
 - [ ] Edit PDF ribbon retains an obvious Exit Editing / Close control; Escape exits Edit PDF and handles pending edits with the correct save/discard prompt.
 - [ ] Verify Cancel only discards the active inline text edit and does not accidentally exit the workspace or commit it.
+- [ ] Edit a native PDF text object and change a short word: confirm only that text object changes; neighbouring text, images, lines, and page coordinates remain unchanged after save, close, and reopen.
+- [ ] Type text longer and shorter than the original: confirm the inline editor does not auto-grow, jump, reflow the page, or move neighbouring objects; the source text box keeps its original bounds unless the user explicitly drags a move/resize grip.
+- [ ] Confirm the inline editor stays attached and steady while typing, with no repeated visual flash/rebuild or caret reset; clicking elsewhere commits once, and Escape follows the documented edit-cancel/exit flow.
+- [ ] Verify the dedicated MOVE grip drags the complete text box smoothly at 50%, 100%, and 200% zoom; verify resize occurs only when the resize grip is deliberately dragged.
 - [ ] On first opening each PDF tab, automatically fit the whole page inside the available viewing area without clipping; retain manual zoom afterwards.
 - [ ] Verify Fit Page and Fit Width, zoom slider, zoom in/out, Ctrl+mouse-wheel, and page navigation work together.
 - [ ] Simulate a destination write/replace failure during Save; confirm the existing PDF remains intact and in-memory annotations/edits are not cleared.
