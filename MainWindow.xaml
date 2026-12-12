@@ -1047,7 +1047,7 @@
                                 </ListBox.ItemContainerStyle>
                                 <ListBox.ItemTemplate>
                                     <DataTemplate>
-                                        <Border x:Name="OrganizerPageCard" Width="204" Padding="10"
+                                        <Border x:Name="OrganizerPageCard" Width="204" Padding="10" Tag="OrganizerPageCard" RenderTransformOrigin="0.5,0.5"
                                                 CornerRadius="10" Background="{DynamicResource BgSurfaceBrush}"
                                                 BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
                                                 AutomationProperties.Name="{Binding PageNumber, StringFormat='PDF page {0}'}"
@@ -1087,19 +1087,26 @@
                                                     <MenuItem Header="Clear selection" Click="ClearOrganizerSelection_Click"/>
                                                 </ContextMenu>
                                             </Border.ContextMenu>
-                                            <StackPanel>
-                                                <Border Background="#FFF4F5F7" CornerRadius="5" Padding="5">
-                                                    <Image Source="{Binding ThumbnailImage}" Height="220" Stretch="Uniform"/>
-                                                </Border>
-                                                <DockPanel Margin="2,10,2,0">
-                                                    <TextBlock Text="{Binding PageNumber, StringFormat='Page {0}'}"
-                                                               FontWeight="SemiBold" FontSize="12"
-                                                               Foreground="{DynamicResource TextPrimaryBrush}"/>
-                                                    <TextBlock Text="⋮" FontSize="16" FontWeight="Bold"
-                                                               Foreground="{DynamicResource TextSecondaryBrush}"
-                                                               HorizontalAlignment="Right" ToolTip="Right-click for page actions"/>
-                                                </DockPanel>
-                                            </StackPanel>
+                                            <Grid>
+                                                <StackPanel>
+                                                    <Border Background="#FFF4F5F7" CornerRadius="5" Padding="5">
+                                                        <Image Source="{Binding ThumbnailImage}" Height="220" Stretch="Uniform"/>
+                                                    </Border>
+                                                    <DockPanel Margin="2,10,2,0">
+                                                        <TextBlock Text="{Binding PageNumber, StringFormat='Page {0}'}"
+                                                                   FontWeight="SemiBold" FontSize="12"
+                                                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                        <TextBlock Text="⋮" FontSize="16" FontWeight="Bold"
+                                                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                                                   HorizontalAlignment="Right" ToolTip="Right-click for page actions"/>
+                                                    </DockPanel>
+                                                </StackPanel>
+                                                <Border x:Name="OrganizerDropIndicator" Tag="DropIndicator" Width="5"
+                                                        HorizontalAlignment="Left" VerticalAlignment="Stretch"
+                                                        Margin="-8,0,0,0" CornerRadius="3"
+                                                        Background="{DynamicResource AccentBrush}" Opacity="0"
+                                                        IsHitTestVisible="False"/>
+                                            </Grid>
                                         </Border>
                                         <DataTemplate.Triggers>
                                             <DataTrigger Binding="{Binding RelativeSource={RelativeSource AncestorType=ListBoxItem}, Path=IsSelected}" Value="True">
