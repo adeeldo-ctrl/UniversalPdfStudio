@@ -1000,8 +1000,14 @@ public partial class PdfPageCanvas : UserControl
             IsUndoEnabled = true,
             UndoLimit = 2000,
             TextWrapping = TextWrapping.Wrap,
+            // Keep the source object's dimensions fixed while still letting users reach
+            // every character in longer replacements. Scrolling stays inside this editor
+            // and never changes the position of surrounding PDF content.
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
             Background = new SolidColorBrush(Color.FromArgb(250, 255, 255, 255)),
             BorderThickness = new Thickness(1.2),
+            ToolTip = "Edit text here. The PDF box stays in place; use the top handle to move and the corner handle to resize.",
             BorderBrush = new SolidColorBrush(Color.FromRgb(59, 130, 246)),
             Padding = new Thickness(2, 0, 2, 0),
             MinHeight = 8,
