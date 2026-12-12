@@ -81,7 +81,7 @@ No paid cloud conversion API, subscription SDK, or user-document upload service 
 
 ### C. Document workspaces
 - View PDF: page navigation, thumbnails, bookmarks where supported, search, zoom, fit modes, print.
-- Edit PDF: existing text, image, move, add text/image, shapes, highlight, signature placement, formatting, save/cancel/exit.
+- Edit PDF: existing text, image, move, add text/image, shapes, highlight, signature placement, formatting, save/cancel/exit. Inline text editing preserves the source object's page bounds while typing; long replacements remain reachable through an in-box vertical scrollbar, and moving/resizing requires deliberate drag handles. Native single-object word replacement is covered by a regression test asserting a neighbouring text object's coordinates remain unchanged. Manual visual, save/reopen, and zoom-level verification is still required.
 - Organize Pages: reorder, rotate, delete, insert blank page, insert from another PDF, extract, split, replace, duplicate, select all/range, multi-select, undo/redo.
 - Keep page order, annotations, document tabs, save state, and selection synchronized.
 
