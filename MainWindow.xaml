@@ -4,7 +4,7 @@
         xmlns:local="clr-namespace:UniversalPdfStudio"
         xmlns:controls="clr-namespace:UniversalPdfStudio.Controls"
         xmlns:models="clr-namespace:UniversalPdfStudio.Models"
-        Title="PDF EDITOR" Width="1420" Height="880" MinWidth="1050" MinHeight="660"
+        Title="PDF EDITOR" Width="1420" Height="880" MinWidth="900" MinHeight="600"
         Icon="Assets/AppIcon.ico"
         WindowStartupLocation="CenterScreen" AllowDrop="True" Drop="Window_Drop" DragOver="Window_DragOver"
         Background="{DynamicResource BgPrimaryBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
