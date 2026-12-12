@@ -116,6 +116,7 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 - [ ] On an annotation-free page, create freehand ink, rectangle, ellipse, line, arrow, highlight, underline, and strikeout with mouse drag; verify preview follows the pointer and final geometry matches the drag direction in all four directions.
 - [ ] Repeat every drawing tool while starting the gesture over an existing annotation; the underlying annotation must not swallow the drawing/placement click.
 - [ ] Select text, images, shapes, ink, stamps, sticky notes, signatures, and highlights with one click; show a clear selection outline and handles.
+- [ ] Use Ctrl+A on the focused PDF canvas to select all annotations on the current page; drag the selected group together and use Arrow/Shift+Arrow to nudge the group; press Escape to clear the group selection.
 - [ ] Drag each supported selected object to move it; verify mouse capture continues when the pointer leaves the object and movement remains aligned at 50%, 100%, 150%, and 200% zoom.
 - [ ] Resize from all eight edge/corner handles; verify minimum dimensions, page-edge clamping, and consistent page-point movement at every zoom level.
 - [ ] Resize an inline text editor with its grip and move it with its dedicated move grip; verify caret/edit session behavior and save/reopen geometry.
