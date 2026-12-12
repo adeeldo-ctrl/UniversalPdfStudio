@@ -56,6 +56,7 @@ public partial class ToolOptionsDialog : Window
     public ToolOptionsDialog(ToolDialogKind kind, int pageCount, IReadOnlyList<string>? ocrLanguages = null, string? ocrText = null, ExportImageFormat defaultImgFmt = ExportImageFormat.Png, int initialPageIndex = 0, string? ocrQualitySummary = null, IReadOnlyList<OcrWordReview>? ocrReviewWords = null)
     {
         InitializeComponent();
+        UniversalPdfStudio.Infrastructure.WindowEscapeBehavior.Attach(this);
 
         switch (kind)
         {
