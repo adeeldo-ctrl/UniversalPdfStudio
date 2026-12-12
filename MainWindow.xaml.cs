@@ -1427,6 +1427,14 @@ public partial class MainWindow : Window
             UpdateTextContextToolbar();
     }
 
+    private void PageCanvas_AnnotationGestureStarted(PageAnnotation ann)
+    {
+        // Native PDF text edits retain their dedicated object-level undo snapshot.
+        // All overlay/group gestures capture one document snapshot before geometry changes.
+        if (!ann.IsNativePdfTextEdit)
+            ViewModel.PushUndoSnapshot();
+    }
+
     private void PageCanvas_AnnotationChanged(PageAnnotation ann)
     {
         var canvas = FindVisualChildren<Controls.PdfPageCanvas>(PagesItemsControl)
