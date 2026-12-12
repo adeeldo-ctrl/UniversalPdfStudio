@@ -698,6 +698,8 @@ public partial class MainWindow : Window
             // Keep the collapsed rail fully navigable; search is temporarily hidden there.
             foreach (var item in FindVisualChildren<RadioButton>(AppNavigationSidebar))
                 item.Visibility = Visibility.Visible;
+            if (SidebarSearchEmptyText is not null)
+                SidebarSearchEmptyText.Visibility = Visibility.Collapsed;
             return;
         }
 
@@ -723,6 +725,11 @@ public partial class MainWindow : Window
         foreach (var heading in FindVisualChildren<TextBlock>(AppNavigationSidebar)
                      .Where(t => t.FontSize <= 10.5 && t.FontWeight == FontWeights.Bold))
             heading.Visibility = string.IsNullOrWhiteSpace(query) ? Visibility.Visible : Visibility.Collapsed;
+
+        bool hasMatches = FindVisualChildren<RadioButton>(AppNavigationSidebar)
+            .Any(item => item.Visibility == Visibility.Visible && item.IsEnabled);
+        SidebarSearchEmptyText.Visibility = !string.IsNullOrWhiteSpace(query) && !hasMatches
+            ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private static string GetSidebarSearchTerms(string label) => label switch
@@ -893,6 +900,26 @@ public partial class MainWindow : Window
         if (key == Key.Space && !hasTextFocus)
         {
             _isSpacePanKeyDown = true;
+            return;
+        }
+
+        if (key == Key.Enter && ReferenceEquals(Keyboard.FocusedElement, SidebarSearchBox))
+        {
+            var firstMatch = FindVisualChildren<RadioButton>(AppNavigationSidebar)
+                .FirstOrDefault(item => item.Visibility == Visibility.Visible && item.IsEnabled);
+            if (firstMatch is not null)
+                firstMatch.IsChecked = true;
+            else
+                ViewModel.StatusMessage = "No tools match this search. Try another word.";
+            e.Handled = true;
+            return;
+        }
+
+        if (key == Key.Escape && ReferenceEquals(Keyboard.FocusedElement, SidebarSearchBox) &&
+            !string.IsNullOrWhiteSpace(SidebarSearchBox.Text))
+        {
+            SidebarSearchBox.Clear();
+            e.Handled = true;
             return;
         }
 
