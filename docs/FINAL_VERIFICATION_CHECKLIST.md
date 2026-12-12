@@ -291,3 +291,12 @@ Run: https://github.com/adeeldo-ctrl/UniversalPdfStudio/actions/runs/48260992491
 - [ ] Confirm failures from multiple conversion engines are retained in the final error details and source Office files remain unchanged.
 
 - [ ] Document > Bookmarks: list existing outline entries with page destinations, add a bookmark to the selected page, rename/remove top-level entries, preserve nested entries, and verify Undo plus save/close/reopen in a PDF reader. Confirm unsupported action-based destinations are shown without corrupting the source.
+
+## Annotation interaction additions — 2026-12-12
+
+- [ ] Ctrl+click individual annotations to add/remove them from the current-page selection group; confirm the primary selection remains valid.
+- [ ] Drag any selected group member and confirm all selected annotations move together without selection loss.
+- [ ] Delete a multi-selection and confirm all selected annotations are removed/covered in one Undo step; Undo restores the complete group.
+- [ ] Confirm ordinary click clears an unrelated group and selects one annotation; Escape clears the group.
+- [ ] Verify group selection, movement, nudging, and deletion with mixed text, images, shapes, and replacement annotations at multiple zoom levels.
+- [ ] Verify submenu fade/scale opening in both themes and keyboard navigation; confirm menu styles do not regress.
