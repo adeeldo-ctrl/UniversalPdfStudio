@@ -574,7 +574,9 @@
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
                                     <Border Background="{DynamicResource BgSurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"
-                                            BorderThickness="1" CornerRadius="6" Padding="8" Margin="4">
+                                            BorderThickness="1" CornerRadius="6" Padding="8" Margin="4"
+                                            Tag="OrganizerPageCard" DragOver="OrganizerPageCard_DragOver"
+                                            DragLeave="OrganizerPageCard_DragLeave">
                                         <StackPanel HorizontalAlignment="Center">
                                             <Button Content="＋ Add PDF before" Tag="{Binding PageIndex}"
                                                     Style="{StaticResource SecondaryButtonStyle}" Padding="7,3"
