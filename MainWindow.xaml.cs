@@ -979,7 +979,7 @@ public partial class MainWindow : Window
                 e.Handled = true;
                 return;
             }
-            if (control && shift && key is Key.Left or Key.Right)
+            if (control && shift && (key is Key.Left or Key.Right))
             {
                 if (selectedPages.Count > 0)
                     await ViewModel.RotatePagesAsync(selectedPages, key == Key.Left ? -90 : 90);
