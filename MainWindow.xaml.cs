@@ -1450,9 +1450,11 @@ public partial class MainWindow : Window
 
     private void ReturnToViewMode()
     {
-        // Always force the complete View PDF workspace transition. Do not depend on
-        // NavEditPdf.IsChecked: keyboard Escape, the sidebar Cancel button, and the
-        // Discard path can arrive while the radio-button state is already changing.
+        // Always release temporary input state and reset every tool group before
+        // restoring the document surface. This covers Escape, sidebar Cancel, and
+        // the Discard path even if the navigation radio state is already changing.
+        ResetTransientToolInput();
+        ResetDocumentToolSelection();
         _isPdfEditMode = false;
         EditPdfRibbon.Visibility = Visibility.Collapsed;
         SetEditPdfCommandRowVisibility(Visibility.Collapsed);
