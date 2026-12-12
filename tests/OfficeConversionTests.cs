@@ -346,4 +346,49 @@ public sealed class OfficeConversionTests
         }
     }
 
+
+    [Fact]
+    public void PdfToExcelDeduplicatesRepeatedPageSelections()
+    {
+        using var sourcePdf = new PdfDocument();
+        sourcePdf.AddPage();
+        using var pdfStream = new MemoryStream();
+        sourcePdf.Save(pdfStream, false);
+        string outputPath = Path.Combine(Path.GetTempPath(), $"PdfEditor_ExcelDuplicatePages_{Guid.NewGuid():N}.xlsx");
+
+        try
+        {
+            OfficeConversionService.PdfToExcel(pdfStream.ToArray(), outputPath, new[] { 0, 0, 0 });
+            using var workbook = SpreadsheetDocument.Open(outputPath, false);
+            var sheets = workbook.WorkbookPart!.Workbook.Sheets!.Elements<Sheet>().ToList();
+            Assert.Single(sheets);
+            Assert.Equal("Page 1", sheets[0].Name?.Value);
+        }
+        finally
+        {
+            if (File.Exists(outputPath)) File.Delete(outputPath);
+        }
+    }
+
+    [Fact]
+    public void PdfToExcelRejectsSelectionWithoutValidPages()
+    {
+        using var sourcePdf = new PdfDocument();
+        sourcePdf.AddPage();
+        using var pdfStream = new MemoryStream();
+        sourcePdf.Save(pdfStream, false);
+        string outputPath = Path.Combine(Path.GetTempPath(), $"PdfEditor_ExcelInvalidPages_{Guid.NewGuid():N}.xlsx");
+
+        try
+        {
+            Assert.Throws<InvalidOperationException>(() =>
+                OfficeConversionService.PdfToExcel(pdfStream.ToArray(), outputPath, new[] { 4, -1 }));
+            Assert.False(File.Exists(outputPath));
+        }
+        finally
+        {
+            if (File.Exists(outputPath)) File.Delete(outputPath);
+        }
+    }
+
 }
