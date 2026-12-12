@@ -247,3 +247,11 @@ The changes above were committed to the feature branch through GitHub. Source-le
 ### Compact navigation behavior refinement — 13 December 2026
 
 The compact rail is now a true icon-first mode: brand text and the expandable quick-tools section are hidden while compact, the logo is centered, primary workspace destinations remain available with tooltips, and the expanded width matches the animation target. The WORK WITH FILES category caption is also suppressed in compact mode. The quick-tools panel remains available in expanded mode. Runtime visual verification is still pending.
+
+ 
+### Home and compact-navigation refinement — 13 December 2026
+
+- The collapsed app-navigation rail hides the brand copy and quick-tools group, centers the logo, retains the main workspace destinations with tooltips, and uses the same width as its expand animation.
+- Home distinguishes a first-launch empty state from a file-type filter with no matching recent/pinned entries; both guide the user to Browse files.
+- Workspace cards now use a lower minimum height for a denser, less scroll-heavy dashboard.
+- Source checks: 87 named controls, no duplicate names, 120 unique event handler references with no missing handler method names, and balanced XAML tags. No WPF build or Windows GUI test was run.
