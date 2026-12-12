@@ -152,7 +152,11 @@ public partial class ComparePdfsDialog : Window
 
     private void CancelCompare_Click(object sender, RoutedEventArgs e)
     {
-        if (_comparisonCancellation is null) return;
+        if (_comparisonCancellation is null)
+        {
+            Close();
+            return;
+        }
         CancelCompareButton.IsEnabled = false;
         CancelCompareButton.Content = "Cancelling…";
         StatusText.Text = "Stopping comparison safely…";
