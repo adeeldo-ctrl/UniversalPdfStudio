@@ -949,7 +949,8 @@ public partial class MainWindow : Window
             if (control && key == Key.D)
             {
                 if (selectedPages.Count == 1)
-                    await ViewModel.DuplicatePageAtIndexAsync(selectedPages[0]);
+                    ViewModel.ActiveTab!.CurrentPageIndex = selectedPages[0];
+                    await ViewModel.DuplicateCurrentPageAsync();
                 else
                     ViewModel.StatusMessage = "Select one page to duplicate.";
                 e.Handled = true;
