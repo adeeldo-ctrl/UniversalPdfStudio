@@ -312,3 +312,6 @@ Run: https://github.com/adeeldo-ctrl/UniversalPdfStudio/actions/runs/48260992491
 
 - [ ] Move, resize, and rotate a single overlay annotation, then Undo/Redo; confirm each gesture is one coherent history action.
 - [ ] Move and resize a multi-selection, then Undo/Redo; confirm the entire group returns together without partial history entries.
+
+- [ ] Verify submenu closing uses a matching soft fade and does not leave a popup, focus trap, or ghost menu surface behind.
+- [ ] Verify canvas help tooltip and multi-selection status guidance are readable in all three themes and do not obscure active controls.
