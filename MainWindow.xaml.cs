@@ -845,6 +845,13 @@ public partial class MainWindow : Window
             });
         }
         SidebarSearchBox.Visibility = _isAppNavigationCollapsed ? Visibility.Collapsed : Visibility.Visible;
+        SidebarBrandDetails.Visibility = _isAppNavigationCollapsed ? Visibility.Collapsed : Visibility.Visible;
+        SidebarBrandHeader.HorizontalAlignment = _isAppNavigationCollapsed
+            ? HorizontalAlignment.Center : HorizontalAlignment.Stretch;
+        SidebarBrandLogo.Margin = _isAppNavigationCollapsed
+            ? new Thickness(0) : new Thickness(0, 0, 9, 0);
+        SidebarQuickToolsPanel.Visibility = _isAppNavigationCollapsed
+            ? Visibility.Collapsed : Visibility.Visible;
         foreach (var item in new[]
         {
             NavHome, NavAllTools, NavViewPdf, NavEditPdf, NavOrganizePages, NavExportConvert, NavCreatePdf,
