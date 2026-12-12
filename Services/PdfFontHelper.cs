@@ -9,6 +9,24 @@ public static class PdfFontHelper
 {
     private static bool _initialized;
     private static readonly object LockObj = new();
+    // Windows font enumeration is relatively expensive. Cache the installed family
+    // names for this app session so OCR on multi-page scans does not repeat it for
+    // every visual style band. Restarting the app naturally refreshes the cache.
+    private static readonly Lazy<string[]> InstalledFontFamilies = new(() =>
+    {
+        try
+        {
+            return Fonts.SystemFontFamilies
+                .Select(family => family.Source)
+                .Where(name => !string.IsNullOrWhiteSpace(name))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+        }
+        catch
+        {
+            return [];
+        }
+    });
 
     public static void EnsureInitialized()
     {
@@ -67,19 +85,14 @@ public static class PdfFontHelper
             .ToList();
         if (sampleSet.Count == 0) { usedPreferredFallback = true; return preferredFamily; }
 
-        string[] candidates;
-        try
-        {
-            candidates = Fonts.SystemFontFamilies
-                .Select(family => family.Source)
-                .Prepend(preferredFamily)
-                .Where(name => !string.IsNullOrWhiteSpace(name))
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .OrderBy(name => string.Equals(name, preferredFamily, StringComparison.OrdinalIgnoreCase) ? 0 : 1)
-                .Take(160)
-                .ToArray();
-        }
-        catch
+        string[] candidates = InstalledFontFamilies.Value
+            .Prepend(preferredFamily)
+            .Where(name => !string.IsNullOrWhiteSpace(name))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(name => string.Equals(name, preferredFamily, StringComparison.OrdinalIgnoreCase) ? 0 : 1)
+            .Take(160)
+            .ToArray();
+        if (candidates.Length == 0)
         {
             usedPreferredFallback = true;
             return preferredFamily;
