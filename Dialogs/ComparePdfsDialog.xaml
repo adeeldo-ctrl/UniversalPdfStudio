@@ -44,7 +44,7 @@
         <DockPanel Grid.Row="2" Margin="0,0,0,12">
             <Button x:Name="CompareButton" Content="Compare PDFs" Click="Compare_Click"
                     Padding="18,9" FontWeight="SemiBold" IsEnabled="False"/>
-            <Button x:Name="CancelCompareButton" Content="Cancel" Click="CancelCompare_Click"
+            <Button x:Name="CancelCompareButton" Content="Cancel" IsCancel="True" Click="CancelCompare_Click"
                     Padding="14,9" Margin="8,0,0,0" IsEnabled="False"/>
             <StackPanel Orientation="Horizontal" Margin="18,0,0,0" VerticalAlignment="Center">
                 <TextBlock Text="Difference sensitivity" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}"/>
