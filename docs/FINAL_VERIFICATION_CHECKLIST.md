@@ -112,6 +112,20 @@ This checklist is a release gate, not permission to build. Do not start a Releas
 - [ ] Test redaction against text extraction, copy/paste, search, and rendered output to confirm content is actually removed.
 - [ ] Confirm unsupported/encrypted/malformed documents receive accurate capability messages.
 
+## Mouse, drawing, selection, and keyboard interaction
+- [ ] On an annotation-free page, create freehand ink, rectangle, ellipse, line, arrow, highlight, underline, and strikeout with mouse drag; verify preview follows the pointer and final geometry matches the drag direction in all four directions.
+- [ ] Repeat every drawing tool while starting the gesture over an existing annotation; the underlying annotation must not swallow the drawing/placement click.
+- [ ] Select text, images, shapes, ink, stamps, sticky notes, signatures, and highlights with one click; show a clear selection outline and handles.
+- [ ] Drag each supported selected object to move it; verify mouse capture continues when the pointer leaves the object and movement remains aligned at 50%, 100%, 150%, and 200% zoom.
+- [ ] Resize from all eight edge/corner handles; verify minimum dimensions, page-edge clamping, and consistent page-point movement at every zoom level.
+- [ ] Resize an inline text editor with its grip and move it with its dedicated move grip; verify caret/edit session behavior and save/reopen geometry.
+- [ ] Verify line/arrow endpoint handles preserve correct direction when dragging either endpoint past the opposite endpoint.
+- [ ] Verify mouse wheel zoom, Ctrl+wheel zoom, space+drag pan, and fit-page/fit-width do not interfere with drawing or object selection.
+- [ ] With an object selected and focus outside text-entry controls, use arrow keys for 1-point movement and Shift+Arrow for 10-point movement; verify movement is bounded by page edges.
+- [ ] Verify Delete/Backspace, Escape, Ctrl+Z, and Ctrl+Y behave consistently for selected annotations without deleting PDF page content or losing unsaved text.
+- [ ] Verify selection, drawing, moving, resizing, and keyboard movement work on every page and after switching tabs/workspaces; no stale selection or pointer capture may leak between pages.
+- [ ] Verify mouse/keyboard shortcuts are discoverable in tooltips or the relevant toolbar and that drawing previews remain responsive during long strokes.
+
 ## Final release gate
 
 - [ ] Complete all planned feature implementation and consolidated verification.
