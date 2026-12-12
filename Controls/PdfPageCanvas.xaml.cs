@@ -702,9 +702,55 @@ public partial class PdfPageCanvas : UserControl
                 return;
             }
 
-            AnnotationSelected?.Invoke(ann);
-            // A single click on a text annotation selects it and continues into the
-            // common drag handler below, so Select mode supports mouse movement too.
+            // Ctrl+click toggles an individual annotation in the current page's group.
+            // Suppress per-item visual rebuilds until the primary selection is updated.
+            if ((Keyboard.Modifiers & ModifierKeys.Control) != 0 && ActiveTool == ToolMode.Select)
+            {
+                _isUpdatingGroupSelection = true;
+                try
+                {
+                    if (ann.IsSelected)
+                    {
+                        ann.IsSelected = false;
+                        _groupSelection.Remove(ann);
+                    }
+                    else
+                    {
+                        ann.IsSelected = true;
+                        _groupSelection.Add(ann);
+                    }
+                }
+                finally
+                {
+                    _isUpdatingGroupSelection = false;
+                }
+
+                PageAnnotation? primary = _groupSelection.FirstOrDefault();
+                AnnotationSelected?.Invoke(primary!);
+                RebuildAnnotationLayer();
+                if (primary is null) return;
+            }
+            else
+            {
+                // A normal click starts a fresh single selection unless the clicked item
+                // is already part of a multi-selection group.
+                if (!ann.IsSelected && _groupSelection.Count > 0)
+                {
+                    _isUpdatingGroupSelection = true;
+                    try
+                    {
+                        foreach (var selected in _groupSelection)
+                            selected.IsSelected = false;
+                        _groupSelection.Clear();
+                    }
+                    finally
+                    {
+                        _isUpdatingGroupSelection = false;
+                    }
+                }
+                AnnotationSelected?.Invoke(ann);
+            }
+            // A single click selects and continues into the common drag handler.
 
             if (ActiveTool is not (ToolMode.Select or ToolMode.MoveContent)) return;
 
