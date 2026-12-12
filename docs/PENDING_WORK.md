@@ -189,3 +189,6 @@ Commit: `26672695807cffd50c47465110f06b1a20d02969`.
 - Per-file failures are recorded without stopping later files; cancellation is checked between files and before writing each result; progress reports completed count and current filename.
 - Added regression tests for source preservation, all-page rotation, duplicate input handling, progress reporting, and continuing after a missing-file failure.
 - This is the processing layer only. Batch workspace UI, file queue, operation settings, progress/cancel controls, and Windows acceptance remain pending.
+
+
+- Batch processing now also supports applying a supplied enabled text/image watermark through the existing tagged-watermark engine, preserving editability/removal metadata rather than flattening it into the source page.
