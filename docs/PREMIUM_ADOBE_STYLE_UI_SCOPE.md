@@ -64,7 +64,7 @@ Every document tool must have a predictable exit path. Pressing **Escape** cance
 - [x] Keep drag-to-reorder and multi-select as the primary page arrangement workflow; accept dropped PDF files in the organizer.
 - [x] Add a visible leading/trailing insertion marker on the hovered thumbnail; pointer half determines before/after insertion, including after the final page.
 - [x] Add a lifted source-card state and a semi-transparent page preview adorner that follows the pointer during drag.
-- [x] Restore the source card with a short settle animation after a drop or cancellation; Escape cancels the drag and clears the insertion marker.
+- [x] Animate the page cards into their new grid positions after a successful reorder; restore the dragged source card with a short settle animation after a drop or cancellation. Escape cancels the drag and clears the insertion marker.
 - [x] Add edge-triggered auto-scroll while dragging through the organizer thumbnail list; respect Reduce motion for decorative lift/settle effects.
 - [x] Add contextual keyboard shortcuts: Ctrl+A select all, Delete remove, Ctrl+D duplicate one page, Ctrl+Shift+N blank page, Ctrl+Shift+I insert PDF, Ctrl+Shift+E extract, and Ctrl+Shift+Left/Right rotate.\n- [x] Add clear live selection feedback, empty-selection recovery text, and accessible page-card names/help text for assistive technology.
 - [x] Add service-level regression coverage for multi-page reorder order, blank-page insertion at a requested index, source-byte immutability, and invalid reorder maps.\n- [ ] Add deeper view-model regression coverage for context-menu target selection, multi-page annotation/page-index integrity, and end-to-end insert-before/after workflows.
