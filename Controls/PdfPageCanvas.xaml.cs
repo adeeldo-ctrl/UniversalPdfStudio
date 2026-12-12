@@ -633,7 +633,11 @@ public partial class PdfPageCanvas : UserControl
             Width = ann.Width,
             Height = ann.Height,
             Cursor = ActiveTool == ToolMode.EditContent ? Cursors.IBeam :
-                ActiveTool == ToolMode.MoveContent ? Cursors.SizeAll : Cursors.Arrow,
+                ActiveTool == ToolMode.MoveContent || isSelected ? Cursors.SizeAll :
+                ActiveTool == ToolMode.Select ? Cursors.Hand : Cursors.Arrow,
+            ToolTip = ann.IsTextType
+                ? "Click to select • Drag to move • Double-click to edit • Drag blue handles to resize"
+                : "Click to select • Drag to move • Drag blue handles to resize • Green handle to rotate",
             Background = Brushes.Transparent
         };
 
@@ -702,8 +706,10 @@ public partial class PdfPageCanvas : UserControl
                 };
                 double rotationStart = ann.RotationDegrees;
                 double pointerStartAngle = 0;
+                bool rotationSnapshotRequested = false;
                 rotationHandle.DragStarted += (_, _) =>
                 {
+                    rotationSnapshotRequested = false;
                     Point center = new(ann.X + ann.Width / 2, ann.Y + ann.Height / 2);
                     Point pointer = Mouse.GetPosition(AnnotationLayer);
                     pointerStartAngle = Math.Atan2(pointer.Y - center.Y, pointer.X - center.X) * 180 / Math.PI;
@@ -711,6 +717,11 @@ public partial class PdfPageCanvas : UserControl
                 };
                 rotationHandle.DragDelta += (_, _) =>
                 {
+                    if (!rotationSnapshotRequested)
+                    {
+                        AnnotationGestureStarted?.Invoke(ann);
+                        rotationSnapshotRequested = true;
+                    }
                     Point center = new(ann.X + ann.Width / 2, ann.Y + ann.Height / 2);
                     Point pointer = Mouse.GetPosition(AnnotationLayer);
                     double pointerAngle = Math.Atan2(pointer.Y - center.Y, pointer.X - center.X) * 180 / Math.PI;
@@ -762,8 +773,10 @@ public partial class PdfPageCanvas : UserControl
             {
                 AddGeometryHandle(horizontal, vertical, cursor, (dx, dy) =>
                 {
-                    double minWidth = ann.IsTextType ? 160 : 12;
-                    double minHeight = ann.IsTextType ? 30 : 12;
+                    // Keep resize usable for small native PDF text runs too. A fixed 160×30
+                    // minimum made short labels jump larger as soon as a handle was dragged.
+                    double minWidth = ann.IsTextType ? Math.Min(24, Math.Max(8, ann.Width)) : 12;
+                    double minHeight = ann.IsTextType ? Math.Min(12, Math.Max(8, ann.Height)) : 12;
                     double left = ann.X, top = ann.Y, width = ann.Width, height = ann.Height;
                     if (horizontalEdge < 0)
                     {
@@ -1047,8 +1060,16 @@ public partial class PdfPageCanvas : UserControl
             ToolTip = "Resize text box (only changes when you drag this handle)"
         };
         AutomationProperties.SetName(inlineResizeGrip, "Resize text box");
+        bool inlineResizeSnapshotRequested = false;
+        inlineResizeGrip.DragStarted += (_, _) => inlineResizeSnapshotRequested = false;
         inlineResizeGrip.DragDelta += (_, e) =>
         {
+            if (!inlineResizeSnapshotRequested &&
+                (Math.Abs(e.HorizontalChange) > 1.5 || Math.Abs(e.VerticalChange) > 1.5))
+            {
+                AnnotationGestureStarted?.Invoke(ann);
+                inlineResizeSnapshotRequested = true;
+            }
             double scale = Math.Max(0.1, Zoom);
             ann.Width = Math.Clamp(ann.Width + e.HorizontalChange / scale, 8, Math.Max(8, (_vm?.WidthPt ?? 612) - ann.X));
             ann.Height = Math.Clamp(ann.Height + e.VerticalChange / scale, 8, Math.Max(8, (_vm?.HeightPt ?? 792) - ann.Y));
@@ -1084,8 +1105,10 @@ public partial class PdfPageCanvas : UserControl
         Point moveStart = default;
         double moveOriginX = ann.X;
         double moveOriginY = ann.Y;
+        bool inlineMoveSnapshotRequested = false;
         inlineMoveGrip.DragStarted += (_, _) =>
         {
+            inlineMoveSnapshotRequested = false;
             moveStart = Mouse.GetPosition(AnnotationLayer);
             moveOriginX = ann.X;
             moveOriginY = ann.Y;
@@ -1095,6 +1118,12 @@ public partial class PdfPageCanvas : UserControl
             // Read the pointer in page coordinates, not screen pixels. This keeps movement
             // consistent at every zoom level and avoids the jumpy feel of raw Thumb deltas.
             Point current = Mouse.GetPosition(AnnotationLayer);
+            if (!inlineMoveSnapshotRequested &&
+                (Math.Abs(current.X - moveStart.X) > 1.5 || Math.Abs(current.Y - moveStart.Y) > 1.5))
+            {
+                AnnotationGestureStarted?.Invoke(ann);
+                inlineMoveSnapshotRequested = true;
+            }
             ann.X = Math.Clamp(moveOriginX + current.X - moveStart.X, 0,
                 Math.Max(0, (_vm?.WidthPt ?? 612) - ann.Width));
             ann.Y = Math.Clamp(moveOriginY + current.Y - moveStart.Y, 0,
