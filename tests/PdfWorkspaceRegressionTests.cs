@@ -60,6 +60,40 @@ public sealed class PdfWorkspaceRegressionTests
     }
 
     [Fact]
+    public void BatchWatermark_UsesExistingWatermarkEngineAndPreservesSource()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "PdfEditorBatchTests", Guid.NewGuid().ToString("N"));
+        string output = Path.Combine(root, "output");
+        Directory.CreateDirectory(root);
+        try
+        {
+            string sourcePath = Path.Combine(root, "source.pdf");
+            byte[] source = CreatePdf(200, 220);
+            File.WriteAllBytes(sourcePath, source);
+            var watermark = new WatermarkConfig
+            {
+                Name = "Batch test watermark",
+                Text = "BATCH COPY",
+                IsEnabled = true,
+                PageScope = WatermarkPageScope.AllPages
+            };
+
+            var result = Assert.Single(BatchPdfService.ProcessFiles(
+                new[] { sourcePath }, output,
+                new BatchPdfOptions(BatchPdfOperation.Watermark, Watermark: watermark)));
+
+            Assert.True(result.Succeeded, result.Error);
+            Assert.True(File.Exists(result.OutputPath));
+            Assert.Equal(source, File.ReadAllBytes(sourcePath));
+            Assert.Single(WatermarkService.ReadWatermarks(File.ReadAllBytes(result.OutputPath!)));
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
     public void BatchRotate_IsolatesMissingFileAndDoesNotStopFollowingFiles()
     {
         string root = Path.Combine(Path.GetTempPath(), "PdfEditorBatchTests", Guid.NewGuid().ToString("N"));
