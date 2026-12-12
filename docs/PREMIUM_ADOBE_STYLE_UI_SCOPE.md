@@ -53,6 +53,20 @@ Every document tool must have a predictable exit path. Pressing **Escape** cance
 - [ ] Confirm destructive operations and make their scope explicit before applying.
 - [ ] Preserve page order, page boxes, bookmarks, and document integrity wherever supported.
 
+### Organize Pages — dedicated Adobe-style interaction redesign
+- [x] Remove the large, crowded Organize Pages command-button strip from the workspace header.
+- [x] Remove the per-thumbnail **Before** and **After** buttons; page cards are now clean and focused on the preview and page number.
+- [x] Make the thumbnail itself the main interaction surface, with a right-click context menu for page-specific actions.
+- [x] Add right-click actions for blank-page insertion before/after, importing another PDF before/after, duplicate, replace, rotate, crop/reset crop, resize, extract, delete, select all, and clear selection.
+- [x] Add a blank-canvas context menu for inserting a blank page or PDF at the end.
+- [x] Make right-clicking an unselected page select it before opening its menu; right-clicking a page already in a multi-selection preserves the group selection.
+- [x] Add a shared insert-at-index operation for blank pages so context-menu insertion works at the chosen position and retains undo/annotation page-index handling.
+- [x] Keep drag-to-reorder and multi-select as the primary page arrangement workflow; accept dropped PDF files in the organizer.
+- [ ] Add a visible insertion marker/preview during page dragging and refine drop placement to before/after based on the pointer's position within the target thumbnail.
+- [ ] Add keyboard shortcuts for common page operations and stronger accessibility narration for selected page ranges.
+- [ ] Add dedicated regression coverage for context-menu target selection, insert-before/after, multi-page reorder, and annotation/page-index integrity.
+- [ ] Complete runtime acceptance for selection, right-click menus, drag/drop, undo/redo, and large-document responsiveness after the user authorizes a build.
+
 ### 5. Edit PDF workspace
 - [ ] Keep Select, Edit Text, Add Text, Image, Link, and object tools grouped in a predictable contextual toolbar.
 - [ ] Show contextual formatting controls only when a compatible object is selected.
@@ -131,7 +145,7 @@ The current feature-branch implementation reuses existing PDF EDITOR capabilitie
 | 1. Global shell/navigation | Added dedicated **All Tools**, **Export & Convert**, **Compare**, **Comment & Review**, and **Accessibility** navigation entries. Improved tool-finder synonyms for common tasks and formats; search results now hide category captions for a cleaner result list. Existing collapsible sidebar and active-workspace routing are retained. |
 | 2. Home/start experience | Existing Home dashboard, open-file action, recent files, pinned files, and file-type filter retained. |
 | 3. Export & Convert | Added a prominent dedicated navigation entry that opens the existing format-card workspace. Existing PDF→Word/Excel/PowerPoint/JPEG/PNG and Word/Excel/PowerPoint/images→PDF command handlers remain the action targets; conversion engines were not refactored. |
-| 4. Organize Pages | Existing dedicated thumbnail organizer and page-operation commands retained. |
+| 4. Organize Pages | Replaced the crowded organizer command strip and per-thumbnail Before/After buttons with a clean thumbnail grid, page-specific right-click menus, blank-canvas insertion menu, right-click-aware multi-selection, and insert-at-index blank-page support. Drag-to-reorder and dropped-PDF insertion remain in place. Drag insertion affordances, targeted regression coverage, and runtime acceptance remain pending. |
 | 5. Edit PDF | Existing contextual edit workspace and seven editing-interaction improvements retained. |
 | 6. Comment/review/compare | Added a dedicated review landing page with highlight, sticky note, freehand drawing, stamp, find, and compare entry points; added a dedicated Compare navigation entry connected to the existing two-PDF comparison dialog. |
 | 7. Create/forms/protect/sign/document | All Tools hub now surfaces Create PDF, Combine Files, Forms, Protect PDF, Sign PDF, OCR, metadata, bookmarks, attachments, watermark, page numbers, image extraction, flattening, and compression through existing command handlers. |
@@ -142,7 +156,7 @@ The current feature-branch implementation reuses existing PDF EDITOR capabilitie
 | 12. Reliability/regression | Existing PDF editing regression tests and command handlers retained. Escape now clears stale tool state and window-owned transient input capture; reduced-motion navigation avoids duplicate workspace transitions. No export/conversion engine changes were made. Runtime and export regression tests have not been run in this implementation pass. |
 | 13. Acceptance/delivery | This progress report is recorded here. No build, EXE, installer, merge, or release has been generated. Final runtime acceptance remains pending user authorization. |
 
-### Commits in this UI implementation pass
+### Organize Pages interaction redesign commits\n\n- `c23d263` — replace the crowded organizer toolbar and per-page Before/After buttons with a clean page-thumbnail workspace and right-click action menus.\n- `8cbc1a5` — add right-click page selection and context-menu insertion handlers.\n- `9d9e86d` — bind page context menus to their corresponding page model.\n- `caf96bc` — support inserting blank pages at an explicit page index.\n\n### Commits in this UI implementation pass
 
 - `a3e8a977` — dedicated Export, Compare, Review, and Accessibility navigation.
 - `c706c9a` — workspace routing and task landing pages.
