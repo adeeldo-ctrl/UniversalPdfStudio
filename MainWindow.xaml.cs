@@ -1310,6 +1310,12 @@ public partial class MainWindow : Window
         }
     }
 
+    private void PageCanvas_DeleteSelectedRequested()
+    {
+        // Keep keyboard deletion identical to the toolbar command, including undo support.
+        ViewModel.DeleteSelectedAnnotation();
+    }
+
     private void PageCanvas_AnnotationSelected(PageAnnotation ann)
     {
         if (ViewModel.ActiveTab is not null)
