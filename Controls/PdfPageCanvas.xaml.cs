@@ -1046,6 +1046,7 @@ public partial class PdfPageCanvas : UserControl
             Focusable = false,
             ToolTip = "Resize text box (only changes when you drag this handle)"
         };
+        AutomationProperties.SetName(inlineResizeGrip, "Resize text box");
         inlineResizeGrip.DragDelta += (_, e) =>
         {
             double scale = Math.Max(0.1, Zoom);
@@ -1077,8 +1078,9 @@ public partial class PdfPageCanvas : UserControl
             BorderThickness = new Thickness(1.2),
             Focusable = false,
             Opacity = 0.96,
-            ToolTip = "Drag smoothly to move this text box; release to finish moving"
+            ToolTip = "MOVE — drag this handle to move the complete text box"
         };
+        AutomationProperties.SetName(inlineMoveGrip, "Move complete text box");
         Point moveStart = default;
         double moveOriginX = ann.X;
         double moveOriginY = ann.Y;
@@ -1107,6 +1109,25 @@ public partial class PdfPageCanvas : UserControl
         };
         Panel.SetZIndex(inlineMoveGrip, 101);
         host.Children.Add(inlineMoveGrip);
+
+        // Give the move handle a clear label so users do not have to guess which
+        // blue control moves the complete text box. The label never captures input.
+        var moveGripLabel = new TextBlock
+        {
+            Text = "MOVE",
+            Width = 64,
+            Height = 24,
+            Margin = new Thickness(-3, -10, 0, 0),
+            HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Top,
+            TextAlignment = TextAlignment.Center,
+            FontSize = 9,
+            FontWeight = FontWeights.Bold,
+            Foreground = Brushes.White,
+            IsHitTestVisible = false
+        };
+        Panel.SetZIndex(moveGripLabel, 102);
+        host.Children.Add(moveGripLabel);
 
         void FocusEditorAtPendingCaret()
         {
