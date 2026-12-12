@@ -309,3 +309,6 @@ Run: https://github.com/adeeldo-ctrl/UniversalPdfStudio/actions/runs/48260992491
 - [ ] Ctrl+click a mixed set of annotations and resize from each side/corner of the shared group frame; confirm relative spacing is preserved and no item crosses page bounds.
 - [ ] Confirm group resize works at several zoom levels and with text, image, signature, and shape annotations; verify text retains a usable minimum size.
 - [ ] After group resize and group drag, confirm the selection frame follows the new union bounds and keyboard nudging still moves the entire group.
+
+- [ ] Move, resize, and rotate a single overlay annotation, then Undo/Redo; confirm each gesture is one coherent history action.
+- [ ] Move and resize a multi-selection, then Undo/Redo; confirm the entire group returns together without partial history entries.
