@@ -322,7 +322,7 @@ public partial class MainWindow : Window
                 AddWorkspaceCard("▦", "Organize Pages", "Reorder, rotate, crop, insert, extract, and split pages.", "Organize pages", (_, _) => NavOrganizePages.IsChecked = true);
                 AddWorkspaceCard("▧", "Create / Combine PDF", "Create a blank PDF, convert files, or merge documents.", "Create PDF", (_, _) => NavCreatePdf.IsChecked = true);
                 AddWorkspaceCard("⌕", "Scan & OCR", "Recognize scanned text and make documents searchable.", "Open OCR", (_, _) => NavScanOcr.IsChecked = true);
-                AddWorkspaceCard("⇆", "Compare PDFs", "Review differences between two PDF versions.", "Compare", ComparePdfs_Click);
+                AddWorkspaceCard("⇆", "Compare PDFs", "Review differences between two PDF versions.", "Compare", (_, _) => NavCompare.IsChecked = true);
                 AddWorkspaceCard("▤", "Comment & Review", "Highlight content and find text for document review.", "Review tools", (_, _) => NavReview.IsChecked = true);
                 AddWorkspaceCard("✍", "Sign PDF", "Create and place a visual signature.", "Sign PDF", (_, _) => NavSignPdf.IsChecked = true);
                 AddWorkspaceCard("◇", "Protect PDF", "Apply password protection and document permissions.", "Protect PDF", (_, _) => NavProtectPdf.IsChecked = true);
@@ -687,6 +687,11 @@ public partial class MainWindow : Window
                 label.Contains(query, StringComparison.OrdinalIgnoreCase)
                     ? Visibility.Visible : Visibility.Collapsed;
         }
+
+        // While filtering, remove category captions so matching tools form one clean result list.
+        foreach (var heading in FindVisualChildren<TextBlock>(AppNavigationSidebar)
+                     .Where(t => t.FontSize <= 10.5 && t.FontWeight == FontWeights.Bold))
+            heading.Visibility = string.IsNullOrWhiteSpace(query) ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private static string GetSidebarSearchTerms(string label) => label switch
