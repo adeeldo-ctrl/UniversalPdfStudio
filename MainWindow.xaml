@@ -1050,7 +1050,7 @@
                                         <Border x:Name="OrganizerPageCard" Width="204" Padding="10"
                                                 CornerRadius="10" Background="{DynamicResource BgSurfaceBrush}"
                                                 BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
-                                                AutomationProperties.Name="{Binding PageNumber, StringFormat=PDF page {0}}"
+                                                AutomationProperties.Name="{Binding PageNumber, StringFormat='PDF page {0}'}"
                                                 AutomationProperties.HelpText="Select this page. Right-click to open page actions. Use Ctrl or Shift to select multiple pages."
                                                 ContextMenuOpening="OrganizerPage_ContextMenuOpening"
                                                 DragOver="OrganizerPageCard_DragOver"
