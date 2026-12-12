@@ -87,6 +87,7 @@ public partial class PdfPageCanvas : UserControl
     private FrameworkElement? _drawPreview;
     private readonly List<Point> _inkStrokePoints = [];
     private readonly HashSet<PageAnnotation> _groupSelection = [];
+    private bool _isUpdatingGroupSelection;
     private string? _pendingInlineEditId;
     private TextBox? _activeInlineBox;
     private PageAnnotation? _activeInlineAnnotation;
@@ -108,10 +109,18 @@ public partial class PdfPageCanvas : UserControl
         if ((Keyboard.Modifiers & ModifierKeys.Control) != 0 && e.Key == Key.A && _vm is not null)
         {
             _groupSelection.Clear();
-            foreach (var item in _vm.Annotations)
+            _isUpdatingGroupSelection = true;
+            try
             {
-                item.IsSelected = true;
-                _groupSelection.Add(item);
+                foreach (var item in _vm.Annotations)
+                {
+                    item.IsSelected = true;
+                    _groupSelection.Add(item);
+                }
+            }
+            finally
+            {
+                _isUpdatingGroupSelection = false;
             }
             if (_groupSelection.Count > 0)
                 AnnotationSelected?.Invoke(_groupSelection.First());
@@ -180,24 +189,24 @@ public partial class PdfPageCanvas : UserControl
             return false;
 
         double step = fineMovement ? 10 : 1;
-        double x = ann.X;
-        double y = ann.Y;
-        switch (key)
+        double dx = key == Key.Left ? -step : key == Key.Right ? step : 0;
+        double dy = key == Key.Up ? -step : key == Key.Down ? step : 0;
+        var moving = ann.IsSelected
+            ? _vm.Annotations.Where(candidate => candidate.IsSelected).ToList()
+            : [ann];
+        if (moving.Count == 0) moving = [ann];
+
+        foreach (var item in moving)
         {
-            case Key.Left: x -= step; break;
-            case Key.Right: x += step; break;
-            case Key.Up: y -= step; break;
-            case Key.Down: y += step; break;
+            double nextX = Math.Clamp(item.X + dx, 0, Math.Max(0, _vm.WidthPt - item.Width));
+            double nextY = Math.Clamp(item.Y + dy, 0, Math.Max(0, _vm.HeightPt - item.Height));
+            if (Math.Abs(nextX - item.X) < 0.001 && Math.Abs(nextY - item.Y) < 0.001)
+                continue;
+
+            item.X = nextX;
+            item.Y = nextY;
+            AnnotationChanged?.Invoke(item);
         }
-
-        double nextX = Math.Clamp(x, 0, Math.Max(0, _vm.WidthPt - ann.Width));
-        double nextY = Math.Clamp(y, 0, Math.Max(0, _vm.HeightPt - ann.Height));
-        if (Math.Abs(nextX - ann.X) < 0.001 && Math.Abs(nextY - ann.Y) < 0.001)
-            return true;
-
-        ann.X = nextX;
-        ann.Y = nextY;
-        AnnotationChanged?.Invoke(ann);
         return true;
     }
 
@@ -264,7 +273,8 @@ public partial class PdfPageCanvas : UserControl
 
         if (e.PropertyName == nameof(PageAnnotation.IsSelected))
         {
-            RebuildAnnotationLayer();
+            if (!_isUpdatingGroupSelection)
+                RebuildAnnotationLayer();
             return;
         }
 
