@@ -344,14 +344,14 @@
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
-            <Border x:Name="AppNavigationSidebar" Grid.Column="0" Width="214"
+            <Border x:Name="AppNavigationSidebar" Grid.Column="0" Width="236"
                     Background="{DynamicResource SidebarBackgroundBrush}" Padding="10,14">
                 <DockPanel LastChildFill="True">
                     <StackPanel DockPanel.Dock="Top" Margin="4,2,4,18">
-                        <DockPanel>
-                            <Image Source="Assets/MadeByMA_Logo.png" Width="34" Height="34" Stretch="Uniform"
+                        <DockPanel x:Name="SidebarBrandHeader">
+                            <Image x:Name="SidebarBrandLogo" Source="Assets/MadeByMA_Logo.png" Width="34" Height="34" Stretch="Uniform"
                                    DockPanel.Dock="Left" Margin="0,0,9,0"/>
-                            <StackPanel VerticalAlignment="Center">
+                            <StackPanel x:Name="SidebarBrandDetails" VerticalAlignment="Center">
                                 <TextBlock Text="PDF EDITOR" Foreground="{DynamicResource SidebarTextBrush}"
                                            FontWeight="Bold" FontSize="14"/>
                                 <TextBlock Text="MADE BY M ADEEL" Foreground="{DynamicResource SidebarMutedBrush}"
@@ -429,6 +429,7 @@
                                 <StackPanel Orientation="Horizontal"><TextBlock Text="▧" Width="28"/><TextBlock Text="Combine Files"/></StackPanel>
                             </RadioButton>
 
+                            <StackPanel x:Name="SidebarQuickToolsPanel">
                             <TextBlock Text="QUICK TOOLS" Foreground="{DynamicResource SidebarMutedBrush}"
                                        FontSize="10" FontWeight="Bold" Margin="12,20,0,8"/>
                             <Button Content="↶  Cancel Edit Mode" Style="{StaticResource SidebarUtilityButtonStyle}"
@@ -521,6 +522,7 @@
                                     <Button Content="Images → PDF" Style="{StaticResource SidebarUtilityButtonStyle}" Click="ImagesToPdf_Click" HorizontalContentAlignment="Left"/>
                                 </StackPanel>
                             </Expander>
+                            </StackPanel>
 
                             <TextBlock Text="ADVANCED TOOLS" Foreground="{DynamicResource SidebarMutedBrush}"
                                        FontSize="10" FontWeight="Bold" Margin="12,20,0,8"/>
