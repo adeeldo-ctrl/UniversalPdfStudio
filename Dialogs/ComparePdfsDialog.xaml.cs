@@ -344,8 +344,12 @@ public partial class ComparePdfsDialog : Window
     {
         static string Cell(string? value)
         {
-            string safe = value ?? string.Empty;
-            return "\"" + safe.Replace("\"", "\"\"").Replace("\r", " ").Replace("\n", " ") + "\"";
+            string safe = (value ?? string.Empty).Replace("\r", " ").Replace("\n", " ");
+            // PDF text is untrusted input. Prevent spreadsheet formula execution when
+            // a report is opened in Excel or another CSV-aware spreadsheet application.
+            if (safe.Length > 0 && safe[0] is '=' or '+' or '-' or '@' or '\\t')
+                safe = "'" + safe;
+            return "\"" + safe.Replace("\"", "\"\"") + "\"";
         }
 
         var report = new StringBuilder();
