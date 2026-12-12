@@ -17,6 +17,7 @@ public partial class SignatureDialog : Window
     public SignatureDialog()
     {
         InitializeComponent();
+        UniversalPdfStudio.Infrastructure.WindowEscapeBehavior.Attach(this);
         SigInkCanvas.DefaultDrawingAttributes = new DrawingAttributes
         {
             Color = Colors.Black,
