@@ -389,3 +389,18 @@ Code changes on `feature/premium-hybrid-workspaces`:
 - [x] Ensure rotation and inline text move/resize gestures request undo snapshots before changing geometry.
 - [x] Avoid fixed large minimum dimensions that made small native text objects jump larger during resize.
 - [ ] Complete real GUI testing of mouse smoothness, caret placement, flicker, zoom scaling, group operations, Undo/Redo, and save/reopen. No build or runtime verification has been performed for this update.
+
+
+## Seven-point PDF editing usability completion — 2026-12-12
+
+The requested editing-only polish has been implemented in source on `feature/premium-hybrid-workspaces`:
+
+1. **Selection clarity:** context-sensitive select/move cursors, object help tooltips, and a labelled MOVE grip.
+2. **Mouse movement:** page-coordinate dragging, mouse capture, a deliberate 3-DIP threshold, no jitter movement, and no empty undo entry when page-edge constraints prevent movement.
+3. **Stable typing:** preserve the active inline TextBox/caret across annotation refreshes and formatting toolbar focus changes; typing never auto-resizes the source object.
+4. **Explicit transforms:** dedicated text move/resize grips, thresholded cumulative offsets, small-object-friendly resize limits, and remaining in Edit PDF mode after a text-box move.
+5. **Content isolation:** preserve neighboring objects, clip replacement text to its own bounds, and add a regression test that verifies moving one native text object leaves a neighboring text object's coordinates unchanged.
+6. **Undo/Redo:** take snapshots before real movement, resize, rotation, and arrow-key nudging; keep one coherent snapshot for group operations and avoid duplicate native-text snapshots during a live edit session.
+7. **Control polish:** page-edge clamping, zoom-aware transform deltas, no-op gesture suppression, clear resize/rotate cursors and tooltips, and documented manual acceptance scenarios.
+
+**Remaining release gate:** no build, test run, or WPF GUI session has been performed for this update. The automated native-text movement regression test has been added but is not yet executed. The seven implementation items are code-complete; visual smoothness, flicker, real mouse feel, undo/redo, and save/reopen must be confirmed in the consolidated Windows verification pass. No export/conversion code was changed and no build artifact was generated.
