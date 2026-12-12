@@ -2684,8 +2684,9 @@ public partial class MainWindow : Window
             }
 
             var oldPositions = CaptureOrganizerPagePositions();
-            await ViewModel.ReorderPagesAsync(sourceIndices, insertAt);
-            AnimateOrganizerPageReflow(oldPositions, expectedOrder);
+            bool reorderSucceeded = await ViewModel.ReorderPagesAsync(sourceIndices, insertAt);
+            if (reorderSucceeded)
+                AnimateOrganizerPageReflow(oldPositions, expectedOrder);
         }
         e.Handled = true;
     }
