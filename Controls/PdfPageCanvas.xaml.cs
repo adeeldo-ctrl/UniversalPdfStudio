@@ -79,6 +79,7 @@ public partial class PdfPageCanvas : UserControl
     public event Action<PdfPageViewModel, Point>? ImagePlacementRequested;
     public event Action<PdfPageViewModel, Point>? SignaturePlacementRequested;
     public event Action<PdfPageViewModel>? PageFocused;
+    public event Action? DeleteSelectedRequested;
 
     private PdfPageViewModel? _vm;
     private bool _isDrawing;
@@ -136,8 +137,9 @@ public partial class PdfPageCanvas : UserControl
         {
             if (_vm.Annotations.Contains(ann))
             {
-                _vm.Annotations.Remove(ann);
-                AnnotationSelected?.Invoke(null!);
+                // Delegate deletion to the document view-model so the normal undo
+                // snapshot/history path is used instead of mutating the collection here.
+                DeleteSelectedRequested?.Invoke();
                 Focus();
                 e.Handled = true;
             }
