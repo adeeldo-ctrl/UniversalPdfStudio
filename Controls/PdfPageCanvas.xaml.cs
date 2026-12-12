@@ -583,8 +583,8 @@ public partial class PdfPageCanvas : UserControl
                     var origin = pair.Value;
                     item.X = newLeft + (origin.X - startLeft) * sx;
                     item.Y = newTop + (origin.Y - startTop) * sy;
-                    item.Width = Math.Max(4, origin.Width * sx);
-                    item.Height = Math.Max(4, origin.Height * sy);
+                    item.Width = Math.Max(item.IsTextType ? 160 : 12, origin.Width * sx);
+                    item.Height = Math.Max(item.IsTextType ? 30 : 12, origin.Height * sy);
                 }
             };
             handle.DragCompleted += (_, _) =>
@@ -676,7 +676,7 @@ public partial class PdfPageCanvas : UserControl
                 IsHitTestVisible = false
             });
 
-            bool hasMultiSelection = _vm?.Annotations.Count(item => item.IsSelected) > 1;
+            bool hasMultiSelection = _vm is not null && _vm.Annotations.Count(item => item.IsSelected) > 1;
             if (!hasMultiSelection)
             {
                 bool isLineLike = ann.Type is AnnotationType.ShapeLine or AnnotationType.ShapeArrow
