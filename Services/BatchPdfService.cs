@@ -7,7 +7,8 @@ public enum BatchPdfOperation
 {
     Rotate,
     AddPageNumbers,
-    Compress
+    Compress,
+    Watermark
 }
 
 public sealed record BatchPdfOptions(
@@ -22,7 +23,8 @@ public sealed record BatchPdfOptions(
     bool IncludeTotalPages = false,
     double FontSize = 10,
     PdfEditorService.PdfPageNumberPosition PageNumberPosition = PdfEditorService.PdfPageNumberPosition.BottomCenter,
-    CompressionLevel CompressionLevel = CompressionLevel.Medium);
+    CompressionLevel CompressionLevel = CompressionLevel.Medium,
+    WatermarkConfig? Watermark = null);
 
 public sealed record BatchPdfFileResult(
     string SourcePath,
@@ -86,6 +88,10 @@ public static class BatchPdfService
                         options.HeaderText, options.FooterText, options.StartingPageNumber,
                         options.DigitWidth, options.IncludeTotalPages, options.FontSize, options.PageNumberPosition),
                     BatchPdfOperation.Compress => PdfEditorService.CompressPdf(sourceBytes, options.CompressionLevel),
+                    BatchPdfOperation.Watermark when options.Watermark is { IsEnabled: true } watermark =>
+                        WatermarkService.SyncWatermarksToPdf(sourceBytes, new[] { watermark.Clone() }),
+                    BatchPdfOperation.Watermark =>
+                        throw new ArgumentException("Choose and enable a watermark before running the batch."),
                     _ => throw new ArgumentOutOfRangeException(nameof(options), "Unsupported batch operation.")
                 };
 
