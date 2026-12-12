@@ -863,15 +863,10 @@ public partial class MainWindow : Window
 
         if (key == Key.Escape)
         {
-            // Cancel an unfinished mouse drawing gesture before leaving the tool/workspace.
+            // Cancel any in-progress gesture first, then continue the same Escape action
+            // so the active tool cannot remain armed after the user asks to leave it.
             foreach (var canvas in FindVisualChildren<Controls.PdfPageCanvas>(PagesItemsControl))
-            {
-                if (canvas.CancelActiveDrawing())
-                {
-                    e.Handled = true;
-                    return;
-                }
-            }
+                canvas.CancelActiveDrawing();
 
             if (DismissOpenPopup())
             {
@@ -892,9 +887,19 @@ public partial class MainWindow : Window
             }
             else if (ViewModel.ActiveTool != ToolMode.Select)
             {
-                ViewModel.ActiveTool = ToolMode.Select;
-                ToolSelect.IsChecked = true;
+                ResetTransientToolInput();
+                ResetDocumentToolSelection();
+                if (ViewModel.ActiveTab is not null)
+                {
+                    NavViewPdf.IsChecked = true;
+                    ShowDocumentWorkspace();
+                }
+                else
+                {
+                    NavHome.IsChecked = true;
+                }
                 UpdateTextContextToolbar();
+                ViewModel.StatusMessage = "Tool closed — Select mode restored.";
             }
             else if (NavHome?.IsChecked != true)
             {
@@ -1402,6 +1407,41 @@ public partial class MainWindow : Window
     {
         if (FindName("ExitEditSidebarButton") is FrameworkElement button)
             button.Visibility = visibility;
+    }
+
+    private void ResetTransientToolInput()
+    {
+        _isSpacePanKeyDown = false;
+        _isSpacePanning = false;
+        PageScrollViewer?.ReleaseMouseCapture();
+        Mouse.OverrideCursor = null;
+
+        // Release only a capture owned by this window; never disturb another window.
+        if (Mouse.Captured is UIElement captured && IsVisualDescendantOf(captured, this))
+            Mouse.Capture(null);
+    }
+
+    private void ResetDocumentToolSelection()
+    {
+        // Clear every tool radio group (ribbon and sidebar), not just the visible button.
+        foreach (var radio in FindVisualChildren<RadioButton>(this))
+        {
+            if (radio.Tag is string tag && Enum.TryParse<ToolMode>(tag, out _))
+                radio.IsChecked = string.Equals(tag, nameof(ToolMode.Select), StringComparison.Ordinal);
+        }
+
+        ToolSelect.IsChecked = true;
+        ToolSelectText.IsChecked = false;
+        ViewModel.ActiveTool = ToolMode.Select;
+    }
+
+    private static bool IsVisualDescendantOf(DependencyObject child, DependencyObject ancestor)
+    {
+        for (DependencyObject? current = child; current is not null; current = GetKeyboardFocusParent(current))
+        {
+            if (ReferenceEquals(current, ancestor)) return true;
+        }
+        return false;
     }
 
     private void ReturnToViewMode()
