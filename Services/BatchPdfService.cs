@@ -9,7 +9,8 @@ public enum BatchPdfOperation
     AddPageNumbers,
     Compress,
     Watermark,
-    Protect
+    Protect,
+    Ocr
 }
 
 public sealed record BatchPdfOptions(
@@ -26,7 +27,8 @@ public sealed record BatchPdfOptions(
     PdfEditorService.PdfPageNumberPosition PageNumberPosition = PdfEditorService.PdfPageNumberPosition.BottomCenter,
     CompressionLevel CompressionLevel = CompressionLevel.Medium,
     WatermarkConfig? Watermark = null,
-    PdfProtectionOptions? Protection = null);
+    PdfProtectionOptions? Protection = null,
+    string? OcrLanguageTag = null);
 
 public sealed record BatchPdfFileResult(
     string SourcePath,
@@ -34,7 +36,7 @@ public sealed record BatchPdfFileResult(
     bool Succeeded,
     string? Error);
 
-public sealed record BatchPdfProgress(int Completed, int Total, string CurrentFile);
+public sealed record BatchPdfProgress(int Completed, int Total, string CurrentFile, string? Detail = null);
 
 /// <summary>
 /// Runs supported PDF operations across a list of files without modifying their sources.
@@ -132,6 +134,98 @@ public static class BatchPdfService
             }
         }
 
+        return results;
+    }
+
+    /// <summary>
+    /// Runs batch operations that may require asynchronous platform services. OCR is
+    /// performed on detected scanned pages and adds a searchable text layer; source files
+    /// are preserved and every result is written to a new collision-safe path.
+    /// </summary>
+    public static async Task<IReadOnlyList<BatchPdfFileResult>> ProcessFilesAsync(
+        IEnumerable<string> inputPaths,
+        string outputDirectory,
+        BatchPdfOptions options,
+        IProgress<BatchPdfProgress>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(inputPaths);
+        ArgumentNullException.ThrowIfNull(options);
+        if (options.Operation != BatchPdfOperation.Ocr)
+            return await Task.Run(() => ProcessFiles(inputPaths, outputDirectory, options, progress, cancellationToken), cancellationToken);
+        if (string.IsNullOrWhiteSpace(outputDirectory))
+            throw new ArgumentException("Choose an output folder.", nameof(outputDirectory));
+
+        var paths = inputPaths.Where(path => !string.IsNullOrWhiteSpace(path))
+            .Select(Path.GetFullPath).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        if (paths.Length == 0)
+            throw new ArgumentException("Add at least one PDF file to the batch.", nameof(inputPaths));
+
+        Directory.CreateDirectory(outputDirectory);
+        string outputRoot = Path.GetFullPath(outputDirectory);
+        var results = new List<BatchPdfFileResult>(paths.Length);
+        foreach (string sourcePath in paths)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            try
+            {
+                if (!File.Exists(sourcePath))
+                    throw new FileNotFoundException("The source PDF was not found.", sourcePath);
+                byte[] sourceBytes = await File.ReadAllBytesAsync(sourcePath, cancellationToken);
+                if (sourceBytes.Length == 0)
+                    throw new InvalidDataException("The source PDF is empty.");
+
+                var scannedPages = await OcrService.DetectScannedPagesAsync(sourceBytes, cancellationToken);
+                cancellationToken.ThrowIfCancellationRequested();
+                if (scannedPages.Count == 0)
+                    throw new InvalidDataException("No scanned or image-only pages were detected. This PDF may already contain selectable text.");
+
+                int totalPages = GetPageCount(sourceBytes);
+                var ocrProgress = new Progress<OcrProgressUpdate>(update =>
+                {
+                    string detail = $"{update.Stage} — page {update.CurrentPageNumber}/{update.TotalDocumentPages}, " +
+                        $"scanned pages {update.CompletedScannedPages}/{update.TotalScannedPages}, " +
+                        $"recognized words {update.RecognizedWords}";
+                    progress?.Report(new BatchPdfProgress(results.Count, paths.Length, Path.GetFileName(sourcePath), detail));
+                });
+                var ocr = await OcrService.RunOcrAsync(
+                    sourceBytes,
+                    scannedPages,
+                    languageTag: options.OcrLanguageTag,
+                    visibleEditableText: false,
+                    progress: ocrProgress,
+                    totalDocumentPages: totalPages,
+                    cancellationToken: cancellationToken);
+
+                cancellationToken.ThrowIfCancellationRequested();
+                string outputPath = CreateUniqueOutputPath(outputRoot, Path.GetFileNameWithoutExtension(sourcePath), "ocr");
+                try
+                {
+                    await using var output = new FileStream(outputPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+                    await output.WriteAsync(ocr.SearchablePdfBytes, cancellationToken);
+                    await output.FlushAsync(cancellationToken);
+                    output.Flush(true);
+                }
+                catch
+                {
+                    if (File.Exists(outputPath)) File.Delete(outputPath);
+                    throw;
+                }
+                results.Add(new BatchPdfFileResult(sourcePath, outputPath, true, null));
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                results.Add(new BatchPdfFileResult(sourcePath, null, false, ex.Message));
+            }
+            finally
+            {
+                progress?.Report(new BatchPdfProgress(results.Count, paths.Length, Path.GetFileName(sourcePath)));
+            }
+        }
         return results;
     }
 
