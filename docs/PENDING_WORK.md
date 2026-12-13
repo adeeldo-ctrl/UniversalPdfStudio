@@ -235,3 +235,13 @@ Commits: `65e051b6347a77b682c56ceee2c4dd2f859bc245` (XAML), `91d6c7ab7ee864b40f8
 - Source-level checks only. No WPF build, automated test run, or Windows GUI acceptance was performed.
 
 Commits: `c69c015038bc901e255df2055d554d183e559508` (search matching and group state), `724ba6442f04adb321afab1e4feb95cbfc16a5d1` (compact-rail restoration).
+
+
+## Home recent-file recovery refinement (13 December 2026)
+
+- Home's recent and pinned lists now retain saved file paths even when the file is no longer present at its previous location.
+- This allows the existing Home metadata/recovery UI to explain that a file was moved or deleted and lets the user remove the stale entry, rather than silently dropping it on application startup.
+- Newly recorded/opened files are still required to exist; this change only preserves previously saved entries for recovery.
+- Source-only change; persistence and Windows GUI behavior remain pending final acceptance.
+
+Commit: `78f13e1dba04d223cfb6abe2767ec33d07571576`.
