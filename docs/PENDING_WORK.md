@@ -318,3 +318,5 @@ Commit: `3c28f023e89115ac0ef0887070e1687dfc02cf63`.
 - No test execution, compilation, or Windows GUI verification was performed.
 
 Commit: `bca8a2e197fbb2a48f2afc53ce8e57d2f1316ce0`.
+- The OCR dialog now explains the right-to-left fallback before users choose visible reconstruction, and the Edit PDF automatic-OCR completion status reports when RTL text was kept searchable-only.
+- Follow-up UI commits: `04771e2ca020b6309c4c4e021ade0ee2639abd71` and `6d08b1b9bee6bd659dc3cca96b01886c052b3b75`.
