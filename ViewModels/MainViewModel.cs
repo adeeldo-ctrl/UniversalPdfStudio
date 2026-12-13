@@ -899,7 +899,6 @@ public sealed class MainViewModel : ObservableObject
 
     public void CloseTab(PdfDocumentTab tab)
     {
-        CancelTabRendering(tab);
         if (tab.IsDirty)
         {
             var res = MessageBox.Show(
@@ -916,6 +915,7 @@ public sealed class MainViewModel : ObservableObject
             }
         }
 
+        CancelTabRendering(tab);
         int idx = Tabs.IndexOf(tab);
         Tabs.Remove(tab);
         if (Tabs.Count > 0)
