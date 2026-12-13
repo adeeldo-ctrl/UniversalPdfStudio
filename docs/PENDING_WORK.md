@@ -15,6 +15,21 @@ This is the consolidated working list. It groups the unchecked items in the UI s
 - Use free/local resources where practical. Do not claim a feature is complete without source evidence and appropriate verification.
 - One consolidated test/build pass only after implementation is complete and the user authorizes it.
 
+## Performance and stability implementation
+
+Reviewed and updated 13 December 2026:
+- [x] Render only the current/visible PDF pages plus a one-page buffer instead of rasterizing every page during document reload.
+- [x] Generate thumbnails on demand in a bounded window around the current page.
+- [x] Limit concurrent PDF rasterization globally to two operations.
+- [x] Cancel queued/offscreen rendering when switching tabs, reloading a document, or closing a tab; reject results for replaced page models/document bytes.
+- [x] Release full-resolution page images and distant thumbnails outside the retained viewport windows.
+- [x] Bound undo and redo history to 25 snapshots and 64 MiB per stack (one newest snapshot is retained even if it alone exceeds the budget).
+- [ ] Replace the main page host with a genuinely virtualized WPF items host. This needs Windows interaction/regression verification because page canvases host live text editors, pointer gestures, and selection state; the current host still creates page containers for all pages.
+- [ ] Profile real RAM/CPU use and run long-document/multi-tab stress tests on Windows. Source changes alone cannot confirm the hang is eliminated.
+- [ ] Account for per-tab discard-baseline snapshots and active PDF bytes in total memory budgeting.
+
+Implementation commits: `0d00128`, `129720e`, `feff615`, `b2047cf`, `bd4f3ac`, `c3d5881`. No build or runtime verification was performed.
+
 ## UI work
 
 ### 1. Navigation and application shell
