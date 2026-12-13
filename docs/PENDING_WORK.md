@@ -301,3 +301,11 @@ Commit: `82371e163b08511ce2d4982271363a65dcfb007b`.
 - The batch status now reports OCR stage, current document page, detected-page progress, and recognized-word count. Per-file failures remain isolated; cancellation is checked during detection/OCR and before output writing; source files remain unchanged.
 - Important limitations: visible-text reconstruction is optional and approximate; font matching, baseline placement, RTL/complex-script shaping, columns, tables, and scan artifacts may not reproduce the source exactly. It is not a promise of same-font recovery. OCR quality depends on installed Windows language packs and scan quality. Review output before relying on it.
 - Added regression tests for the empty-input failure path/source preservation, async-only API contract, and editable-reconstruction option binding. The OCR path has not been compiled, executed, or validated against real scanned/mixed-language PDFs; the tests are authored but have not been run.
+
+### Recent-file history correctness refinement
+
+- External file paths are now added to Recent only after the corresponding PDF is successfully opened or converted. A cancelled Office-fallback confirmation or a failed conversion no longer leaves an entry that looks like a successfully opened document.
+- Successfully opened existing PDF tabs still refresh their recent-file entry; converted image inputs and Office source files are recorded after the output PDF has been created and opened.
+- Source-only review; automated tests, compilation, and Windows GUI acceptance remain pending.
+
+Commit: `3c28f023e89115ac0ef0887070e1687dfc02cf63`.
