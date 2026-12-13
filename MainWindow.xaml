@@ -714,7 +714,8 @@
                           PreviewMouseLeftButtonDown="PageScrollViewer_PreviewMouseLeftButtonDown"
                           PreviewMouseMove="PageScrollViewer_PreviewMouseMove"
                           PreviewMouseLeftButtonUp="PageScrollViewer_PreviewMouseLeftButtonUp"
-                          SizeChanged="PageScrollViewer_SizeChanged">
+                          SizeChanged="PageScrollViewer_SizeChanged"
+                          ScrollChanged="PageScrollViewer_ScrollChanged">
                 <ItemsControl x:Name="PagesItemsControl" ItemsSource="{Binding ActiveTab.Pages}" Margin="16">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
