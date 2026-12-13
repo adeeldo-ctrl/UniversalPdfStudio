@@ -28,6 +28,7 @@ public sealed class MainViewModel : ObservableObject
     private readonly Dictionary<string, CancellationTokenSource> _renderCancellation = new(StringComparer.Ordinal);
     private readonly HashSet<string> _renderingPageKeys = new(StringComparer.Ordinal);
     private readonly HashSet<string> _renderingThumbnailKeys = new(StringComparer.Ordinal);
+    private readonly HashSet<PdfPageViewModel> _inspectingPages = [];
     private readonly object _renderStateLock = new();
 
     public ObservableCollection<PdfDocumentTab> Tabs { get; } = [];
@@ -778,23 +779,59 @@ public sealed class MainViewModel : ObservableObject
     private async Task EnsurePageInspectedAsync(PdfDocumentTab tab, int pageIndex)
     {
         if (pageIndex < 0 || pageIndex >= tab.Pages.Count) return;
-        var pvm = tab.Pages[pageIndex];
-        if (pvm.DetectedTextBlocks.Count > 0 || pvm.DetectedImages.Count > 0) return;
+        var page = tab.Pages[pageIndex];
+        if (page.IsInspected) return;
 
-        var (blocks, images) = await Task.Run(() => PdfInspectService.InspectPage(tab.WorkingPdfBytes, pageIndex));
-        void ApplyInspection()
+        lock (_renderStateLock)
+            if (!_inspectingPages.Add(page)) return;
+
+        try
         {
-            pvm.DetectedTextBlocks.Clear();
-            foreach (var b in blocks) pvm.DetectedTextBlocks.Add(b);
-            pvm.DetectedImages.Clear();
-            foreach (var im in images) pvm.DetectedImages.Add(im);
-        }
+            await PdfRenderGate.WaitAsync();
+            try
+            {
+                var bytesSnapshot = tab.WorkingPdfBytes;
+                var (blocks, images) = await Task.Run(() =>
+                    PdfInspectService.InspectPage(bytesSnapshot, pageIndex));
 
-        var dispatcher = Application.Current?.Dispatcher;
-        if (dispatcher is null || dispatcher.CheckAccess())
-            ApplyInspection();
-        else
-            await dispatcher.InvokeAsync(ApplyInspection);
+                if (!ReferenceEquals(bytesSnapshot, tab.WorkingPdfBytes) ||
+                    pageIndex >= tab.Pages.Count || !ReferenceEquals(page, tab.Pages[pageIndex]))
+                    return;
+
+                void ApplyInspection()
+                {
+                    if (!ReferenceEquals(bytesSnapshot, tab.WorkingPdfBytes) ||
+                        pageIndex >= tab.Pages.Count || !ReferenceEquals(page, tab.Pages[pageIndex]))
+                        return;
+
+                    page.DetectedTextBlocks.Clear();
+                    foreach (var block in blocks) page.DetectedTextBlocks.Add(block);
+                    page.DetectedImages.Clear();
+                    foreach (var image in images) page.DetectedImages.Add(image);
+                    page.IsInspected = true;
+                }
+
+                var dispatcher = Application.Current?.Dispatcher;
+                if (dispatcher is null || dispatcher.CheckAccess())
+                    ApplyInspection();
+                else
+                    await dispatcher.InvokeAsync(ApplyInspection);
+            }
+            finally
+            {
+                PdfRenderGate.Release();
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch
+        {
+            if (ReferenceEquals(ActiveTab, tab))
+                StatusMessage = $"Page {pageIndex + 1} could not be inspected. Try selecting it again.";
+        }
+        finally
+        {
+            lock (_renderStateLock) _inspectingPages.Remove(page);
+        }
     }
 
     public bool SaveActiveDocument(bool forceSaveAs = false)
