@@ -324,6 +324,7 @@ public sealed class PdfPageViewModel : ObservableObject
     private double _widthPt = 612;
     private double _heightPt = 792;
     private bool _isSelectedThumbnail;
+    private bool _isInspected;
 
     public int PageIndex { get; set; }
     public int PageNumber => PageIndex + 1;
@@ -332,6 +333,7 @@ public sealed class PdfPageViewModel : ObservableObject
     public BitmapSource? PageImage { get => _pageImage; set => SetProperty(ref _pageImage, value); }
     public BitmapSource? ThumbnailImage { get => _thumbnailImage; set => SetProperty(ref _thumbnailImage, value); }
     public bool IsSelectedThumbnail { get => _isSelectedThumbnail; set => SetProperty(ref _isSelectedThumbnail, value); }
+    public bool IsInspected { get => _isInspected; set => SetProperty(ref _isInspected, value); }
 
     public ObservableCollection<PageAnnotation> Annotations { get; } = [];
     public ObservableCollection<DetectedTextBlock> DetectedTextBlocks { get; } = [];
