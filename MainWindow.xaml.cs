@@ -129,6 +129,31 @@ public partial class MainWindow : Window
         Activated += (_, _) => ViewModel.RefreshDefaultAppStatus();
     }
 
+    private async Task<bool> ResolvePendingFormChangesAsync()
+    {
+        if (FormsWorkspacePanel?.Visibility != Visibility.Visible ||
+            !ViewModel.FormFields.Any(field => field.IsModified))
+            return true;
+
+        var choice = MessageBox.Show(
+            "There are unapplied form changes. Choose Yes to apply them to the active PDF, No to discard them, or Cancel to keep working.",
+            "Unapplied Form Changes",
+            MessageBoxButton.YesNoCancel,
+            MessageBoxImage.Warning);
+
+        if (choice == MessageBoxResult.Cancel)
+            return false;
+
+        if (choice == MessageBoxResult.No)
+        {
+            await ViewModel.LoadFormFieldsAsync();
+            return !ViewModel.FormFields.Any(field => field.IsModified);
+        }
+
+        await ViewModel.ApplyFormFieldsAsync();
+        return !ViewModel.FormFields.Any(field => field.IsModified);
+    }
+
     private async void Window_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
         if (_allowWindowClose) return;
@@ -141,6 +166,12 @@ public partial class MainWindow : Window
 
         try
         {
+            if (!await ResolvePendingFormChangesAsync())
+            {
+                ViewModel.StatusMessage = "Close cancelled because there are unapplied form changes.";
+                return;
+            }
+
             foreach (var canvas in FindVisualChildren<Controls.PdfPageCanvas>(PagesItemsControl))
                 canvas.CommitInlineTextEdit();
             await _pendingCanvasChange;
@@ -1437,10 +1468,12 @@ public partial class MainWindow : Window
     }
 
     // Tabs
-    private void TabHeader_Click(object sender, MouseButtonEventArgs e)
+    private async void TabHeader_Click(object sender, MouseButtonEventArgs e)
     {
-        if (sender is FrameworkElement { DataContext: PdfDocumentTab tab })
-            ViewModel.ActiveTab = tab;
+        if (sender is not FrameworkElement { DataContext: PdfDocumentTab tab }) return;
+        if (ReferenceEquals(ViewModel.ActiveTab, tab)) return;
+        if (!await ResolvePendingFormChangesAsync()) return;
+        ViewModel.ActiveTab = tab;
         UpdateTextContextToolbar();
     }
 
@@ -1448,6 +1481,8 @@ public partial class MainWindow : Window
     {
         e.Handled = true;
         if (sender is not Button { Tag: PdfDocumentTab tab }) return;
+        if (ReferenceEquals(ViewModel.ActiveTab, tab) && !await ResolvePendingFormChangesAsync())
+            return;
 
         // Commit any live text editor before the tab's Save / Don't Save / Cancel
         // prompt. Otherwise a just-typed change can be outside the document snapshot.
