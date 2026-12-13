@@ -2564,8 +2564,11 @@ public sealed class MainViewModel : ObservableObject
             page.DetectedImages.Clear();
         }
         await ReloadTabPagesAsync(tab, preserveAnnotations: true);
+        bool containsRightToLeftText = OcrService.ContainsRightToLeftScript(result.ExtractedText);
         StatusMessage = result.RecognizedWordCount > 0
-            ? $"Automatic OCR complete — rebuilt {result.RecognizedWordCount} words on {scannedPageIndices.Count} scanned page(s). Review the reconstructed text before saving."
+            ? containsRightToLeftText
+                ? $"Automatic OCR complete — recognized {result.RecognizedWordCount} words. Right-to-left script was kept as searchable text over the original scan because visible shaping is not yet supported; review OCR accuracy before saving."
+                : $"Automatic OCR complete — rebuilt {result.RecognizedWordCount} words on {scannedPageIndices.Count} scanned page(s). Review the reconstructed text before saving."
             : "The selected pages were scanned, but no readable text was recognized. The original page content is retained.";
         return (result.RecognizedWordCount, result.UsedFallbackFont);
     }
