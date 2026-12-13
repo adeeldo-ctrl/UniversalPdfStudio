@@ -266,3 +266,11 @@ Commits: `df45727835203547eaf0ce368d36f0bbf8bc1e69` (shared resolver, tab switch
 - Source inspection only; no build, automated test, or Windows GUI runtime verification was run.
 
 Commit: `e2e23fe63c275cbe8914d25b0f3d63ef523d7209`.
+
+
+### Shared Forms navigation guard
+
+- Workspace navigation now uses the same `ResolvePendingFormChangesAsync` decision path as app close and tab switching. This keeps Yes=apply, No=discard, and Cancel=stay behavior consistent and retains the apply-validation check in one place.
+- Source inspection only; no build or Windows GUI runtime verification was run.
+
+Commit: `bea59012a26e822f063c04bb6eddb5585ca11aee`.
