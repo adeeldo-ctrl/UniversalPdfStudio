@@ -274,3 +274,12 @@ Commit: `e2e23fe63c275cbe8914d25b0f3d63ef523d7209`.
 - Source inspection only; no build or Windows GUI runtime verification was run.
 
 Commit: `bea59012a26e822f063c04bb6eddb5585ca11aee`.
+
+
+### Edit PDF native-window close safeguard
+
+- The main-window title-bar close route now calls the same Edit PDF exit workflow used by Escape and the explicit Exit button before processing the generic dirty-document prompts. This ensures the edit-session Save / Discard / Continue Editing decision cannot be bypassed by closing the application window.
+- If the user chooses Continue Editing, the native close is cancelled and the Edit PDF session remains open. Save/discard decisions complete before the ordinary multi-document close flow proceeds.
+- Source inspection only; no build or Windows GUI runtime verification was run.
+
+Commit: `82371e163b08511ce2d4982271363a65dcfb007b`.
