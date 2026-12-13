@@ -1108,6 +1108,25 @@ public sealed class PdfWorkspaceRegressionTests
     }
 
     [Fact]
+    public void FormsWorkspace_ValidationRequiresCheckedRequiredCheckboxAndIgnoresDisabledFields()
+    {
+        var uncheckedRequired = new PdfFormFieldViewModel(
+            "consent", "Consent", "Checkbox", isCheckBox: true, isRequired: true);
+        var disabledRequired = new PdfFormFieldViewModel(
+            "legacy", "Legacy field", "Text", isTextField: true,
+            isRequired: true, isEnabled: false);
+
+        var errors = PdfFormService.ValidateFields(new[] { uncheckedRequired, disabledRequired });
+
+        Assert.Single(errors);
+        Assert.Contains("Consent", errors[0], StringComparison.Ordinal);
+        Assert.DoesNotContain(errors, error => error.Contains("Legacy field", StringComparison.Ordinal));
+
+        uncheckedRequired.IsChecked = true;
+        Assert.Empty(PdfFormService.ValidateFields(new[] { uncheckedRequired, disabledRequired }));
+    }
+
+    [Fact]
     public void FormsWorkspace_ValidationRejectsUnknownNonEditableChoice()
     {
         var field = new PdfFormFieldViewModel(
