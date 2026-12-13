@@ -24,7 +24,7 @@ Reviewed and updated 13 December 2026:
 - [x] Cancel queued/offscreen rendering when switching tabs, reloading a document, or closing a tab; reject results for replaced page models/document bytes.
 - [x] Release full-resolution page images and distant thumbnails outside the retained viewport windows.
 - [x] Bound undo and redo history to 25 snapshots and 64 MiB per stack (one newest snapshot is retained even if it alone exceeds the budget).
-- [x] Use a recycling VirtualizingStackPanel in the main PDF viewer. Virtualization is temporarily disabled while Edit Content mode is active so live inline editors and pointer interactions are not unloaded; page rasterization remains lazy in both modes.
+- [x] Use a recycling VirtualizingStackPanel in the main PDF viewer. Virtualization is temporarily disabled during the dedicated Edit PDF session so live inline editors and pointer interactions are not unloaded; page rasterization remains lazy in both modes.
 - [ ] Profile real RAM/CPU use and run long-document/multi-tab stress tests on Windows. Source changes alone cannot confirm the hang is eliminated.
 - [ ] Account for per-tab discard-baseline snapshots and active PDF bytes in total memory budgeting.
 
