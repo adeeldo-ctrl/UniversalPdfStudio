@@ -149,6 +149,18 @@ public sealed class PdfWorkspaceRegressionTests
     }
 
     [Fact]
+    public void BatchOcr_OptionsExposeVisibleEditableReconstruction()
+    {
+        var options = new BatchPdfOptions(
+            BatchPdfOperation.Ocr,
+            OcrLanguageTag: "en-US",
+            OcrVisibleEditableText: true);
+
+        Assert.Equal("en-US", options.OcrLanguageTag);
+        Assert.True(options.OcrVisibleEditableText);
+    }
+
+    [Fact]
     public void BatchOcr_RequiresAsyncEntryPoint()
     {
         Assert.Throws<InvalidOperationException>(() => BatchPdfService.ProcessFiles(
