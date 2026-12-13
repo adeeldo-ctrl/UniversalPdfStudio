@@ -128,9 +128,11 @@ Implementation commits: `0d00128`, `129720e`, `feff615`, `b2047cf`, `bd4f3ac`, `
 - [ ] Add actionable accessibility checks for metadata, reading order, tagged-PDF status, and font embedding.
 
 ### 12. Batch workflows
-- [ ] Add multi-file rotate, watermark, page numbering, OCR, compression, and protection.
-- [ ] Show per-file results and isolate failures safely.
-- [ ] Preserve source files and prevent accidental overwrite.
+- [x] Multi-file rotate, watermark, page numbering, OCR, compression, and password protection are implemented in the batch service and dialog.
+- [x] Show per-file success/failure results and isolate a failed file so later files can continue.
+- [x] Preserve source files and write outputs to collision-safe names without overwriting existing files.
+- [x] Reserve output filenames atomically with `FileMode.CreateNew`; concurrent batch jobs now retry the next suffix when another job reserves the same name.
+- [ ] Run concurrent batch, cancellation, disk-full, locked-file, and Windows GUI acceptance tests.
 
 ## Verification and release
 
@@ -320,3 +322,14 @@ Commit: `3c28f023e89115ac0ef0887070e1687dfc02cf63`.
 Commit: `bca8a2e197fbb2a48f2afc53ce8e57d2f1316ce0`.
 - The OCR dialog now explains the right-to-left fallback before users choose visible reconstruction, and the Edit PDF automatic-OCR completion status reports when RTL text was kept searchable-only.
 - Follow-up UI commits: `04771e2ca020b6309c4c4e021ade0ee2639abd71` and `6d08b1b9bee6bd659dc3cca96b01886c052b3b75`.
+
+
+## Batch output collision hardening (14 December 2026)
+
+- Replaced the non-atomic `File.Exists` then `FileMode.CreateNew` naming sequence with an atomic reservation loop for both synchronous operations and asynchronous OCR.
+- If another process or batch job reserves the same output name first, the current job retries the next numeric suffix rather than incorrectly reporting a failed file.
+- The output stream is created before writing; write/cancellation failures remove only the partial output created by that operation. Existing files are never opened for overwrite.
+- Added a regression test that runs two same-source batch jobs concurrently and checks both succeed with distinct output paths while the source remains unchanged.
+- Source changes are committed, but the test has **not** been run; no compile, Windows GUI test, or build was performed.
+
+Commits: `d3a1bc9` (atomic output writing), `08be1a3` (write-failure cleanup), `e0c6bcb` (concurrency regression test).
