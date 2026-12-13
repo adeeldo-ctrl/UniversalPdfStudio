@@ -1,6 +1,6 @@
 # PDF EDITOR — Pending Work Register
 
-Last reviewed: 13 December 2026  
+Last reviewed: 14 December 2026  
 Repository: `adeeldo-ctrl/UniversalPdfStudio`  
 Working branch: `feature/premium-hybrid-workspaces`
 
@@ -348,3 +348,13 @@ Additional tests authored across independent workflows rather than concentrating
 - Protect: verifies the source byte buffer remains unchanged, the protected output opens with the user password, and missing or identical passwords are rejected.
 - PDF→Excel: verifies the heading style uses black text and a no-fill background, preventing the earlier unwanted colored heading treatment.
 - These are source-level regression tests only. None were executed; PDFium/Windows OCR/Office GUI behavior and representative customer files remain unverified.
+
+
+## Cross-workflow continuation review (14 December 2026)
+
+- Organize Pages source review confirms that the thumbnail grid accepts multi-page drag selections, calculates insertion before/after the hovered card, auto-scrolls near the viewport edge, rejects invalid/self-target drops before animation, and animates the committed reflow. Dropping PDF files into the grid inserts them at the computed position. This is implementation evidence only; mouse/keyboard behavior, large-document performance, and undo/redo still need Windows GUI acceptance.
+- Forms validation coverage now also includes required checkboxes and confirms disabled legacy fields do not block submission. The regression test is authored but has not been executed.
+- Existing form limitations remain intentional: password fields, radio groups, and multi-select list boxes are shown read-only rather than pretending to support them. XFA is not claimed as supported.
+- Compare remains source-preserving with text/visual matching and a bounded ordinal fallback for very large page-pair matrices. Accuracy for difficult scans, moved/cropped pages, and low-contrast changes still needs representative-document review.
+- Secure redaction remains deliberately unimplemented until underlying text, vector, image, annotation, metadata, and hidden-content removal can be demonstrated. A visual black overlay is not an acceptable substitute.
+- No build, compile, automated test, Windows GUI test, Office application test, EXE, installer, or release was run/created in this continuation.
