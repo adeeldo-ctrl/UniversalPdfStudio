@@ -300,4 +300,4 @@ Commit: `82371e163b08511ce2d4982271363a65dcfb007b`.
 - Added a language selector populated from installed Windows OCR recognizers, with the Windows preferred-language profile as the automatic option.
 - The batch status now reports OCR stage, current document page, detected-page progress, and recognized-word count. Per-file failures remain isolated; cancellation is checked during detection/OCR and before output writing; source files remain unchanged.
 - Important limitation: this batch action creates a searchable PDF, not reconstructed visible editable text. It does not claim to reproduce the scan's exact font or layout. OCR quality depends on installed Windows language packs and scan quality.
-- Source implementation only. The OCR path has not been compiled, executed, or validated against real scanned/mixed-language PDFs; no automated OCR test has been run.
+- Added a regression test for the empty-input failure path and source preservation. The OCR path has not been compiled, executed, or validated against real scanned/mixed-language PDFs; the new test is authored but has not been run.
