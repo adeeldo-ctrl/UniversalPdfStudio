@@ -309,3 +309,12 @@ Commit: `82371e163b08511ce2d4982271363a65dcfb007b`.
 - Source-only review; automated tests, compilation, and Windows GUI acceptance remain pending.
 
 Commit: `3c28f023e89115ac0ef0887070e1687dfc02cf63`.
+
+### OCR right-to-left safety refinement
+
+- Visible OCR reconstruction is now disabled per page when recognized text contains Arabic, Urdu, Hebrew, or related RTL-script code points. Those pages retain their original scan appearance and receive the existing searchable text layer instead of having glyphs replaced with potentially unshaped or visually reversed text.
+- Added a regression test for Urdu, Arabic, Hebrew, Latin-only, empty, and null input detection.
+- This is a protective fallback, not completed RTL visible editing. Proper bidirectional layout, contextual shaping, ligatures, and page-level acceptance remain pending until a shaping engine is integrated and tested.
+- No test execution, compilation, or Windows GUI verification was performed.
+
+Commit: `bca8a2e197fbb2a48f2afc53ce8e57d2f1316ce0`.
