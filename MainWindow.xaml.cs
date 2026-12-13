@@ -96,10 +96,17 @@ public partial class MainWindow : Window
         {
             if (e.PropertyName == nameof(MainViewModel.ActiveTool))
             {
-                // Keep all page canvases alive while text editing so a virtualized
-                // container cannot unload an active inline editor or pointer session.
-                VirtualizingPanel.SetIsVirtualizing(PagesItemsControl, ViewModel.ActiveTool != ToolMode.EditContent);
-                PagesItemsControl.UpdateLayout();
+                // Keep all page canvases alive throughout the dedicated Edit PDF
+                // session; restore recycling only after inline edits are committed.
+                if (_isPdfEditMode)
+                {
+                    VirtualizingPanel.SetIsVirtualizing(PagesItemsControl, false);
+                    PagesItemsControl.UpdateLayout();
+                }
+                else
+                {
+                    _ = RestorePageVirtualizationAfterEditAsync();
+                }
                 QueueVisiblePageRenderRefresh();
             }
 
@@ -2421,6 +2428,18 @@ public partial class MainWindow : Window
     private void PdfPageCanvas_Loaded(object sender, RoutedEventArgs e)
     {
         Dispatcher.BeginInvoke(new Action(TryAutoFitActiveDocument));
+        QueueVisiblePageRenderRefresh();
+    }
+
+    private async Task RestorePageVirtualizationAfterEditAsync()
+    {
+        foreach (var canvas in FindVisualChildren<Controls.PdfPageCanvas>(PagesItemsControl))
+            canvas.CommitInlineTextEdit();
+        await _pendingCanvasChange;
+
+        if (_isPdfEditMode) return;
+        VirtualizingPanel.SetIsVirtualizing(PagesItemsControl, true);
+        PagesItemsControl.UpdateLayout();
         QueueVisiblePageRenderRefresh();
     }
 
