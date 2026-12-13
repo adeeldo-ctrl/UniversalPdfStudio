@@ -253,34 +253,10 @@ public partial class MainWindow : Window
         if (SidebarSearchBox is not null && !string.IsNullOrWhiteSpace(SidebarSearchBox.Text))
             SidebarSearchBox.Clear();
 
-        if (FormsWorkspacePanel.Visibility == Visibility.Visible &&
-            workspace != "Forms" && ViewModel.FormFields.Any(field => field.IsModified))
+        if (workspace != "Forms" && !await ResolvePendingFormChangesAsync())
         {
-            var choice = MessageBox.Show(
-                "There are unapplied form changes. Choose Yes to apply them to the open PDF, No to discard them, or Cancel to stay in Forms.",
-                "Unapplied Form Changes",
-                MessageBoxButton.YesNoCancel,
-                MessageBoxImage.Warning);
-
-            if (choice == MessageBoxResult.Cancel)
-            {
-                NavForms.IsChecked = true;
-                return;
-            }
-
-            if (choice == MessageBoxResult.Yes)
-            {
-                await ViewModel.ApplyFormFieldsAsync();
-                if (ViewModel.FormFields.Any(field => field.IsModified))
-                {
-                    NavForms.IsChecked = true;
-                    return;
-                }
-            }
-            else
-            {
-                await ViewModel.LoadFormFieldsAsync();
-            }
+            NavForms.IsChecked = true;
+            return;
         }
 
         if (_isPdfEditMode && workspace != "Edit PDF")
