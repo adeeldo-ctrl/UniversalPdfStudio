@@ -25,6 +25,7 @@ public sealed class BatchProcessDialog : Window
     private readonly Button _cancel = new() { Content = "Cancel processing", IsEnabled = false, Padding = new Thickness(12, 8, 12, 8) };
     private CancellationTokenSource? _cts;
     private bool _running;
+    private bool _closeWhenFinished;
 
     public BatchProcessDialog()
     {
@@ -100,9 +101,25 @@ public sealed class BatchProcessDialog : Window
 
         var actions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 14, 0, 0) };
         _cancel.Click += (_, _) => _cts?.Cancel();
+        Closing += (_, e) =>
+        {
+            // Do not abandon a running batch behind a closed dialog. Request a safe
+            // cancellation between files, then close after the worker has returned.
+            if (!_running) return;
+            e.Cancel = true;
+            _closeWhenFinished = true;
+            _cts?.Cancel();
+            _status.Text = "Cancelling batch safely… completed output files are kept.";
+        };
         _run.Click += async (_, _) => await RunBatchAsync();
         var close = new Button { Content = "Close", Padding = new Thickness(14, 8, 14, 8), Margin = new Thickness(0, 0, 8, 0) };
-        close.Click += (_, _) => { if (!_running) Close(); else _cts?.Cancel(); };
+        close.Click += (_, _) =>
+        {
+            if (!_running) { Close(); return; }
+            _closeWhenFinished = true;
+            _cts?.Cancel();
+            _status.Text = "Cancelling batch safely… completed output files are kept.";
+        };
         actions.Children.Add(close); actions.Children.Add(_cancel); actions.Children.Add(_run);
         root.Children.Add(actions);
         Content = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = root };
@@ -173,6 +190,18 @@ public sealed class BatchProcessDialog : Window
         }
         catch (OperationCanceledException) { _status.Text = "Batch cancelled. Completed output files were kept; originals were not changed."; }
         catch (Exception ex) { _status.Text = "Batch failed: " + ex.Message; MessageBox.Show(this, ex.Message, "Batch processing error", MessageBoxButton.OK, MessageBoxImage.Error); }
-        finally { _running = false; _run.IsEnabled = true; _cancel.IsEnabled = false; _cts.Dispose(); _cts = null; }
+        finally
+        {
+            _running = false;
+            _run.IsEnabled = true;
+            _cancel.IsEnabled = false;
+            _cts?.Dispose();
+            _cts = null;
+            if (_closeWhenFinished)
+            {
+                _closeWhenFinished = false;
+                Close();
+            }
+        }
     }
 }
