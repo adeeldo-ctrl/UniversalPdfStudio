@@ -15,6 +15,8 @@ public sealed class BatchProcessDialog : Window
     private readonly TextBox _output = new() { Text = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "PDF EDITOR Batch Output") };
     private readonly ListBox _results = new() { MinHeight = 90, MaxHeight = 130 };
     private readonly TextBox _watermark = new() { Text = "CONFIDENTIAL" };
+    private readonly PasswordBox _openPassword = new();
+    private readonly PasswordBox _ownerPassword = new();
     private readonly TextBox _pagePrefix = new() { Text = "" };
     private readonly TextBox _pageSuffix = new() { Text = "" };
     private readonly ComboBox _rotation = new() { Width = 110, SelectedIndex = 0 };
@@ -42,6 +44,7 @@ public sealed class BatchProcessDialog : Window
         _operation.Items.Add(new ComboBoxItem { Content = "Add page numbers", Tag = BatchPdfOperation.AddPageNumbers });
         _operation.Items.Add(new ComboBoxItem { Content = "Compress PDF", Tag = BatchPdfOperation.Compress });
         _operation.Items.Add(new ComboBoxItem { Content = "Add text watermark", Tag = BatchPdfOperation.Watermark });
+        _operation.Items.Add(new ComboBoxItem { Content = "Password protect PDFs", Tag = BatchPdfOperation.Protect });
         _rotation.Items.Add(new ComboBoxItem { Content = "90° right", Tag = 90 });
         _rotation.Items.Add(new ComboBoxItem { Content = "180°", Tag = 180 });
         _rotation.Items.Add(new ComboBoxItem { Content = "270° right", Tag = 270 });
@@ -80,6 +83,11 @@ public sealed class BatchProcessDialog : Window
         root.Children.Add(pageLabels);
         root.Children.Add(Label("Watermark text"));
         root.Children.Add(_watermark);
+        root.Children.Add(Label("Batch protection passwords (not saved by the app)"));
+        root.Children.Add(new TextBlock { Text = "Open password", Margin = new Thickness(0, 0, 0, 4) });
+        root.Children.Add(_openPassword);
+        root.Children.Add(new TextBlock { Text = "Owner password (must be different)", Margin = new Thickness(0, 8, 0, 4) });
+        root.Children.Add(_ownerPassword);
 
         root.Children.Add(Label("Output folder"));
         var outputRow = new DockPanel();
@@ -148,6 +156,7 @@ public sealed class BatchProcessDialog : Window
         _compression.IsEnabled = op == BatchPdfOperation.Compress;
         _pagePrefix.IsEnabled = _pageSuffix.IsEnabled = op == BatchPdfOperation.AddPageNumbers;
         _watermark.IsEnabled = op == BatchPdfOperation.Watermark;
+        _openPassword.IsEnabled = _ownerPassword.IsEnabled = op == BatchPdfOperation.Protect;
     }
 
     private async Task RunBatchAsync()
@@ -164,8 +173,20 @@ public sealed class BatchProcessDialog : Window
         if (op == BatchPdfOperation.Watermark && string.IsNullOrWhiteSpace(watermark.Text))
         { MessageBox.Show(this, "Enter watermark text.", "Batch processing", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
 
+        PdfProtectionOptions? protection = null;
+        if (op == BatchPdfOperation.Protect)
+        {
+            if (string.IsNullOrWhiteSpace(_openPassword.Password) || string.IsNullOrWhiteSpace(_ownerPassword.Password))
+            { MessageBox.Show(this, "Enter both an open password and an owner password.", "Batch protection", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
+            if (string.Equals(_openPassword.Password, _ownerPassword.Password, StringComparison.Ordinal))
+            { MessageBox.Show(this, "The open and owner passwords must be different.", "Batch protection", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
+            protection = new PdfProtectionOptions(_openPassword.Password, _ownerPassword.Password,
+                AllowPrinting: true, AllowFullQualityPrinting: true, AllowCopying: false,
+                AllowEditing: false, AllowAnnotations: false, AllowFormFilling: false, AllowPageAssembly: false);
+        }
+
         var options = new BatchPdfOptions(op, RotationDegrees: rotation, PageNumberPrefix: _pagePrefix.Text,
-            PageNumberSuffix: _pageSuffix.Text, CompressionLevel: compression, Watermark: watermark);
+            PageNumberSuffix: _pageSuffix.Text, CompressionLevel: compression, Watermark: watermark, Protection: protection);
         _running = true; _cts = new CancellationTokenSource();
         _run.IsEnabled = false; _cancel.IsEnabled = true; _progress.Value = 0; _progress.Maximum = paths.Length;
         _status.Text = "Preparing batch…";
@@ -197,6 +218,8 @@ public sealed class BatchProcessDialog : Window
             _cancel.IsEnabled = false;
             _cts?.Dispose();
             _cts = null;
+            _openPassword.Clear();
+            _ownerPassword.Clear();
             if (_closeWhenFinished)
             {
                 _closeWhenFinished = false;
