@@ -28,7 +28,8 @@ public sealed record BatchPdfOptions(
     CompressionLevel CompressionLevel = CompressionLevel.Medium,
     WatermarkConfig? Watermark = null,
     PdfProtectionOptions? Protection = null,
-    string? OcrLanguageTag = null);
+    string? OcrLanguageTag = null,
+    bool OcrVisibleEditableText = false);
 
 public sealed record BatchPdfFileResult(
     string SourcePath,
@@ -141,7 +142,7 @@ public static class BatchPdfService
 
     /// <summary>
     /// Runs batch operations that may require asynchronous platform services. OCR is
-    /// performed on detected scanned pages and adds a searchable text layer; source files
+    /// performed on detected scanned pages and adds a searchable text layer or reconstructed visible text; source files
     /// are preserved and every result is written to a new collision-safe path.
     /// </summary>
     public static async Task<IReadOnlyList<BatchPdfFileResult>> ProcessFilesAsync(
@@ -194,7 +195,7 @@ public static class BatchPdfService
                     sourceBytes,
                     scannedPages,
                     languageTag: options.OcrLanguageTag,
-                    visibleEditableText: false,
+                    visibleEditableText: options.OcrVisibleEditableText,
                     progress: ocrProgress,
                     totalDocumentPages: totalPages,
                     cancellationToken: cancellationToken);
