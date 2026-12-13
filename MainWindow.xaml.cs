@@ -1931,6 +1931,7 @@ public partial class MainWindow : Window
     private async void CloseActiveTabMenu_Click(object sender, RoutedEventArgs e)
     {
         if (ViewModel.ActiveTab is not { } activeTab) return;
+        if (!await ResolvePendingFormChangesAsync()) return;
 
         // Commit live text before the unsaved-changes decision so the last
         // keystrokes are included in the document snapshot.
