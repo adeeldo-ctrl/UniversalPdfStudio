@@ -2433,9 +2433,17 @@ public partial class MainWindow : Window
 
     private async Task RestorePageVirtualizationAfterEditAsync()
     {
-        foreach (var canvas in FindVisualChildren<Controls.PdfPageCanvas>(PagesItemsControl))
-            canvas.CommitInlineTextEdit();
-        await _pendingCanvasChange;
+        try
+        {
+            foreach (var canvas in FindVisualChildren<Controls.PdfPageCanvas>(PagesItemsControl))
+                canvas.CommitInlineTextEdit();
+            await _pendingCanvasChange;
+        }
+        catch
+        {
+            // Keep virtualization disabled if an edit could not be committed.
+            return;
+        }
 
         if (_isPdfEditMode) return;
         VirtualizingPanel.SetIsVirtualizing(PagesItemsControl, true);
