@@ -708,37 +708,63 @@
                           ToolTip="Drag to resize the navigation sidebar"/>
 
             <!-- CENTER: Main Document Scroll Viewer -->
-            <ScrollViewer x:Name="PageScrollViewer" Grid.Column="1" Background="{DynamicResource BgCanvasBrush}"
-                          HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
-                          PreviewMouseWheel="PageScrollViewer_PreviewMouseWheel"
-                          PreviewMouseLeftButtonDown="PageScrollViewer_PreviewMouseLeftButtonDown"
-                          PreviewMouseMove="PageScrollViewer_PreviewMouseMove"
-                          PreviewMouseLeftButtonUp="PageScrollViewer_PreviewMouseLeftButtonUp"
-                          SizeChanged="PageScrollViewer_SizeChanged"
-                          ScrollChanged="PageScrollViewer_ScrollChanged">
-                <ItemsControl x:Name="PagesItemsControl" ItemsSource="{Binding ActiveTab.Pages}" Margin="16">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <controls:PdfPageCanvas
-                                Zoom="{Binding DataContext.ActiveTab.Zoom, RelativeSource={RelativeSource AncestorType=Window}}"
-                                ActiveTool="{Binding DataContext.ActiveTool, RelativeSource={RelativeSource AncestorType=Window}}"
-                                ActiveColorHex="{Binding DataContext.ActiveColorHex, RelativeSource={RelativeSource AncestorType=Window}}"
-                                ActiveStampText="{Binding DataContext.ActiveStampText, RelativeSource={RelativeSource AncestorType=Window}}"
-                                SelectedAnnotation="{Binding DataContext.ActiveTab.SelectedAnnotation, RelativeSource={RelativeSource AncestorType=Window}}"
-                                AnnotationCreated="PageCanvas_AnnotationCreated"
-                                AnnotationSelected="PageCanvas_AnnotationSelected"
-                                AnnotationChanged="PageCanvas_AnnotationChanged"
-                                AnnotationGestureStarted="PageCanvas_AnnotationGestureStarted"
-                                InlineTextEditorFocused="PageCanvas_InlineTextEditorFocused"
-                                ImagePlacementRequested="PageCanvas_ImagePlacementRequested"
-                                SignaturePlacementRequested="PageCanvas_SignaturePlacementRequested"
-                                PageFocused="PageCanvas_PageFocused"
-                                DeleteSelectedRequested="PageCanvas_DeleteSelectedRequested"
-                                Loaded="PdfPageCanvas_Loaded"/>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </ScrollViewer>
+            <ListBox x:Name="PagesItemsControl" Grid.Column="1"
+                     ItemsSource="{Binding ActiveTab.Pages}"
+                     SelectedIndex="{Binding ActiveTab.CurrentPageIndex, Mode=TwoWay}"
+                     Margin="16" Padding="0"
+                     Background="{DynamicResource BgCanvasBrush}" BorderThickness="0"
+                     ScrollViewer.VerticalScrollBarVisibility="Auto"
+                     ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                     ScrollViewer.CanContentScroll="True"
+                     VirtualizingPanel.IsVirtualizing="True"
+                     VirtualizingPanel.VirtualizationMode="Recycling"
+                     VirtualizingPanel.ScrollUnit="Pixel"
+                     Loaded="PagesListBox_Loaded">
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <VirtualizingStackPanel/>
+                    </ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="Padding" Value="0"/>
+                        <Setter Property="Margin" Value="0,8"/>
+                        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                        <Setter Property="VerticalContentAlignment" Value="Top"/>
+                        <Setter Property="Background" Value="Transparent"/>
+                        <Setter Property="BorderThickness" Value="0"/>
+                        <Setter Property="Focusable" Value="False"/>
+                        <Setter Property="IsTabStop" Value="False"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListBoxItem">
+                                    <ContentPresenter/>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </ListBox.ItemContainerStyle>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <controls:PdfPageCanvas
+                            Zoom="{Binding DataContext.ActiveTab.Zoom, RelativeSource={RelativeSource AncestorType=Window}}"
+                            ActiveTool="{Binding DataContext.ActiveTool, RelativeSource={RelativeSource AncestorType=Window}}"
+                            ActiveColorHex="{Binding DataContext.ActiveColorHex, RelativeSource={RelativeSource AncestorType=Window}}"
+                            ActiveStampText="{Binding DataContext.ActiveStampText, RelativeSource={RelativeSource AncestorType=Window}}"
+                            SelectedAnnotation="{Binding DataContext.ActiveTab.SelectedAnnotation, RelativeSource={RelativeSource AncestorType=Window}}"
+                            AnnotationCreated="PageCanvas_AnnotationCreated"
+                            AnnotationSelected="PageCanvas_AnnotationSelected"
+                            AnnotationChanged="PageCanvas_AnnotationChanged"
+                            AnnotationGestureStarted="PageCanvas_AnnotationGestureStarted"
+                            InlineTextEditorFocused="PageCanvas_InlineTextEditorFocused"
+                            ImagePlacementRequested="PageCanvas_ImagePlacementRequested"
+                            SignaturePlacementRequested="PageCanvas_SignaturePlacementRequested"
+                            PageFocused="PageCanvas_PageFocused"
+                            DeleteSelectedRequested="PageCanvas_DeleteSelectedRequested"
+                            Loaded="PdfPageCanvas_Loaded"/>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
 
             <GridSplitter x:Name="InspectorSplitter" Grid.Column="2" Width="5" HorizontalAlignment="Left"
                           VerticalAlignment="Stretch" Background="{DynamicResource BorderBrush}" Visibility="Collapsed"
