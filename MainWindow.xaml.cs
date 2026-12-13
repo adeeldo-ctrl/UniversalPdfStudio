@@ -2426,7 +2426,8 @@ public partial class MainWindow : Window
 
     private void PagesListBox_Loaded(object sender, RoutedEventArgs e)
     {
-        _pageScrollViewer ??= FindVisualChildren<ScrollViewer>(PagesItemsControl).FirstOrDefault();
+        if (_pageScrollViewer is not null) return;
+        _pageScrollViewer = FindVisualChildren<ScrollViewer>(PagesItemsControl).FirstOrDefault();
         if (_pageScrollViewer is null) return;
 
         _pageScrollViewer.ScrollChanged += PageScrollViewer_ScrollChanged;
