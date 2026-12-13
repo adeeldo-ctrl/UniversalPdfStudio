@@ -260,12 +260,28 @@ public static class OcrService
             sb.AppendLine();
 
             var page = doc.Pages[pageIdx];
-            // Editable reconstruction masks the scanned word area and places visible PDF text
+            // PDFsharp does not provide the shaping/bidi layout required for reliable
+            // visible Urdu/Arabic/Hebrew reconstruction. Keep those pages visually intact
+            // and add only the searchable text layer until a shaping engine is integrated.
+            string recognizedPageText = string.Join(" ", ocrResult.Lines.SelectMany(line => line.Words).Select(word => word.Text));
+            bool reconstructVisiblePage = visibleEditableText && !ContainsRightToLeftScript(recognizedPageText);
+            if (visibleEditableText && !reconstructVisiblePage)
+            {
+                progress?.Report(new OcrProgressUpdate(
+                    pageIdx + 1,
+                    totalDocumentPages > 0 ? totalDocumentPages : doc.PageCount,
+                    completedScannedPages,
+                    orderedPages.Count,
+                    totalWords,
+                    "Right-to-left script detected — preserving the original scan and adding searchable text only; visible text reconstruction is not yet supported for this script."));
+            }
+
+            // Editable reconstruction masks recognized word areas and places visible PDF text
             // above it. Searchable-only mode retains the original scan untouched.
-            using var sourceBitmap = visibleEditableText ? SKBitmap.Decode(pngBytes) : null;
+            using var sourceBitmap = reconstructVisiblePage ? SKBitmap.Decode(pngBytes) : null;
             using var gfx = XGraphics.FromPdfPage(
                 page,
-                visibleEditableText ? XGraphicsPdfPageOptions.Append : XGraphicsPdfPageOptions.Prepend);
+                reconstructVisiblePage ? XGraphicsPdfPageOptions.Append : XGraphicsPdfPageOptions.Prepend);
             PdfEditorService.ApplyVisualTransform(gfx, page);
             var invisibleBrush = new XSolidBrush(XColor.FromArgb(1, 0, 0, 0));
             string selectedFontFamily = string.IsNullOrWhiteSpace(fontFamily) ? "Arial" : fontFamily.Trim();
@@ -285,7 +301,7 @@ public static class OcrService
 
                 double lineHeightPt = lineWords.Average(word => Math.Max(6, word.BoundingRect.Height * ptPerPixel));
                 int heightBand = (int)Math.Round(lineHeightPt / 2.0);
-                bool lineBold = visibleEditableText && sourceBitmap is not null &&
+                bool lineBold = reconstructVisiblePage && sourceBitmap is not null &&
                     lineWords.Take(4).Count(word => EstimateBold(
                         sourceBitmap,
                         (int)Math.Floor(word.BoundingRect.X),
@@ -298,7 +314,7 @@ public static class OcrService
                             Math.Max(1, (int)Math.Ceiling(word.BoundingRect.Width)),
                             Math.Max(1, (int)Math.Ceiling(word.BoundingRect.Height))))) > lineWords.Take(4).Count() / 2;
 
-                bool lineItalic = visibleEditableText && sourceBitmap is not null &&
+                bool lineItalic = reconstructVisiblePage && sourceBitmap is not null &&
                     lineWords.Take(4).Count(word => EstimateItalic(
                         sourceBitmap,
                         (int)Math.Floor(word.BoundingRect.X),
@@ -315,7 +331,7 @@ public static class OcrService
                             Math.Max(2, word.BoundingRect.Width * ptPerPixel),
                             Math.Max(6, word.BoundingRect.Height * ptPerPixel)))
                         .ToList();
-                    if (visibleEditableText)
+                    if (reconstructVisiblePage)
                     {
                         matchedFontFamily = PdfFontHelper.FindClosestInstalledFamily(
                             gfx, fontSamples, selectedFontFamily, lineBold, lineItalic, out bool usedFallback);
@@ -351,7 +367,7 @@ public static class OcrService
                     double width = Math.Max(2, word.BoundingRect.Width * ptPerPixel);
                     double height = Math.Max(6, word.BoundingRect.Height * ptPerPixel);
 
-                    if (visibleEditableText && sourceBitmap is not null)
+                    if (reconstructVisiblePage && sourceBitmap is not null)
                     {
                         int pixelX = (int)Math.Floor(word.BoundingRect.X);
                         int pixelY = (int)Math.Floor(word.BoundingRect.Y);
@@ -419,6 +435,25 @@ public static class OcrService
         using var outMs = new MemoryStream();
         doc.Save(outMs, false);
         return (outMs.ToArray(), sb.ToString().Trim(), totalWords, documentUsedFallbackFont, confidenceWordCount == 0 ? 0 : confidenceTotal / confidenceWordCount, lowConfidenceWordCount, string.Join(Environment.NewLine, lowConfidenceReviewSamples));
+    }
+
+    /// <summary>
+    /// Detects scripts that require right-to-left bidirectional layout or contextual
+    /// glyph shaping before visible text can safely replace scan pixels.
+    /// </summary>
+    public static bool ContainsRightToLeftScript(string? text)
+    {
+        if (string.IsNullOrEmpty(text)) return false;
+        foreach (var rune in text.EnumerateRunes())
+        {
+            int value = rune.Value;
+            if ((value >= 0x0590 && value <= 0x08FF) ||
+                (value >= 0xFB1D && value <= 0xFDFF) ||
+                (value >= 0xFE70 && value <= 0xFEFF) ||
+                (value >= 0x1EE00 && value <= 0x1EEFF))
+                return true;
+        }
+        return false;
     }
 
     private static double EstimateWordConfidence(OcrWord word)
