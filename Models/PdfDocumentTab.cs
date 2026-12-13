@@ -24,7 +24,12 @@ public sealed class PdfDocumentTab : ObservableObject
 
     public void CaptureDiscardBaseline(bool isDirty)
     {
-        DiscardBaseline = CaptureSnapshot();
+        // WorkingPdfBytes is treated as immutable and replaced by edit operations,
+        // so the discard baseline can safely retain the original array reference
+        // instead of allocating another full-PDF copy for every open tab.
+        var annotations = Pages.SelectMany(page => page.Annotations.Select(annotation => annotation.Clone())).ToList();
+        var watermarks = Watermarks.Select(watermark => watermark.Clone()).ToList();
+        DiscardBaseline = new DocumentSnapshot(WorkingPdfBytes, annotations, watermarks, CurrentPageIndex);
         DiscardBaselineIsDirty = isDirty;
     }
 
