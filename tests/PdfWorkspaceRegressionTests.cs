@@ -15,6 +15,46 @@ namespace UniversalPdfStudio.Tests;
 public sealed class PdfWorkspaceRegressionTests
 {
     [Fact]
+    public async Task Ocr_ScanDetectionFindsImageOnlyPagesButSkipsNativeTextAndBlankPages()
+    {
+        using var source = new PdfDocument();
+        var nativePage = source.AddPage();
+        using (var graphics = XGraphics.FromPdfPage(nativePage))
+        {
+            graphics.DrawString(
+                "This page contains enough selectable native text to avoid unnecessary OCR detection.",
+                new XFont("Arial", 12), XBrushes.Black, new XPoint(24, 40));
+        }
+
+        var scannedPage = source.AddPage();
+        using (var bitmap = new SKBitmap(640, 840))
+        {
+            bitmap.Erase(SKColors.White);
+            using (var canvas = new SKCanvas(bitmap))
+            using (var paint = new SKPaint { Color = SKColors.Black, TextSize = 34, IsAntialias = true })
+            {
+                canvas.DrawText("Scanned page sample", 45, 130, paint);
+                canvas.DrawText("Recognize this image", 45, 200, paint);
+                canvas.Flush();
+            }
+            using var image = SKImage.FromBitmap(bitmap);
+            using var encoded = image.Encode(SKEncodedImageFormat.Png, 100);
+            using var imageStream = new MemoryStream(encoded.ToArray());
+            using var xImage = XImage.FromStream(imageStream);
+            using var graphics = XGraphics.FromPdfPage(scannedPage);
+            graphics.DrawImage(xImage, 20, 20, scannedPage.Width - 40, scannedPage.Height - 40);
+        }
+
+        source.AddPage(); // genuinely blank page should not trigger OCR
+        using var pdfStream = new MemoryStream();
+        source.Save(pdfStream, false);
+
+        var detected = await OcrService.DetectScannedPagesAsync(pdfStream.ToArray());
+
+        Assert.Equal(new[] { 1 }, detected);
+    }
+
+    [Fact]
     public void Ocr_RtlScriptsUseSearchableOnlyReconstructionSafetyPath()
     {
         Assert.True(OcrService.ContainsRightToLeftScript("اردو متن"));
