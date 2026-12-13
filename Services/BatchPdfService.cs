@@ -53,6 +53,8 @@ public static class BatchPdfService
     {
         ArgumentNullException.ThrowIfNull(inputPaths);
         ArgumentNullException.ThrowIfNull(options);
+        if (options.Operation == BatchPdfOperation.Ocr)
+            throw new InvalidOperationException("Batch OCR is asynchronous. Call ProcessFilesAsync for the OCR operation.");
         if (string.IsNullOrWhiteSpace(outputDirectory))
             throw new ArgumentException("Choose an output folder.", nameof(outputDirectory));
 
