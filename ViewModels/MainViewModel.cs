@@ -165,9 +165,13 @@ public sealed class MainViewModel : ObservableObject
     {
         var settings = AppSettingsService.Load();
         _isDarkTheme = settings.IsDarkTheme;
-        foreach (var path in settings.RecentFiles.Where(File.Exists).Distinct(StringComparer.OrdinalIgnoreCase).Take(12))
+        // Keep unavailable paths in the Home lists so users can see what moved
+        // or was deleted and remove stale entries themselves instead of losing them silently.
+        foreach (var path in settings.RecentFiles.Where(path => !string.IsNullOrWhiteSpace(path))
+                     .Distinct(StringComparer.OrdinalIgnoreCase).Take(12))
             RecentFiles.Add(path);
-        foreach (var path in settings.PinnedFiles.Where(File.Exists).Distinct(StringComparer.OrdinalIgnoreCase).Take(12))
+        foreach (var path in settings.PinnedFiles.Where(path => !string.IsNullOrWhiteSpace(path))
+                     .Distinct(StringComparer.OrdinalIgnoreCase).Take(12))
             PinnedFiles.Add(path);
         foreach (var entry in settings.LastOpenedUtc ?? new Dictionary<string, DateTimeOffset>())
         {
