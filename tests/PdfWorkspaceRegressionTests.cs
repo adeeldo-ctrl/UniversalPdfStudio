@@ -149,6 +149,14 @@ public sealed class PdfWorkspaceRegressionTests
     }
 
     [Fact]
+    public void BatchOcr_RequiresAsyncEntryPoint()
+    {
+        Assert.Throws<InvalidOperationException>(() => BatchPdfService.ProcessFiles(
+            new[] { "not-opened.pdf" }, Path.GetTempPath(),
+            new BatchPdfOptions(BatchPdfOperation.Ocr)));
+    }
+
+    [Fact]
     public void OrganizePages_ReordersSelectedPagesAndPreservesSourceBytes()
     {
         byte[] source = CreatePdf(100, 110, 120, 130);
