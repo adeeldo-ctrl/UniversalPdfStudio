@@ -54,6 +54,8 @@ public partial class MainWindow : Window
     private bool _isPreparingPdfEdit;
     private bool _isLeftSidebarVisible = false;
     private bool _isInspectorVisible = false;
+    private readonly Dictionary<Expander, bool> _sidebarExpanderStatesBeforeSearch = new();
+    private bool _isSidebarSearchExpansionApplied;
     private readonly HashSet<string> _autoFitDocumentIds = new(StringComparer.Ordinal);
     private bool _pageRenderRefreshPending;
     private ScrollViewer? _pageScrollViewer;
@@ -805,37 +807,70 @@ public partial class MainWindow : Window
             // Keep the collapsed rail fully navigable; search is temporarily hidden there.
             foreach (var item in FindVisualChildren<RadioButton>(AppNavigationSidebar))
                 item.Visibility = Visibility.Visible;
+            foreach (var item in FindVisualChildren<Button>(AppNavigationSidebar))
+                if (item.Content is string label && !label.StartsWith("☰", StringComparison.Ordinal))
+                    item.Visibility = Visibility.Visible;
             if (SidebarSearchEmptyText is not null)
                 SidebarSearchEmptyText.Visibility = Visibility.Collapsed;
             return;
         }
 
         string query = SidebarSearchBox.Text.Trim();
+        bool isFiltering = !string.IsNullOrWhiteSpace(query);
+        var expanders = FindVisualChildren<Expander>(AppNavigationSidebar).ToList();
+
+        // Expand matching tool groups while searching, but remember and restore the
+        // user's previous open/closed choices when the search is cleared.
+        if (isFiltering && !_isSidebarSearchExpansionApplied)
+        {
+            _sidebarExpanderStatesBeforeSearch.Clear();
+            foreach (var expander in expanders)
+            {
+                _sidebarExpanderStatesBeforeSearch[expander] = expander.IsExpanded;
+                expander.IsExpanded = true;
+            }
+            _isSidebarSearchExpansionApplied = true;
+        }
+        else if (!isFiltering && _isSidebarSearchExpansionApplied)
+        {
+            foreach (var expander in expanders)
+                if (_sidebarExpanderStatesBeforeSearch.TryGetValue(expander, out bool wasExpanded))
+                    expander.IsExpanded = wasExpanded;
+            _sidebarExpanderStatesBeforeSearch.Clear();
+            _isSidebarSearchExpansionApplied = false;
+        }
+
         foreach (var item in FindVisualChildren<RadioButton>(AppNavigationSidebar))
         {
             string label = item.Tag?.ToString() ?? string.Empty;
             string searchable = GetSidebarSearchTerms(label);
-            item.Visibility = string.IsNullOrWhiteSpace(query) ||
+            item.Visibility = !isFiltering ||
                 searchable.Contains(query, StringComparison.OrdinalIgnoreCase)
                     ? Visibility.Visible : Visibility.Collapsed;
         }
 
-        foreach (var item in FindVisualChildren<Button>(AppNavigationSidebar))
+        var toolButtons = FindVisualChildren<Button>(AppNavigationSidebar)
+            .Where(item => item.Content is string label &&
+                           !label.StartsWith("☰", StringComparison.Ordinal))
+            .ToList();
+        foreach (var item in toolButtons)
         {
-            if (item.Content is not string label || label.StartsWith("☰", StringComparison.Ordinal)) continue;
-            item.Visibility = string.IsNullOrWhiteSpace(query) ||
+            string label = (string)item.Content;
+            item.Visibility = !isFiltering ||
                 label.Contains(query, StringComparison.OrdinalIgnoreCase)
                     ? Visibility.Visible : Visibility.Collapsed;
         }
 
-        // While filtering, remove category captions so matching tools form one clean result list.
+        // While filtering, remove category captions so matches form one clean result list.
         foreach (var heading in FindVisualChildren<TextBlock>(AppNavigationSidebar)
                      .Where(t => t.FontSize <= 10.5 && t.FontWeight == FontWeights.Bold))
-            heading.Visibility = string.IsNullOrWhiteSpace(query) ? Visibility.Visible : Visibility.Collapsed;
+            heading.Visibility = isFiltering ? Visibility.Collapsed : Visibility.Visible;
 
-        bool hasMatches = FindVisualChildren<RadioButton>(AppNavigationSidebar)
+        bool hasRadioMatches = FindVisualChildren<RadioButton>(AppNavigationSidebar)
             .Any(item => item.Visibility == Visibility.Visible && item.IsEnabled);
-        SidebarSearchEmptyText.Visibility = !string.IsNullOrWhiteSpace(query) && !hasMatches
+        bool hasButtonMatches = toolButtons.Any(item =>
+            item.Visibility == Visibility.Visible && item.IsEnabled);
+        SidebarSearchEmptyText.Visibility = isFiltering && !hasRadioMatches && !hasButtonMatches
             ? Visibility.Visible : Visibility.Collapsed;
     }
 
