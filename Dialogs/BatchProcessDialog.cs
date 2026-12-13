@@ -17,6 +17,7 @@ public sealed class BatchProcessDialog : Window
     private readonly TextBox _watermark = new() { Text = "CONFIDENTIAL" };
     private readonly PasswordBox _openPassword = new();
     private readonly PasswordBox _ownerPassword = new();
+    private readonly ComboBox _ocrLanguage = new() { Width = 230 };
     private readonly TextBox _pagePrefix = new() { Text = "" };
     private readonly TextBox _pageSuffix = new() { Text = "" };
     private readonly ComboBox _rotation = new() { Width = 110, SelectedIndex = 0 };
@@ -45,6 +46,18 @@ public sealed class BatchProcessDialog : Window
         _operation.Items.Add(new ComboBoxItem { Content = "Compress PDF", Tag = BatchPdfOperation.Compress });
         _operation.Items.Add(new ComboBoxItem { Content = "Add text watermark", Tag = BatchPdfOperation.Watermark });
         _operation.Items.Add(new ComboBoxItem { Content = "Password protect PDFs", Tag = BatchPdfOperation.Protect });
+        _operation.Items.Add(new ComboBoxItem { Content = "OCR scanned PDFs (make searchable)", Tag = BatchPdfOperation.Ocr });
+        _ocrLanguage.Items.Add(new ComboBoxItem { Content = "Automatic (Windows preferred languages)", Tag = null });
+        try
+        {
+            foreach (string language in OcrService.GetAvailableLanguages().Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(value => value))
+                _ocrLanguage.Items.Add(new ComboBoxItem { Content = language, Tag = language });
+        }
+        catch
+        {
+            // The OCR service will display a per-file error if Windows OCR is unavailable.
+        }
+        _ocrLanguage.SelectedIndex = 0;
         _rotation.Items.Add(new ComboBoxItem { Content = "90° right", Tag = 90 });
         _rotation.Items.Add(new ComboBoxItem { Content = "180°", Tag = 180 });
         _rotation.Items.Add(new ComboBoxItem { Content = "270° right", Tag = 270 });
@@ -88,6 +101,9 @@ public sealed class BatchProcessDialog : Window
         root.Children.Add(_openPassword);
         root.Children.Add(new TextBlock { Text = "Owner password (must be different)", Margin = new Thickness(0, 8, 0, 4) });
         root.Children.Add(_ownerPassword);
+        root.Children.Add(Label("OCR language (Windows language packs)"));
+        root.Children.Add(_ocrLanguage);
+        root.Children.Add(new TextBlock { Text = "OCR adds a searchable text layer to detected scanned pages. Original page images are retained; this batch action does not replace them with reconstructed editable text.", TextWrapping = TextWrapping.Wrap, FontSize = 11, Margin = new Thickness(0, 4, 0, 0) });
 
         root.Children.Add(Label("Output folder"));
         var outputRow = new DockPanel();
@@ -157,6 +173,7 @@ public sealed class BatchProcessDialog : Window
         _pagePrefix.IsEnabled = _pageSuffix.IsEnabled = op == BatchPdfOperation.AddPageNumbers;
         _watermark.IsEnabled = op == BatchPdfOperation.Watermark;
         _openPassword.IsEnabled = _ownerPassword.IsEnabled = op == BatchPdfOperation.Protect;
+        _ocrLanguage.IsEnabled = op == BatchPdfOperation.Ocr;
     }
 
     private async Task RunBatchAsync()
@@ -185,8 +202,12 @@ public sealed class BatchProcessDialog : Window
                 AllowEditing: false, AllowAnnotations: false, AllowFormFilling: false, AllowPageAssembly: false);
         }
 
+        string? ocrLanguage = op == BatchPdfOperation.Ocr
+            ? (_ocrLanguage.SelectedItem as ComboBoxItem)?.Tag as string
+            : null;
         var options = new BatchPdfOptions(op, RotationDegrees: rotation, PageNumberPrefix: _pagePrefix.Text,
-            PageNumberSuffix: _pageSuffix.Text, CompressionLevel: compression, Watermark: watermark, Protection: protection);
+            PageNumberSuffix: _pageSuffix.Text, CompressionLevel: compression, Watermark: watermark,
+            Protection: protection, OcrLanguageTag: ocrLanguage);
         _running = true; _cts = new CancellationTokenSource();
         _run.IsEnabled = false; _cancel.IsEnabled = true; _progress.Value = 0; _progress.Maximum = paths.Length;
         _status.Text = "Preparing batch…";
@@ -195,10 +216,11 @@ public sealed class BatchProcessDialog : Window
             var progress = new Progress<BatchPdfProgress>(p =>
             {
                 _progress.Value = p.Completed;
-                _status.Text = $"Processing {p.Completed} of {p.Total}: {p.CurrentFile}";
+                _status.Text = $"Processing {p.Completed} of {p.Total}: {p.CurrentFile}" +
+                    (string.IsNullOrWhiteSpace(p.Detail) ? string.Empty : Environment.NewLine + p.Detail);
             });
             string outputDirectory = _output.Text;
-            var results = await Task.Run(() => BatchPdfService.ProcessFiles(paths, outputDirectory, options, progress, _cts.Token));
+            var results = await BatchPdfService.ProcessFilesAsync(paths, outputDirectory, options, progress, _cts.Token);
             _results.Items.Clear();
             foreach (var item in results)
                 _results.Items.Add(item.Succeeded
