@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.IO;
+using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Win32;
@@ -23,6 +24,11 @@ public sealed class MainViewModel : ObservableObject
     private byte[]? _cachedSignatureBytes;
     private bool _isDefaultPdfApp;
     private readonly Dictionary<string, DateTimeOffset> _lastOpenedUtc = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly SemaphoreSlim PdfRenderGate = new(2, 2);
+    private readonly Dictionary<string, CancellationTokenSource> _renderCancellation = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _renderingPageKeys = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _renderingThumbnailKeys = new(StringComparer.Ordinal);
+    private readonly object _renderStateLock = new();
 
     public ObservableCollection<PdfDocumentTab> Tabs { get; } = [];
 
@@ -74,8 +80,12 @@ public sealed class MainViewModel : ObservableObject
                 OnPropertyChanged(nameof(HasActiveDocument));
                 OnPropertyChanged(nameof(CanUndo));
                 OnPropertyChanged(nameof(CanRedo));
-                if (value is not null && ActiveTool == ToolMode.EditContent)
-                    _ = EnsurePageInspectedAsync(value, value.CurrentPageIndex);
+                if (value is not null)
+                {
+                    _ = EnsurePagesRenderedAsync(value, [value.CurrentPageIndex]);
+                    if (ActiveTool == ToolMode.EditContent)
+                        _ = EnsurePageInspectedAsync(value, value.CurrentPageIndex);
+                }
             }
         }
     }
@@ -90,7 +100,7 @@ public sealed class MainViewModel : ObservableObject
             if (SetProperty(ref _activeTool, value))
             {
                 if (value == ToolMode.EditContent && ActiveTab is not null)
-                    _ = InspectAllPagesAsync(ActiveTab);
+                    _ = EnsurePageInspectedAsync(ActiveTab, ActiveTab.CurrentPageIndex);
                 StatusMessage = $"Tool: {value}";
             }
         }
@@ -547,27 +557,43 @@ public sealed class MainViewModel : ObservableObject
 
     public async Task ReloadTabPagesAsync(PdfDocumentTab tab, bool preserveAnnotations)
     {
+        CancelTabRendering(tab);
+        var renderCts = new CancellationTokenSource();
+        _renderCancellation[tab.Id] = renderCts;
+        var token = renderCts.Token;
+
         var savedAnnotations = preserveAnnotations
             ? tab.Pages.SelectMany(p => p.Annotations).ToList()
             : [];
 
-        var metas = await Task.Run(() => PdfRenderService.GetPageMetas(tab.WorkingPdfBytes));
-        var dispatcher = Application.Current?.Dispatcher;
+        List<(double WidthPt, double HeightPt, int Rotation)> metas;
+        try
+        {
+            var bytesSnapshot = tab.WorkingPdfBytes;
+            metas = await Task.Run(() => PdfRenderService.GetPageMetas(bytesSnapshot), token);
+            token.ThrowIfCancellationRequested();
+            if (!ReferenceEquals(bytesSnapshot, tab.WorkingPdfBytes)) return;
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
 
+        var dispatcher = Application.Current?.Dispatcher;
         void RebuildPageModels()
         {
             tab.Pages.Clear();
             for (int i = 0; i < metas.Count; i++)
             {
-                var pvm = new PdfPageViewModel
+                var page = new PdfPageViewModel
                 {
                     PageIndex = i,
                     WidthPt = metas[i].WidthPt,
                     HeightPt = metas[i].HeightPt
                 };
-                foreach (var ann in savedAnnotations.Where(a => a.PageIndex == i))
-                    pvm.Annotations.Add(ann);
-                tab.Pages.Add(pvm);
+                foreach (var annotation in savedAnnotations.Where(a => a.PageIndex == i))
+                    page.Annotations.Add(annotation);
+                tab.Pages.Add(page);
             }
 
             tab.CurrentPageIndex = Math.Clamp(tab.CurrentPageIndex, 0, Math.Max(0, tab.Pages.Count - 1));
@@ -579,37 +605,157 @@ public sealed class MainViewModel : ObservableObject
         else
             await dispatcher.InvokeAsync(RebuildPageModels);
 
-        // PDFium/Skia rasterization stays on worker threads. They return PNG
-        // bytes only; WPF BitmapImage objects are created on the UI Dispatcher.
-        var bytesSnapshot = tab.WorkingPdfBytes;
-        var rendered = await Task.Run(() =>
-        {
-            var pages = new List<(byte[] Page, byte[] Thumbnail)>(metas.Count);
-            for (int i = 0; i < metas.Count; i++)
-            {
-                pages.Add((
-                    PdfRenderService.RenderPagePngBytes(bytesSnapshot, i, 150),
-                    PdfRenderService.RenderThumbnailPngBytes(bytesSnapshot, i, 160)));
-            }
-            return pages;
-        });
+        // Render only the current page and its immediate neighbours. Scrolling
+        // asks for additional pages through EnsurePagesRenderedAsync.
+        await EnsurePagesRenderedAsync(tab, [tab.CurrentPageIndex]);
+        if (ActiveTool == ToolMode.EditContent && ReferenceEquals(ActiveTab, tab))
+            await EnsurePageInspectedAsync(tab, tab.CurrentPageIndex);
+    }
 
-        void ApplyRenderedPages()
+    public async Task EnsurePagesRenderedAsync(PdfDocumentTab tab, IEnumerable<int> visiblePageIndices)
+    {
+        if (!ReferenceEquals(ActiveTab, tab) || tab.Pages.Count == 0) return;
+        if (!_renderCancellation.TryGetValue(tab.Id, out var cts) || cts.IsCancellationRequested)
         {
-            for (int i = 0; i < rendered.Count && i < tab.Pages.Count; i++)
-            {
-                tab.Pages[i].PageImage = PdfRenderService.BitmapSourceFromPng(rendered[i].Page);
-                tab.Pages[i].ThumbnailImage = PdfRenderService.BitmapSourceFromPng(rendered[i].Thumbnail);
-            }
+            cts?.Dispose();
+            cts = new CancellationTokenSource();
+            _renderCancellation[tab.Id] = cts;
         }
 
-        if (dispatcher is null || dispatcher.CheckAccess())
-            ApplyRenderedPages();
-        else
-            await dispatcher.InvokeAsync(ApplyRenderedPages);
+        var visible = visiblePageIndices
+            .Where(index => index >= 0 && index < tab.Pages.Count)
+            .Distinct()
+            .ToArray();
+        if (visible.Length == 0) visible = [Math.Clamp(tab.CurrentPageIndex, 0, tab.Pages.Count - 1)];
 
-        if (ActiveTool == ToolMode.EditContent)
-            await InspectAllPagesAsync(tab);
+        int first = Math.Max(0, visible.Min() - 1);
+        int last = Math.Min(tab.Pages.Count - 1, visible.Max() + 1);
+        var pageTasks = new List<Task>();
+        for (int index = first; index <= last; index++)
+            pageTasks.Add(RenderPageImageAsync(tab, index, cts.Token));
+
+        // Keep a modest thumbnail window around the current page. Other
+        // thumbnails are generated on demand as the user navigates.
+        int thumbFirst = Math.Max(0, tab.CurrentPageIndex - 8);
+        int thumbLast = Math.Min(tab.Pages.Count - 1, tab.CurrentPageIndex + 8);
+        var thumbnailTasks = new List<Task>();
+        for (int index = thumbFirst; index <= thumbLast; index++)
+            thumbnailTasks.Add(RenderThumbnailAsync(tab, index, cts.Token));
+
+        // Release full-resolution images that are no longer near the viewport.
+        var keep = Enumerable.Range(first, last - first + 1).ToHashSet();
+        var dispatcher = Application.Current?.Dispatcher;
+        void TrimImages()
+        {
+            for (int index = 0; index < tab.Pages.Count; index++)
+                if (!keep.Contains(index))
+                    tab.Pages[index].PageImage = null;
+
+            for (int index = 0; index < tab.Pages.Count; index++)
+                if (index < thumbFirst || index > thumbLast)
+                    tab.Pages[index].ThumbnailImage = null;
+        }
+        if (dispatcher is null || dispatcher.CheckAccess())
+            TrimImages();
+        else
+            await dispatcher.InvokeAsync(TrimImages);
+
+        await Task.WhenAll(pageTasks.Concat(thumbnailTasks));
+    }
+
+    private async Task RenderPageImageAsync(PdfDocumentTab tab, int pageIndex, CancellationToken token)
+    {
+        var page = tab.Pages[pageIndex];
+        if (page.PageImage is not null) return;
+        string key = $"{tab.Id}:{pageIndex}";
+        lock (_renderStateLock)
+            if (!_renderingPageKeys.Add(key)) return;
+
+        try
+        {
+            await PdfRenderGate.WaitAsync(token);
+            try
+            {
+                var bytesSnapshot = tab.WorkingPdfBytes;
+                byte[] png = await Task.Run(() => PdfRenderService.RenderPagePngBytes(bytesSnapshot, pageIndex, 150), token);
+                token.ThrowIfCancellationRequested();
+                if (!ReferenceEquals(bytesSnapshot, tab.WorkingPdfBytes) ||
+                    pageIndex >= tab.Pages.Count || !ReferenceEquals(page, tab.Pages[pageIndex]))
+                    return;
+
+                var dispatcher = Application.Current?.Dispatcher;
+                void Apply()
+                {
+                    if (!token.IsCancellationRequested &&
+                        ReferenceEquals(bytesSnapshot, tab.WorkingPdfBytes) &&
+                        pageIndex < tab.Pages.Count && ReferenceEquals(page, tab.Pages[pageIndex]))
+                        page.PageImage = PdfRenderService.BitmapSourceFromPng(png);
+                }
+                if (dispatcher is null || dispatcher.CheckAccess()) Apply();
+                else await dispatcher.InvokeAsync(Apply);
+            }
+            finally
+            {
+                PdfRenderGate.Release();
+            }
+        }
+        catch (OperationCanceledException) { }
+        finally
+        {
+            lock (_renderStateLock) _renderingPageKeys.Remove(key);
+        }
+    }
+
+    private async Task RenderThumbnailAsync(PdfDocumentTab tab, int pageIndex, CancellationToken token)
+    {
+        var page = tab.Pages[pageIndex];
+        if (page.ThumbnailImage is not null) return;
+        string key = $"{tab.Id}:{pageIndex}";
+        lock (_renderStateLock)
+            if (!_renderingThumbnailKeys.Add(key)) return;
+
+        try
+        {
+            await PdfRenderGate.WaitAsync(token);
+            try
+            {
+                var bytesSnapshot = tab.WorkingPdfBytes;
+                byte[] png = await Task.Run(() => PdfRenderService.RenderThumbnailPngBytes(bytesSnapshot, pageIndex, 160), token);
+                token.ThrowIfCancellationRequested();
+                if (!ReferenceEquals(bytesSnapshot, tab.WorkingPdfBytes) ||
+                    pageIndex >= tab.Pages.Count || !ReferenceEquals(page, tab.Pages[pageIndex]))
+                    return;
+
+                var dispatcher = Application.Current?.Dispatcher;
+                void Apply()
+                {
+                    if (!token.IsCancellationRequested &&
+                        ReferenceEquals(bytesSnapshot, tab.WorkingPdfBytes) &&
+                        pageIndex < tab.Pages.Count && ReferenceEquals(page, tab.Pages[pageIndex]))
+                        page.ThumbnailImage = PdfRenderService.BitmapSourceFromPng(png);
+                }
+                if (dispatcher is null || dispatcher.CheckAccess()) Apply();
+                else await dispatcher.InvokeAsync(Apply);
+            }
+            finally
+            {
+                PdfRenderGate.Release();
+            }
+        }
+        catch (OperationCanceledException) { }
+        finally
+        {
+            lock (_renderStateLock) _renderingThumbnailKeys.Remove(key);
+        }
+    }
+
+    private void CancelTabRendering(PdfDocumentTab tab)
+    {
+        if (_renderCancellation.Remove(tab.Id, out var cts))
+        {
+            cts.Cancel();
+            cts.Dispose();
+        }
     }
 
     private async Task EnsurePageInspectedAsync(PdfDocumentTab tab, int pageIndex)
@@ -632,12 +778,6 @@ public sealed class MainViewModel : ObservableObject
             ApplyInspection();
         else
             await dispatcher.InvokeAsync(ApplyInspection);
-    }
-
-    private async Task InspectAllPagesAsync(PdfDocumentTab tab)
-    {
-        for (int i = 0; i < tab.Pages.Count; i++)
-            await EnsurePageInspectedAsync(tab, i);
     }
 
     public bool SaveActiveDocument(bool forceSaveAs = false)
@@ -705,6 +845,7 @@ public sealed class MainViewModel : ObservableObject
 
     public void CloseTab(PdfDocumentTab tab)
     {
+        CancelTabRendering(tab);
         if (tab.IsDirty)
         {
             var res = MessageBox.Show(
