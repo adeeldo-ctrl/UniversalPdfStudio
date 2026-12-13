@@ -56,6 +56,8 @@ public partial class MainWindow : Window
     private bool _isInspectorVisible = false;
     private readonly HashSet<string> _autoFitDocumentIds = new(StringComparer.Ordinal);
     private bool _pageRenderRefreshPending;
+    private ScrollViewer? _pageScrollViewer;
+    private ScrollViewer? PageScrollViewer => _pageScrollViewer;
     private const double LeftSidebarRestoreWidth = 245;
     private const double InspectorRestoreWidth = 260;
 
@@ -92,6 +94,15 @@ public partial class MainWindow : Window
         NavViewPdf.IsChecked = true;
         ViewModel.PropertyChanged += (_, e) =>
         {
+            if (e.PropertyName == nameof(MainViewModel.ActiveTool))
+            {
+                // Keep all page canvases alive while text editing so a virtualized
+                // container cannot unload an active inline editor or pointer session.
+                VirtualizingPanel.SetIsVirtualizing(PagesItemsControl, ViewModel.ActiveTool != ToolMode.EditContent);
+                PagesItemsControl.UpdateLayout();
+                QueueVisiblePageRenderRefresh();
+            }
+
             if (e.PropertyName == nameof(MainViewModel.ActiveTab))
             {
                 ReturnToViewMode();
@@ -982,7 +993,7 @@ public partial class MainWindow : Window
         if (_isSpacePanning)
         {
             _isSpacePanning = false;
-            PageScrollViewer.ReleaseMouseCapture();
+            PageScrollViewer?.ReleaseMouseCapture();
             Mouse.OverrideCursor = null;
         }
     }
@@ -2372,8 +2383,15 @@ public partial class MainWindow : Window
     private void ScrollToPage(int pageIndex)
     {
         if (pageIndex < 0 || pageIndex >= PagesItemsControl.Items.Count) return;
-        if (PagesItemsControl.ItemContainerGenerator.ContainerFromIndex(pageIndex) is FrameworkElement container)
-            container.BringIntoView();
+        if (PagesItemsControl.Items[pageIndex] is PdfPageViewModel page)
+            PagesItemsControl.ScrollIntoView(page);
+
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (PagesItemsControl.ItemContainerGenerator.ContainerFromIndex(pageIndex) is FrameworkElement container)
+                container.BringIntoView();
+            QueueVisiblePageRenderRefresh();
+        }), System.Windows.Threading.DispatcherPriority.Loaded);
     }
 
     private void PrevPage_Click(object sender, RoutedEventArgs e)
@@ -2406,6 +2424,21 @@ public partial class MainWindow : Window
         QueueVisiblePageRenderRefresh();
     }
 
+    private void PagesListBox_Loaded(object sender, RoutedEventArgs e)
+    {
+        _pageScrollViewer ??= FindVisualChildren<ScrollViewer>(PagesItemsControl).FirstOrDefault();
+        if (_pageScrollViewer is null) return;
+
+        _pageScrollViewer.ScrollChanged += PageScrollViewer_ScrollChanged;
+        _pageScrollViewer.SizeChanged += PageScrollViewer_SizeChanged;
+        _pageScrollViewer.PreviewMouseWheel += PageScrollViewer_PreviewMouseWheel;
+        _pageScrollViewer.PreviewMouseLeftButtonDown += PageScrollViewer_PreviewMouseLeftButtonDown;
+        _pageScrollViewer.PreviewMouseMove += PageScrollViewer_PreviewMouseMove;
+        _pageScrollViewer.PreviewMouseLeftButtonUp += PageScrollViewer_PreviewMouseLeftButtonUp;
+        QueueVisiblePageRenderRefresh();
+        Dispatcher.BeginInvoke(new Action(TryAutoFitActiveDocument));
+    }
+
     private void PageScrollViewer_ScrollChanged(object sender, ScrollChangedEventArgs e) =>
         QueueVisiblePageRenderRefresh();
 
@@ -2422,8 +2455,9 @@ public partial class MainWindow : Window
 
     private void RefreshVisiblePageRendering()
     {
-        if (ViewModel.ActiveTab is not { Pages.Count: > 0 } tab) return;
-        var viewport = new Rect(0, 0, PageScrollViewer.ViewportWidth, PageScrollViewer.ViewportHeight);
+        if (ViewModel.ActiveTab is not { Pages.Count: > 0 } tab ||
+            PageScrollViewer is not { } scrollViewer) return;
+        var viewport = new Rect(0, 0, scrollViewer.ViewportWidth, scrollViewer.ViewportHeight);
         var visible = new List<int>();
 
         for (int index = 0; index < tab.Pages.Count; index++)
@@ -2433,7 +2467,7 @@ public partial class MainWindow : Window
 
             try
             {
-                Rect bounds = container.TransformToAncestor(PageScrollViewer)
+                Rect bounds = container.TransformToAncestor(scrollViewer)
                     .TransformBounds(new Rect(new Point(0, 0), container.RenderSize));
                 if (bounds.IntersectsWith(viewport))
                     visible.Add(index);
@@ -2458,12 +2492,13 @@ public partial class MainWindow : Window
 
     private void TryAutoFitActiveDocument()
     {
-        if (ViewModel.ActiveTab is not { Pages.Count: > 0 } tab || _autoFitDocumentIds.Contains(tab.Id))
+        if (ViewModel.ActiveTab is not { Pages.Count: > 0 } tab ||
+            _autoFitDocumentIds.Contains(tab.Id) || PageScrollViewer is not { } scrollViewer)
             return;
 
         var firstPage = tab.Pages[0];
-        double availableWidth = PageScrollViewer.ViewportWidth - 64;
-        double availableHeight = PageScrollViewer.ViewportHeight - 64;
+        double availableWidth = scrollViewer.ViewportWidth - 64;
+        double availableHeight = scrollViewer.ViewportHeight - 64;
         if (availableWidth <= 0 || availableHeight <= 0 ||
             firstPage.WidthPt <= 0 || firstPage.HeightPt <= 0)
             return;
@@ -2478,10 +2513,11 @@ public partial class MainWindow : Window
 
     private void FitPage_Click(object sender, RoutedEventArgs e)
     {
-        if (ViewModel.ActiveTab is not { Pages.Count: > 0 } tab) return;
+        if (ViewModel.ActiveTab is not { Pages.Count: > 0 } tab ||
+            PageScrollViewer is not { } scrollViewer) return;
         var page = tab.Pages[Math.Clamp(tab.CurrentPageIndex, 0, tab.Pages.Count - 1)];
-        double availableWidth = PageScrollViewer.ViewportWidth - 64;
-        double availableHeight = PageScrollViewer.ViewportHeight - 64;
+        double availableWidth = scrollViewer.ViewportWidth - 64;
+        double availableHeight = scrollViewer.ViewportHeight - 64;
         if (availableWidth <= 0 || availableHeight <= 0 || page.WidthPt <= 0 || page.HeightPt <= 0)
             return;
 
@@ -2492,8 +2528,9 @@ public partial class MainWindow : Window
 
     private void FitWidth_Click(object sender, RoutedEventArgs e)
     {
-        if (ViewModel.ActiveTab is null || ViewModel.ActiveTab.Pages.Count == 0) return;
-        double avail = Math.Max(300, PageScrollViewer.ViewportWidth - 64);
+        if (ViewModel.ActiveTab is null || ViewModel.ActiveTab.Pages.Count == 0 ||
+            PageScrollViewer is not { } scrollViewer) return;
+        double avail = Math.Max(300, scrollViewer.ViewportWidth - 64);
         double pageW = ViewModel.ActiveTab.Pages[ViewModel.ActiveTab.CurrentPageIndex].WidthPt;
         ViewModel.ActiveTab.Zoom = Math.Clamp(avail / Math.Max(100, pageW), 0.05, 3.0);
     }
