@@ -49,6 +49,8 @@ public partial class MainWindow : Window
     private Task _pendingCanvasChange = Task.CompletedTask;
     private readonly HashSet<string> _nativeGestureUndoSnapshotIds = new(StringComparer.Ordinal);
     private bool _isPdfEditMode;
+    private bool _allowWindowClose;
+    private bool _isHandlingWindowClose;
     private bool _isPreparingPdfEdit;
     private bool _isLeftSidebarVisible = false;
     private bool _isInspectorVisible = false;
@@ -104,6 +106,59 @@ public partial class MainWindow : Window
             }
         };
         Activated += (_, _) => ViewModel.RefreshDefaultAppStatus();
+    }
+
+    private async void Window_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
+    {
+        if (_allowWindowClose) return;
+
+        // Pause the native close until every open document has passed the same
+        // Save / Don't Save / Cancel decision.
+        e.Cancel = true;
+        if (_isHandlingWindowClose) return;
+        _isHandlingWindowClose = true;
+
+        try
+        {
+            foreach (var canvas in FindVisualChildren<Controls.PdfPageCanvas>(PagesItemsControl))
+                canvas.CommitInlineTextEdit();
+            await _pendingCanvasChange;
+
+            foreach (var tab in ViewModel.Tabs.ToList())
+            {
+                if (!tab.IsDirty) continue;
+
+                var choice = MessageBox.Show(
+                    $"Save changes to \"{tab.DisplayName}\" before closing PDF EDITOR?",
+                    "Unsaved Changes",
+                    MessageBoxButton.YesNoCancel,
+                    MessageBoxImage.Question);
+
+                if (choice == MessageBoxResult.Cancel)
+                {
+                    ViewModel.ActiveTab = tab;
+                    ViewModel.StatusMessage = "Close cancelled. Your open PDFs are still available.";
+                    return;
+                }
+
+                if (choice == MessageBoxResult.Yes)
+                {
+                    ViewModel.ActiveTab = tab;
+                    if (!ViewModel.SaveActiveDocument())
+                    {
+                        ViewModel.StatusMessage = "Close cancelled because the PDF could not be saved.";
+                        return;
+                    }
+                }
+            }
+
+            _allowWindowClose = true;
+            Close();
+        }
+        finally
+        {
+            _isHandlingWindowClose = false;
+        }
     }
 
     // Top bar
@@ -1777,10 +1832,16 @@ public partial class MainWindow : Window
         if (!ann.IsNativePdfTextEdit) UpdateTextContextToolbar();
     }
 
-    private void CloseActiveTabMenu_Click(object sender, RoutedEventArgs e)
+    private async void CloseActiveTabMenu_Click(object sender, RoutedEventArgs e)
     {
-        if (ViewModel.ActiveTab is { } activeTab)
-            ViewModel.CloseTab(activeTab);
+        if (ViewModel.ActiveTab is not { } activeTab) return;
+
+        // Commit live text before the unsaved-changes decision so the last
+        // keystrokes are included in the document snapshot.
+        foreach (var canvas in FindVisualChildren<Controls.PdfPageCanvas>(PagesItemsControl))
+            canvas.CommitInlineTextEdit();
+        await _pendingCanvasChange;
+        ViewModel.CloseTab(activeTab);
     }
 
     private void AlignText_Click(object sender, RoutedEventArgs e)
