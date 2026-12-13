@@ -26,9 +26,9 @@ Reviewed and updated 13 December 2026:
 - [x] Bound undo and redo history to 25 snapshots and 64 MiB per stack (one newest snapshot is retained even if it alone exceeds the budget).
 - [x] Use a recycling VirtualizingStackPanel in the main PDF viewer. Virtualization is temporarily disabled during the dedicated Edit PDF session so live inline editors and pointer interactions are not unloaded; page rasterization remains lazy in both modes.
 - [ ] Profile real RAM/CPU use and run long-document/multi-tab stress tests on Windows. Source changes alone cannot confirm the hang is eliminated.
-- [ ] Account for per-tab discard-baseline snapshots and active PDF bytes in total memory budgeting.
+- [x] Avoid an extra full-PDF copy for each discard baseline by retaining the original immutable byte-array reference; edit operations replace the working byte array rather than mutating it.
 
-Implementation commits: `0d00128`, `129720e`, `feff615`, `b2047cf`, `bd4f3ac`, `c3d5881`, `ca01eaf`, `b7a2072`, `3214503`, `6f52725`, `181b3d5`. No build or runtime verification was performed.
+Implementation commits: `0d00128`, `129720e`, `feff615`, `b2047cf`, `bd4f3ac`, `c3d5881`, `ca01eaf`, `b7a2072`, `3214503`, `6f52725`, `181b3d5`, `8b4ac91`, `04d2ec5`, `f62c4ec`, `92b381e`, `8bd977c`, `898d355`. No build or runtime verification was performed.
 
 ## UI work
 
