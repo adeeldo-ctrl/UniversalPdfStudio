@@ -224,3 +224,14 @@ Commits: `65e051b6347a77b682c56ceee2c4dd2f859bc245` (XAML), `91d6c7ab7ee864b40f8
 - Processing runs off the UI thread. Cancellation stops between files; completed outputs remain, while original PDFs are never modified.
 - The service creates new output files without overwriting existing files and reports individual file failures. The dialog provides an output-folder picker, live progress, a per-file result list with successful output paths and failures, and a success/failure summary.
 - Source-only implementation. No build, automated tests, or Windows GUI run has been performed; OCR/protection batch actions and a detailed successful-output list remain pending.
+
+
+## Sidebar search correctness continuation (13 December 2026)
+
+- Search now expands tool groups temporarily so matching actions inside collapsed groups are discoverable.
+- Search-empty feedback now checks both workspace/tool radio buttons and ordinary tool buttons, avoiding a false “no matches” state when a button-only result exists.
+- Clearing search restores each tool group's previous expanded/collapsed state rather than forcing a new default.
+- Collapsing the application navigation during an active search restores all navigation entries and tool-group state; expanding the rail reapplies any retained query consistently.
+- Source-level checks only. No WPF build, automated test run, or Windows GUI acceptance was performed.
+
+Commits: `c69c015038bc901e255df2055d554d183e559508` (search matching and group state), `724ba6442f04adb321afab1e4feb95cbfc16a5d1` (compact-rail restoration).
