@@ -452,7 +452,6 @@ public sealed class MainViewModel : ObservableObject
     {
         var pathList = paths.Where(File.Exists).ToList();
         if (pathList.Count == 0) return;
-        foreach (var path in pathList) RecordRecentFile(path);
 
         var imagePaths = pathList.Where(p => IsImageExtension(Path.GetExtension(p))).ToList();
         var otherPaths = pathList.Where(p => !IsImageExtension(Path.GetExtension(p))).ToList();
@@ -485,6 +484,7 @@ public sealed class MainViewModel : ObservableObject
                     ? Path.ChangeExtension(Path.GetFileName(imagePaths[0]), ".pdf")
                     : "Images_Combined.pdf";
                 OpenPdfBytesInNewTab(pdfBytes, null, title, isDirty: true);
+                foreach (var imagePath in imagePaths) RecordRecentFile(imagePath);
             });
         }
 
@@ -496,6 +496,7 @@ public sealed class MainViewModel : ObservableObject
                 var existing = Tabs.FirstOrDefault(t => string.Equals(t.FilePath, path, StringComparison.OrdinalIgnoreCase));
                 if (existing is not null)
                 {
+                    RecordRecentFile(path);
                     ActiveTab = existing;
                     continue;
                 }
@@ -511,6 +512,7 @@ public sealed class MainViewModel : ObservableObject
                 {
                     byte[] pdfBytes = await OfficeConversionService.WordToPdfAsync(path);
                     OpenPdfBytesInNewTab(pdfBytes, null, Path.ChangeExtension(Path.GetFileName(path), ".pdf"), isDirty: true);
+                    RecordRecentFile(path);
                 });
             }
             else if (ext == ".xlsx")
@@ -523,6 +525,7 @@ public sealed class MainViewModel : ObservableObject
                     byte[] pdfBytes = await OfficeConversionService.ExcelToPdfAsync(path);
                     await Application.Current.Dispatcher.InvokeAsync(() =>
                         OpenPdfBytesInNewTab(pdfBytes, null, Path.ChangeExtension(Path.GetFileName(path), ".pdf"), isDirty: true));
+                    RecordRecentFile(path);
                 });
             }
             else if (ext == ".pptx")
@@ -532,6 +535,7 @@ public sealed class MainViewModel : ObservableObject
                     byte[] pdfBytes = await OfficeConversionService.PowerPointToPdfAsync(path);
                     await Application.Current.Dispatcher.InvokeAsync(() =>
                         OpenPdfBytesInNewTab(pdfBytes, null, Path.ChangeExtension(Path.GetFileName(path), ".pdf"), isDirty: true));
+                    RecordRecentFile(path);
                 });
             }
         }
