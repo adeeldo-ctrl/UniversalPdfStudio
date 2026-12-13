@@ -122,6 +122,33 @@ public sealed class PdfWorkspaceRegressionTests
     }
 
     [Fact]
+    public async Task BatchOcr_ReportsEmptyPdfAsPerFileFailureAndPreservesSource()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "PdfEditorBatchTests", Guid.NewGuid().ToString("N"));
+        string output = Path.Combine(root, "output");
+        Directory.CreateDirectory(root);
+        try
+        {
+            string sourcePath = Path.Combine(root, "empty-scan.pdf");
+            byte[] source = Array.Empty<byte>();
+            File.WriteAllBytes(sourcePath, source);
+
+            var result = Assert.Single(await BatchPdfService.ProcessFilesAsync(
+                new[] { sourcePath }, output,
+                new BatchPdfOptions(BatchPdfOperation.Ocr)));
+
+            Assert.False(result.Succeeded);
+            Assert.Contains("empty", result.Error, StringComparison.OrdinalIgnoreCase);
+            Assert.Equal(source, File.ReadAllBytes(sourcePath));
+            Assert.False(Directory.Exists(output) && Directory.EnumerateFiles(output).Any());
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
     public void OrganizePages_ReordersSelectedPagesAndPreservesSourceBytes()
     {
         byte[] source = CreatePdf(100, 110, 120, 130);
