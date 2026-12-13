@@ -71,6 +71,37 @@ public sealed class PdfWorkspaceRegressionTests
     }
 
     [Fact]
+    public async Task BatchRotate_ConcurrentJobsReserveDistinctOutputNames()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "PdfEditorBatchTests", Guid.NewGuid().ToString("N"));
+        string output = Path.Combine(root, "output");
+        Directory.CreateDirectory(root);
+        try
+        {
+            string sourcePath = Path.Combine(root, "same-name.pdf");
+            byte[] source = CreatePdf(140, 160);
+            File.WriteAllBytes(sourcePath, source);
+
+            var options = new BatchPdfOptions(BatchPdfOperation.Rotate, RotationDegrees: 90);
+            var jobs = await Task.WhenAll(
+                Task.Run(() => BatchPdfService.ProcessFiles(new[] { sourcePath }, output, options)),
+                Task.Run(() => BatchPdfService.ProcessFiles(new[] { sourcePath }, output, options)));
+
+            var results = jobs.SelectMany(result => result).ToArray();
+            Assert.Equal(2, results.Length);
+            Assert.All(results, result => Assert.True(result.Succeeded, result.Error));
+            Assert.Equal(2, results.Select(result => result.OutputPath).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+            Assert.All(results, result => Assert.True(File.Exists(result.OutputPath)));
+            Assert.Equal(source, File.ReadAllBytes(sourcePath));
+            Assert.Equal(2, Directory.GetFiles(output, "*.pdf").Length);
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
     public void BatchWatermark_UsesExistingWatermarkEngineAndPreservesSource()
     {
         string root = Path.Combine(Path.GetTempPath(), "PdfEditorBatchTests", Guid.NewGuid().ToString("N"));
