@@ -599,6 +599,21 @@ public sealed class PdfWorkspaceRegressionTests
     }
 
     [Fact]
+    public async Task CompareWorkspace_DoesNotModifyEitherInputBuffer()
+    {
+        byte[] original = CreatePdf(100, 110);
+        byte[] revised = CreatePdf(100, 110);
+        byte[] originalSnapshot = original.ToArray();
+        byte[] revisedSnapshot = revised.ToArray();
+
+        var result = await PdfComparisonService.CompareAsync(original, revised, renderDpi: 72);
+
+        Assert.Equal(originalSnapshot, original);
+        Assert.Equal(revisedSnapshot, revised);
+        Assert.Equal(0, result.ChangedPageCount);
+    }
+
+    [Fact]
     public async Task CompareWorkspace_HonorsCancellationBeforeStarting()
     {
         using var cancellation = new CancellationTokenSource();
@@ -854,15 +869,31 @@ public sealed class PdfWorkspaceRegressionTests
     public void ProtectPdf_EncryptsDocumentAndAllowsOpeningWithUserPassword()
     {
         byte[] source = CreatePdf(100);
+        byte[] originalSnapshot = source.ToArray();
         var options = new PdfProtectionOptions(
             "user-password-123", "owner-password-456",
             true, true, false, false, true, true, false);
 
         byte[] protectedBytes = PdfSecurityService.Protect(source, options);
 
+        Assert.Equal(originalSnapshot, source);
+        Assert.NotEqual(originalSnapshot, protectedBytes);
         using var stream = new MemoryStream(protectedBytes);
         using var opened = PdfReader.Open(stream, options.UserPassword, PdfDocumentOpenMode.Import);
         Assert.Single(opened.Pages);
+    }
+
+    [Fact]
+    public void ProtectPdf_RejectsMissingOrIdenticalPasswordsBeforeWriting()
+    {
+        byte[] source = CreatePdf(100);
+        var missingUser = new PdfProtectionOptions(
+            "", "owner-password-456", true, true, false, false, false, false, false);
+        var identical = new PdfProtectionOptions(
+            "same-password", "same-password", true, true, false, false, false, false, false);
+
+        Assert.Throws<ArgumentException>(() => PdfSecurityService.Protect(source, missingUser));
+        Assert.Throws<ArgumentException>(() => PdfSecurityService.Protect(source, identical));
     }
 
     [Fact]
