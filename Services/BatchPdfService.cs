@@ -107,19 +107,11 @@ public static class BatchPdfService
                 };
 
                 cancellationToken.ThrowIfCancellationRequested();
-                outputPath = CreateUniqueOutputPath(outputRoot, Path.GetFileNameWithoutExtension(sourcePath),
-                    options.Operation.ToString().ToLowerInvariant());
-                try
-                {
-                    using var output = new FileStream(outputPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-                    output.Write(outputBytes, 0, outputBytes.Length);
-                    output.Flush(true);
-                }
-                catch
-                {
-                    if (File.Exists(outputPath)) File.Delete(outputPath);
-                    throw;
-                }
+                outputPath = WriteUniqueOutputFile(
+                    outputRoot,
+                    Path.GetFileNameWithoutExtension(sourcePath),
+                    options.Operation.ToString().ToLowerInvariant(),
+                    outputBytes);
 
                 results.Add(new BatchPdfFileResult(sourcePath, outputPath, true, null));
             }
@@ -201,19 +193,12 @@ public static class BatchPdfService
                     cancellationToken: cancellationToken);
 
                 cancellationToken.ThrowIfCancellationRequested();
-                string outputPath = CreateUniqueOutputPath(outputRoot, Path.GetFileNameWithoutExtension(sourcePath), "ocr");
-                try
-                {
-                    await using var output = new FileStream(outputPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-                    await output.WriteAsync(ocr.SearchablePdfBytes, cancellationToken);
-                    await output.FlushAsync(cancellationToken);
-                    output.Flush(true);
-                }
-                catch
-                {
-                    if (File.Exists(outputPath)) File.Delete(outputPath);
-                    throw;
-                }
+                string outputPath = await WriteUniqueOutputFileAsync(
+                    outputRoot,
+                    Path.GetFileNameWithoutExtension(sourcePath),
+                    "ocr",
+                    ocr.SearchablePdfBytes,
+                    cancellationToken);
                 results.Add(new BatchPdfFileResult(sourcePath, outputPath, true, null));
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -239,13 +224,70 @@ public static class BatchPdfService
         return document.PageCount;
     }
 
-    private static string CreateUniqueOutputPath(string directory, string baseName, string operation)
+    // Reserve the output name atomically. A separate File.Exists check followed by
+    // FileMode.CreateNew has a race when two batch jobs target the same folder.
+    private static string WriteUniqueOutputFile(
+        string directory,
+        string baseName,
+        string operation,
+        byte[] bytes)
     {
         string stem = $"{baseName}_{operation}";
         for (int suffix = 1; ; suffix++)
         {
             string candidate = Path.Combine(directory, suffix == 1 ? stem + ".pdf" : $"{stem}_{suffix}.pdf");
-            if (!File.Exists(candidate)) return candidate;
+            try
+            {
+                using var output = new FileStream(candidate, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+                output.Write(bytes, 0, bytes.Length);
+                output.Flush(true);
+                return candidate;
+            }
+            catch (IOException) when (File.Exists(candidate))
+            {
+                // Another process/job already reserved this name. Try the next suffix.
+            }
+            catch
+            {
+                if (File.Exists(candidate))
+                    File.Delete(candidate);
+                throw;
+            }
+        }
+    }
+
+    private static async Task<string> WriteUniqueOutputFileAsync(
+        string directory,
+        string baseName,
+        string operation,
+        byte[] bytes,
+        CancellationToken cancellationToken)
+    {
+        string stem = $"{baseName}_{operation}";
+        for (int suffix = 1; ; suffix++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            string candidate = Path.Combine(directory, suffix == 1 ? stem + ".pdf" : $"{stem}_{suffix}.pdf");
+            try
+            {
+                await using (var output = new FileStream(candidate, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                {
+                    await output.WriteAsync(bytes, cancellationToken);
+                    await output.FlushAsync(cancellationToken);
+                    output.Flush(true);
+                }
+                return candidate;
+            }
+            catch (IOException) when (File.Exists(candidate))
+            {
+                // Another process/job already reserved this name. Try the next suffix.
+            }
+            catch
+            {
+                if (File.Exists(candidate))
+                    File.Delete(candidate);
+                throw;
+            }
         }
     }
 }
