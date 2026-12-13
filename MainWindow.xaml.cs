@@ -804,7 +804,15 @@ public partial class MainWindow : Window
         if (SidebarSearchBox is null || AppNavigationSidebar is null) return;
         if (_isAppNavigationCollapsed)
         {
-            // Keep the collapsed rail fully navigable; search is temporarily hidden there.
+            // Keep the compact rail fully navigable even if it was collapsed mid-search.
+            if (_isSidebarSearchExpansionApplied)
+            {
+                foreach (var expander in FindVisualChildren<Expander>(AppNavigationSidebar))
+                    if (_sidebarExpanderStatesBeforeSearch.TryGetValue(expander, out bool wasExpanded))
+                        expander.IsExpanded = wasExpanded;
+                _sidebarExpanderStatesBeforeSearch.Clear();
+                _isSidebarSearchExpansionApplied = false;
+            }
             foreach (var item in FindVisualChildren<RadioButton>(AppNavigationSidebar))
                 item.Visibility = Visibility.Visible;
             foreach (var item in FindVisualChildren<Button>(AppNavigationSidebar))
@@ -1015,8 +1023,7 @@ public partial class MainWindow : Window
             button.ToolTip = _isAppNavigationCollapsed ? originalLabel : null;
         }
 
-        if (!_isAppNavigationCollapsed)
-            ApplySidebarSearchFilter();
+        ApplySidebarSearchFilter();
 
         if (sender is Button toggleButton)
         {
