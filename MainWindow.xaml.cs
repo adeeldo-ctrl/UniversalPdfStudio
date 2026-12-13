@@ -2482,6 +2482,9 @@ public partial class MainWindow : Window
         if (visible.Count == 0)
             visible.Add(Math.Clamp(tab.CurrentPageIndex, 0, tab.Pages.Count - 1));
 
+        // Keep page navigation and the thumbnail window aligned with the page
+        // currently occupying the middle of the viewport.
+        tab.CurrentPageIndex = visible[visible.Count / 2];
         _ = ViewModel.EnsurePagesRenderedAsync(tab, visible);
     }
 
