@@ -55,6 +55,7 @@ public partial class MainWindow : Window
     private bool _isLeftSidebarVisible = false;
     private bool _isInspectorVisible = false;
     private readonly HashSet<string> _autoFitDocumentIds = new(StringComparer.Ordinal);
+    private bool _pageRenderRefreshPending;
     private const double LeftSidebarRestoreWidth = 245;
     private const double InspectorRestoreWidth = 260;
 
@@ -1987,8 +1988,11 @@ public partial class MainWindow : Window
 
     private void PageCanvas_PageFocused(PdfPageViewModel page)
     {
-        if (ViewModel.ActiveTab is not null)
-            ViewModel.ActiveTab.CurrentPageIndex = page.PageIndex;
+        if (ViewModel.ActiveTab is { } tab)
+        {
+            tab.CurrentPageIndex = page.PageIndex;
+            _ = ViewModel.EnsurePagesRenderedAsync(tab, [page.PageIndex]);
+        }
     }
 
     private void ReplaceSelectedImage_Click(object sender, RoutedEventArgs e) => ViewModel.ReplaceSelectedAnnotationImage();
@@ -2396,8 +2400,55 @@ public partial class MainWindow : Window
         if (ViewModel.ActiveTab is not null) ViewModel.ActiveTab.Zoom -= 0.15;
     }
 
-    private void PdfPageCanvas_Loaded(object sender, RoutedEventArgs e) =>
+    private void PdfPageCanvas_Loaded(object sender, RoutedEventArgs e)
+    {
         Dispatcher.BeginInvoke(new Action(TryAutoFitActiveDocument));
+        QueueVisiblePageRenderRefresh();
+    }
+
+    private void PageScrollViewer_ScrollChanged(object sender, ScrollChangedEventArgs e) =>
+        QueueVisiblePageRenderRefresh();
+
+    private void QueueVisiblePageRenderRefresh()
+    {
+        if (_pageRenderRefreshPending) return;
+        _pageRenderRefreshPending = true;
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            _pageRenderRefreshPending = false;
+            RefreshVisiblePageRendering();
+        }), System.Windows.Threading.DispatcherPriority.Background);
+    }
+
+    private void RefreshVisiblePageRendering()
+    {
+        if (ViewModel.ActiveTab is not { Pages.Count: > 0 } tab) return;
+        var viewport = new Rect(0, 0, PageScrollViewer.ViewportWidth, PageScrollViewer.ViewportHeight);
+        var visible = new List<int>();
+
+        for (int index = 0; index < tab.Pages.Count; index++)
+        {
+            if (PagesItemsControl.ItemContainerGenerator.ContainerFromIndex(index) is not FrameworkElement container)
+                continue;
+
+            try
+            {
+                Rect bounds = container.TransformToAncestor(PageScrollViewer)
+                    .TransformBounds(new Rect(new Point(0, 0), container.RenderSize));
+                if (bounds.IntersectsWith(viewport))
+                    visible.Add(index);
+            }
+            catch (InvalidOperationException)
+            {
+                // Layout may be rebuilding during a tab/document switch.
+            }
+        }
+
+        if (visible.Count == 0)
+            visible.Add(Math.Clamp(tab.CurrentPageIndex, 0, tab.Pages.Count - 1));
+
+        _ = ViewModel.EnsurePagesRenderedAsync(tab, visible);
+    }
 
     private void PageScrollViewer_SizeChanged(object sender, SizeChangedEventArgs e)
     {
