@@ -76,6 +76,7 @@ Implementation commits: `0d00128`, `129720e`, `feff615`, `b2047cf`, `bd4f3ac`, `
 
 ### 6. Compare and Review
 - [ ] Improve Compare PDF matching for low-contrast, visually similar, moved, and cropped pages.
+- [x] Add a source-buffer immutability regression test for PDF comparison (authored; not executed).
 - [x] Implement side-by-side comparison with a shared scroll viewport, shared zoom transform, overlay opacity/blink, sensitivity control, page status, and selectable per-page difference navigation (source implemented; real-file/GUI acceptance pending).
 - [ ] Make text, image, and layout differences distinguishable where supported.
 - [ ] Verify comparison reports and ensure neither source PDF is modified.
@@ -89,6 +90,7 @@ Implementation commits: `0d00128`, `129720e`, `feff615`, `b2047cf`, `bd4f3ac`, `
 - [ ] Show editable-content versus visual/page-image output expectations accurately.
 - [ ] Provide progress, current file/page, safe cancellation where supported, output path, completion summary, and per-file errors.
 - [ ] Keep working conversion services intact unless a specific defect is demonstrated.
+- [x] Strengthen the PDF→Excel heading regression test to assert black font and no decorative fill (authored; not executed).
 - [ ] Validate PDF→Excel monochrome heading correction with representative black-and-white PDFs in Excel/LibreOffice.
 - [ ] Validate Excel→PDF, Word→PDF, PowerPoint→PDF, PDF→Word, PDF→Excel, PDF→PowerPoint, JPEG, and PNG outputs, including fidelity limitations, naming, ranges, DPI, and quality.
 
@@ -104,6 +106,7 @@ Implementation commits: `0d00128`, `129720e`, `feff615`, `b2047cf`, `bd4f3ac`, `
 
 ### 9. OCR and scanned-document editing
 - [ ] Tune scan detection for mixed native/scanned PDFs, faint scans, and blank pages.
+- [x] Add a mixed-document regression test covering native-text, image-only, and blank pages (authored; not executed).
 - [ ] Verify permission prompt, scan animation, page progress, cancellation, retry/failure, long PDFs, rotated pages, and mixed languages.
 - [ ] Improve line/word geometry, spacing, columns, alignment, font size, weight, slant, and color estimation.
 - [ ] Add safer masking for tables, ruled forms, colored backgrounds, and graphics.
@@ -114,7 +117,8 @@ Implementation commits: `0d00128`, `129720e`, `feff615`, `b2047cf`, `bd4f3ac`, `
 ### 10. Forms, Protect, Sign, and flattening
 - [ ] Validate standard AcroForm fill/apply/save/close/reopen workflows on real PDFs.
 - [ ] Keep unsupported XFA and radio-group behavior explicitly disclosed/read-only where necessary.
-- [ ] Validate password protection, permissions, and encrypted-file error handling.
+- [x] Add regression coverage that protected PDFs reopen with the user password, preserve the input buffer, and reject missing/identical passwords (authored; not executed).
+- [ ] Validate password permissions and encrypted-file error handling on real-world PDFs.
 - [ ] Clearly distinguish visual signature placement from certificate-backed digital signing.
 - [ ] Safely flatten supported annotations and AcroForm widgets while preserving appearance and page geometry; do not rasterize whole pages as a silent substitute.
 - [ ] Test encrypted, malformed, unsupported, and read-only documents with clear capability messages.
@@ -333,3 +337,14 @@ Commit: `bca8a2e197fbb2a48f2afc53ce8e57d2f1316ce0`.
 - Source changes are committed, but the test has **not** been run; no compile, Windows GUI test, or build was performed.
 
 Commits: `d3a1bc9` (atomic output writing), `08be1a3` (write-failure cleanup), `e0c6bcb` (concurrency regression test).
+
+
+## Cross-workflow regression coverage (14 December 2026)
+
+Additional tests authored across independent workflows rather than concentrating only on one feature:
+
+- OCR detection: mixed document with native selectable text, an image-only scanned page, and a blank page; expects only the scanned page to be selected for OCR.
+- Compare: verifies the original and revised input byte buffers remain unchanged after comparison.
+- Protect: verifies the source byte buffer remains unchanged, the protected output opens with the user password, and missing or identical passwords are rejected.
+- PDF→Excel: verifies the heading style uses black text and a no-fill background, preventing the earlier unwanted colored heading treatment.
+- These are source-level regression tests only. None were executed; PDFium/Windows OCR/Office GUI behavior and representative customer files remain unverified.
