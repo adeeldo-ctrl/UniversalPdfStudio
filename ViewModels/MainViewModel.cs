@@ -667,7 +667,7 @@ public sealed class MainViewModel : ObservableObject
     {
         var page = tab.Pages[pageIndex];
         if (page.PageImage is not null) return;
-        string key = $"{tab.Id}:{pageIndex}";
+        string key = $"{tab.Id}:{pageIndex}:{token.GetHashCode()}";
         lock (_renderStateLock)
             if (!_renderingPageKeys.Add(key)) return;
 
