@@ -293,3 +293,11 @@ Commits: `c93a17569b73f56850245f50f70194e4d86fd44c`, `4cdb3e5380db5c39abed483fea
 - Source inspection only; no build or Windows GUI runtime verification was run.
 
 Commit: `82371e163b08511ce2d4982271363a65dcfb007b`.
+
+### Batch OCR continuation
+
+- Added an asynchronous batch OCR operation to the existing batch processor. Each input PDF is checked for scanned/image-only pages; detected pages are passed through the existing Windows OCR engine, which adds a searchable text layer while retaining the original page imagery.
+- Added a language selector populated from installed Windows OCR recognizers, with the Windows preferred-language profile as the automatic option.
+- The batch status now reports OCR stage, current document page, detected-page progress, and recognized-word count. Per-file failures remain isolated; cancellation is checked during detection/OCR and before output writing; source files remain unchanged.
+- Important limitation: this batch action creates a searchable PDF, not reconstructed visible editable text. It does not claim to reproduce the scan's exact font or layout. OCR quality depends on installed Windows language packs and scan quality.
+- Source implementation only. The OCR path has not been compiled, executed, or validated against real scanned/mixed-language PDFs; no automated OCR test has been run.
