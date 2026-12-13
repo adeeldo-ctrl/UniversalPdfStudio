@@ -119,7 +119,7 @@ This is the consolidated working list. It groups the unchecked items in the UI s
 
 ## Verification and release
 
-- [ ] Verify dirty indicators, Save / Don't Save / Cancel prompts, undo restoration, and save-close-reopen persistence.
+- [ ] Verify dirty indicators, Save / Don't Save / Cancel prompts, undo restoration, and save-close-reopen persistence in Windows GUI (source now guards app X and menu/tab close routes; runtime acceptance remains pending).
 - [ ] Verify document attachments and page-level attachments, including Unicode/duplicate names and malformed/encrypted PDFs.
 - [ ] Verify page geometry Fit/Fill transforms; extend to rotated pages and annotations/forms only with safe coordinate transforms.
 - [ ] Audit every visible button/menu item for a real action, correct enablement, validation, progress, cancellation, error, confirmation, and undo behavior.
@@ -137,6 +137,14 @@ The application navigation's previously long, always-expanded quick-tools list i
 
 Commit: `26672695807cffd50c47465110f06b1a20d02969`.
 
+
+## Navigation and close-flow safety refinement (13 December 2026)
+
+- Wired the main-window Closing event so the top-right X pauses closing, commits active inline text edits, and asks Save / Don't Save / Cancel for each modified open PDF. Cancel or a failed/cancelled Save As leaves the application open; successful saves are performed against the corresponding tab.
+- The File > Close Current Tab route now commits active inline text and waits for the pending canvas update before invoking the existing tab Save / Don't Save / Cancel flow.
+- Source-level checks confirm the XAML event hookup, close re-entrancy guard, per-document prompt, save-failure abort, and both tab-close routes. Windows runtime behavior and multi-document manual acceptance remain pending.
+
+Commits: `65e051b6347a77b682c56ceee2c4dd2f859bc245` (XAML), `91d6c7ab7ee864b40f84e1f93104f99fc73a90bf` (code).
 
 ## Sidebar compact-mode refinement (13 December 2026)
 
