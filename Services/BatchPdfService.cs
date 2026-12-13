@@ -236,22 +236,31 @@ public static class BatchPdfService
         for (int suffix = 1; ; suffix++)
         {
             string candidate = Path.Combine(directory, suffix == 1 ? stem + ".pdf" : $"{stem}_{suffix}.pdf");
+            FileStream output;
             try
             {
-                using var output = new FileStream(candidate, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-                output.Write(bytes, 0, bytes.Length);
-                output.Flush(true);
-                return candidate;
+                output = new FileStream(candidate, FileMode.CreateNew, FileAccess.Write, FileShare.None);
             }
             catch (IOException) when (File.Exists(candidate))
             {
                 // Another process/job already reserved this name. Try the next suffix.
+                continue;
             }
-            catch
+
+            using (output)
             {
-                if (File.Exists(candidate))
-                    File.Delete(candidate);
-                throw;
+                try
+                {
+                    output.Write(bytes, 0, bytes.Length);
+                    output.Flush(true);
+                    return candidate;
+                }
+                catch
+                {
+                    output.Dispose();
+                    if (File.Exists(candidate)) File.Delete(candidate);
+                    throw;
+                }
             }
         }
     }
@@ -268,25 +277,32 @@ public static class BatchPdfService
         {
             cancellationToken.ThrowIfCancellationRequested();
             string candidate = Path.Combine(directory, suffix == 1 ? stem + ".pdf" : $"{stem}_{suffix}.pdf");
+            FileStream output;
             try
             {
-                await using (var output = new FileStream(candidate, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-                {
-                    await output.WriteAsync(bytes, cancellationToken);
-                    await output.FlushAsync(cancellationToken);
-                    output.Flush(true);
-                }
-                return candidate;
+                output = new FileStream(candidate, FileMode.CreateNew, FileAccess.Write, FileShare.None);
             }
             catch (IOException) when (File.Exists(candidate))
             {
                 // Another process/job already reserved this name. Try the next suffix.
+                continue;
             }
-            catch
+
+            await using (output)
             {
-                if (File.Exists(candidate))
-                    File.Delete(candidate);
-                throw;
+                try
+                {
+                    await output.WriteAsync(bytes, cancellationToken);
+                    await output.FlushAsync(cancellationToken);
+                    output.Flush(true);
+                    return candidate;
+                }
+                catch
+                {
+                    await output.DisposeAsync();
+                    if (File.Exists(candidate)) File.Delete(candidate);
+                    throw;
+                }
             }
         }
     }
