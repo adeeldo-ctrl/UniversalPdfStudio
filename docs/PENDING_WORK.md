@@ -276,6 +276,16 @@ Commit: `e2e23fe63c275cbe8914d25b0f3d63ef523d7209`.
 Commit: `bea59012a26e822f063c04bb6eddb5585ca11aee`.
 
 
+### Batch PDF password protection
+
+- Added a Password protect PDFs operation to the existing batch processor, using the existing `PdfSecurityService` rather than a second encryption implementation.
+- The dialog requires separate open and owner passwords, rejects blank or identical values, uses password-entry controls, and clears both controls when processing ends. Passwords are not written to settings or output metadata by this UI.
+- Each protected PDF is written to a new collision-safe output path; source PDFs remain unchanged. The batch service isolates per-file failures and supports the existing between-file cancellation behavior.
+- Added a regression test that checks batch output opens with the user password and that the source bytes remain unchanged. Test is authored but has not been executed.
+- Batch OCR remains pending; this change does not imply OCR batching or verification of PDF encryption compatibility across third-party readers.
+
+Commits: `c93a17569b73f56850245f50f70194e4d86fd44c`, `4cdb3e5380db5c39abed483fea2a55dc7c38f665`, `61e211e24a1559571e075ddf7b073b8384261a33`.
+
 ### Edit PDF native-window close safeguard
 
 - The main-window title-bar close route now calls the same Edit PDF exit workflow used by Escape and the explicit Exit button before processing the generic dirty-document prompts. This ensures the edit-session Save / Discard / Continue Editing decision cannot be bypassed by closing the application window.
