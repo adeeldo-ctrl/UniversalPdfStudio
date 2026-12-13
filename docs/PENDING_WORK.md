@@ -296,8 +296,8 @@ Commit: `82371e163b08511ce2d4982271363a65dcfb007b`.
 
 ### Batch OCR continuation
 
-- Added an asynchronous batch OCR operation to the existing batch processor. Each input PDF is checked for scanned/image-only pages; detected pages are passed through the existing Windows OCR engine, which adds a searchable text layer while retaining the original page imagery.
+- Added an asynchronous batch OCR operation to the existing batch processor. Each input PDF is checked for scanned/image-only pages; detected pages are passed through the existing Windows OCR engine. The user can choose a searchable text layer that retains original page imagery, or optional visible-text reconstruction that masks recognized word areas and places new PDF text.
 - Added a language selector populated from installed Windows OCR recognizers, with the Windows preferred-language profile as the automatic option.
 - The batch status now reports OCR stage, current document page, detected-page progress, and recognized-word count. Per-file failures remain isolated; cancellation is checked during detection/OCR and before output writing; source files remain unchanged.
-- Important limitation: this batch action creates a searchable PDF, not reconstructed visible editable text. It does not claim to reproduce the scan's exact font or layout. OCR quality depends on installed Windows language packs and scan quality.
-- Added a regression test for the empty-input failure path and source preservation. The OCR path has not been compiled, executed, or validated against real scanned/mixed-language PDFs; the new test is authored but has not been run.
+- Important limitations: visible-text reconstruction is optional and approximate; font matching, baseline placement, RTL/complex-script shaping, columns, tables, and scan artifacts may not reproduce the source exactly. It is not a promise of same-font recovery. OCR quality depends on installed Windows language packs and scan quality. Review output before relying on it.
+- Added regression tests for the empty-input failure path/source preservation, async-only API contract, and editable-reconstruction option binding. The OCR path has not been compiled, executed, or validated against real scanned/mixed-language PDFs; the tests are authored but have not been run.
