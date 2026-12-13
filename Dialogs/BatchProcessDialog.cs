@@ -105,7 +105,7 @@ public sealed class BatchProcessDialog : Window
         root.Children.Add(Label("OCR language (Windows language packs)"));
         root.Children.Add(_ocrLanguage);
         root.Children.Add(_ocrEditable);
-        root.Children.Add(new TextBlock { Text = "Default: add searchable text while retaining original scan images. Optional reconstruction masks recognized word areas and places new visible PDF text; font matching is approximate and may change appearance. Originals are never modified.", TextWrapping = TextWrapping.Wrap, FontSize = 11, Margin = new Thickness(0, 4, 0, 0) });
+        root.Children.Add(new TextBlock { Text = "Default: add searchable text while retaining original scan images. Optional reconstruction masks recognized word areas and places new visible PDF text; font matching is approximate and may change appearance. Urdu, Arabic, Hebrew, and other detected right-to-left script pages keep their original scan appearance and receive searchable text only until visible text shaping is supported. Originals are never modified.", TextWrapping = TextWrapping.Wrap, FontSize = 11, Margin = new Thickness(0, 4, 0, 0) });
 
         root.Children.Add(Label("Output folder"));
         var outputRow = new DockPanel();
