@@ -15,6 +15,17 @@ namespace UniversalPdfStudio.Tests;
 public sealed class PdfWorkspaceRegressionTests
 {
     [Fact]
+    public void Ocr_RtlScriptsUseSearchableOnlyReconstructionSafetyPath()
+    {
+        Assert.True(OcrService.ContainsRightToLeftScript("اردو متن"));
+        Assert.True(OcrService.ContainsRightToLeftScript("العربية"));
+        Assert.True(OcrService.ContainsRightToLeftScript("עברית"));
+        Assert.False(OcrService.ContainsRightToLeftScript("English document 123"));
+        Assert.False(OcrService.ContainsRightToLeftScript(string.Empty));
+        Assert.False(OcrService.ContainsRightToLeftScript(null));
+    }
+
+    [Fact]
     public void BatchRotate_ProcessesFilesWithoutOverwritingSourcesAndReportsProgress()
     {
         string root = Path.Combine(Path.GetTempPath(), "PdfEditorBatchTests", Guid.NewGuid().ToString("N"));
