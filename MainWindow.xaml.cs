@@ -172,6 +172,20 @@ public partial class MainWindow : Window
                 return;
             }
 
+            // Leaving Edit PDF through the window's native X must use the same
+            // Save / Discard / Continue Editing decision as Escape and the Exit
+            // button. Otherwise the generic dirty-tab prompt could bypass the
+            // edit-session-specific discard/commit lifecycle.
+            if (_isPdfEditMode)
+            {
+                await RequestExitPdfEditingAsync();
+                if (_isPdfEditMode)
+                {
+                    ViewModel.StatusMessage = "Close cancelled. Finish the Edit PDF save/discard decision first.";
+                    return;
+                }
+            }
+
             foreach (var canvas in FindVisualChildren<Controls.PdfPageCanvas>(PagesItemsControl))
                 canvas.CommitInlineTextEdit();
             await _pendingCanvasChange;
