@@ -777,6 +777,37 @@ public sealed class PdfWorkspaceRegressionTests
     }
 
     [Fact]
+    public void BatchProtect_EncryptsEachOutputAndLeavesSourcesUntouched()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "PdfEditorBatchProtectTests", Guid.NewGuid().ToString("N"));
+        string output = Path.Combine(root, "output");
+        Directory.CreateDirectory(root);
+        try
+        {
+            string sourcePath = Path.Combine(root, "source.pdf");
+            byte[] source = CreatePdf(100, 120);
+            File.WriteAllBytes(sourcePath, source);
+            var protection = new PdfProtectionOptions(
+                "batch-user-123", "batch-owner-456",
+                true, true, false, false, false, false, false);
+
+            var result = Assert.Single(BatchPdfService.ProcessFiles(
+                new[] { sourcePath }, output,
+                new BatchPdfOptions(BatchPdfOperation.Protect, Protection: protection)));
+
+            Assert.True(result.Succeeded, result.Error);
+            Assert.Equal(source, File.ReadAllBytes(sourcePath));
+            using var stream = File.OpenRead(result.OutputPath!);
+            using var opened = PdfReader.Open(stream, protection.UserPassword, PdfDocumentOpenMode.Import);
+            Assert.Equal(2, opened.PageCount);
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
     public void CompressPdf_PreservesPageCountAndProducesReadablePdf()
     {
         byte[] source = CreatePdf(100, 110);
