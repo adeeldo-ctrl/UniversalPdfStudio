@@ -18,6 +18,7 @@ public sealed class BatchProcessDialog : Window
     private readonly PasswordBox _openPassword = new();
     private readonly PasswordBox _ownerPassword = new();
     private readonly ComboBox _ocrLanguage = new() { Width = 230 };
+    private readonly CheckBox _ocrEditable = new() { Content = "Reconstruct visible text for editing (may alter scan appearance)", IsChecked = false, Margin = new Thickness(0, 8, 0, 0) };
     private readonly TextBox _pagePrefix = new() { Text = "" };
     private readonly TextBox _pageSuffix = new() { Text = "" };
     private readonly ComboBox _rotation = new() { Width = 110, SelectedIndex = 0 };
@@ -46,7 +47,7 @@ public sealed class BatchProcessDialog : Window
         _operation.Items.Add(new ComboBoxItem { Content = "Compress PDF", Tag = BatchPdfOperation.Compress });
         _operation.Items.Add(new ComboBoxItem { Content = "Add text watermark", Tag = BatchPdfOperation.Watermark });
         _operation.Items.Add(new ComboBoxItem { Content = "Password protect PDFs", Tag = BatchPdfOperation.Protect });
-        _operation.Items.Add(new ComboBoxItem { Content = "OCR scanned PDFs (make searchable)", Tag = BatchPdfOperation.Ocr });
+        _operation.Items.Add(new ComboBoxItem { Content = "OCR scanned PDFs", Tag = BatchPdfOperation.Ocr });
         _ocrLanguage.Items.Add(new ComboBoxItem { Content = "Automatic (Windows preferred languages)", Tag = null });
         try
         {
@@ -103,7 +104,8 @@ public sealed class BatchProcessDialog : Window
         root.Children.Add(_ownerPassword);
         root.Children.Add(Label("OCR language (Windows language packs)"));
         root.Children.Add(_ocrLanguage);
-        root.Children.Add(new TextBlock { Text = "OCR adds a searchable text layer to detected scanned pages. Original page images are retained; this batch action does not replace them with reconstructed editable text.", TextWrapping = TextWrapping.Wrap, FontSize = 11, Margin = new Thickness(0, 4, 0, 0) });
+        root.Children.Add(_ocrEditable);
+        root.Children.Add(new TextBlock { Text = "Default: add searchable text while retaining original scan images. Optional reconstruction masks recognized word areas and places new visible PDF text; font matching is approximate and may change appearance. Originals are never modified.", TextWrapping = TextWrapping.Wrap, FontSize = 11, Margin = new Thickness(0, 4, 0, 0) });
 
         root.Children.Add(Label("Output folder"));
         var outputRow = new DockPanel();
@@ -173,7 +175,7 @@ public sealed class BatchProcessDialog : Window
         _pagePrefix.IsEnabled = _pageSuffix.IsEnabled = op == BatchPdfOperation.AddPageNumbers;
         _watermark.IsEnabled = op == BatchPdfOperation.Watermark;
         _openPassword.IsEnabled = _ownerPassword.IsEnabled = op == BatchPdfOperation.Protect;
-        _ocrLanguage.IsEnabled = op == BatchPdfOperation.Ocr;
+        _ocrLanguage.IsEnabled = _ocrEditable.IsEnabled = op == BatchPdfOperation.Ocr;
     }
 
     private async Task RunBatchAsync()
@@ -207,7 +209,8 @@ public sealed class BatchProcessDialog : Window
             : null;
         var options = new BatchPdfOptions(op, RotationDegrees: rotation, PageNumberPrefix: _pagePrefix.Text,
             PageNumberSuffix: _pageSuffix.Text, CompressionLevel: compression, Watermark: watermark,
-            Protection: protection, OcrLanguageTag: ocrLanguage);
+            Protection: protection, OcrLanguageTag: ocrLanguage,
+            OcrVisibleEditableText: op == BatchPdfOperation.Ocr && _ocrEditable.IsChecked == true);
         _running = true; _cts = new CancellationTokenSource();
         _run.IsEnabled = false; _cancel.IsEnabled = true; _progress.Value = 0; _progress.Maximum = paths.Length;
         _status.Text = "Preparing batch…";
