@@ -637,6 +637,10 @@ public sealed class MainViewModel : ObservableObject
         for (int index = first; index <= last; index++)
             pageTasks.Add(RenderPageImageAsync(tab, index, cts.Token));
 
+        if (ActiveTool == ToolMode.EditContent)
+            foreach (int index in visible)
+                pageTasks.Add(EnsurePageInspectedAsync(tab, index));
+
         // Keep a modest thumbnail window around the current page. Other
         // thumbnails are generated on demand as the user navigates.
         int thumbFirst = Math.Max(0, tab.CurrentPageIndex - 8);
@@ -703,6 +707,11 @@ public sealed class MainViewModel : ObservableObject
             }
         }
         catch (OperationCanceledException) { }
+        catch
+        {
+            if (!token.IsCancellationRequested && ReferenceEquals(ActiveTab, tab))
+                StatusMessage = $"Page {pageIndex + 1} could not be rendered. Try navigating away and back.";
+        }
         finally
         {
             lock (_renderStateLock) _renderingPageKeys.Remove(key);
@@ -713,7 +722,7 @@ public sealed class MainViewModel : ObservableObject
     {
         var page = tab.Pages[pageIndex];
         if (page.ThumbnailImage is not null) return;
-        string key = $"{tab.Id}:{pageIndex}";
+        string key = $"{tab.Id}:{pageIndex}:{token.GetHashCode()}";
         lock (_renderStateLock)
             if (!_renderingThumbnailKeys.Add(key)) return;
 
@@ -746,6 +755,11 @@ public sealed class MainViewModel : ObservableObject
             }
         }
         catch (OperationCanceledException) { }
+        catch
+        {
+            if (!token.IsCancellationRequested && ReferenceEquals(ActiveTab, tab))
+                StatusMessage = $"Thumbnail for page {pageIndex + 1} could not be generated.";
+        }
         finally
         {
             lock (_renderStateLock) _renderingThumbnailKeys.Remove(key);
