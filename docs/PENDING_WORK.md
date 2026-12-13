@@ -245,3 +245,15 @@ Commits: `c69c015038bc901e255df2055d554d183e559508` (search matching and group s
 - Source-only change; persistence and Windows GUI behavior remain pending final acceptance.
 
 Commit: `78f13e1dba04d223cfb6abe2767ec33d07571576`.
+
+
+## Unapplied form-change lifecycle protection (13 December 2026)
+
+- Added one shared Save / Discard / Cancel decision for modified interactive form fields.
+- Switching document tabs while Forms is open now resolves unapplied form changes before changing the active document, preventing the active-tab change from reloading and silently replacing the form editor's values.
+- Closing the active tab through its tab button or File menu now resolves pending form changes first.
+- Closing the application also resolves pending form changes before asking about dirty PDF documents. If the user applies form values, the updated PDF is then included in the ordinary document Save / Don't Save / Cancel flow.
+- Failed validation or a cancelled form action keeps the current workspace/document open.
+- Source-level checks only; WPF compilation and Windows GUI acceptance remain pending.
+
+Commits: `df45727835203547eaf0ce368d36f0bbf8bc1e69` (shared resolver, tab switching, tab close and app close), `dbf12625bd45bb287818a5fd852fea6f4df7b620` (active-tab File menu close).
