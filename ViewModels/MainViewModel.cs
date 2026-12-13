@@ -75,6 +75,9 @@ public sealed class MainViewModel : ObservableObject
         get => _activeTab;
         set
         {
+            if (!ReferenceEquals(_activeTab, value) && _activeTab is { } previousTab)
+                CancelTabRendering(previousTab);
+
             if (SetProperty(ref _activeTab, value))
             {
                 OnPropertyChanged(nameof(HasActiveDocument));
