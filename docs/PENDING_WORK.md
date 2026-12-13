@@ -257,3 +257,12 @@ Commit: `78f13e1dba04d223cfb6abe2767ec33d07571576`.
 - Source-level checks only; WPF compilation and Windows GUI acceptance remain pending.
 
 Commits: `df45727835203547eaf0ce368d36f0bbf8bc1e69` (shared resolver, tab switching, tab close and app close), `dbf12625bd45bb287818a5fd852fea6f4df7b620` (active-tab File menu close).
+
+
+### Batch dialog cancellation and close safety
+
+- Closing the batch-processing window with the title-bar X or Close button while work is running now requests cancellation instead of silently dismissing the dialog and leaving an unobserved background operation.
+- The dialog remains open until the batch worker returns; already completed output files are retained and the source PDFs remain untouched. Cancellation is still observed between files, not in the middle of a single PDF rewrite.
+- Source inspection only; no build, automated test, or Windows GUI runtime verification was run.
+
+Commit: `e2e23fe63c275cbe8914d25b0f3d63ef523d7209`.
