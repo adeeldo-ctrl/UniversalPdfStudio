@@ -65,4 +65,56 @@ public sealed class PdfRenderServiceTests
         }
     }
 
+    [Fact]
+    public void PdfToImages_DeduplicatesRepeatedPageSelections()
+    {
+        using var document = new PdfDocument();
+        document.AddPage();
+        using var pdfStream = new MemoryStream();
+        document.Save(pdfStream, false);
+
+        string folder = Path.Combine(Path.GetTempPath(), $"PdfEditor_DuplicateImagePage_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(folder);
+        try
+        {
+            var outputs = OfficeConversionService.PdfToImages(
+                pdfStream.ToArray(), folder, "document", ExportImageFormat.Png, new[] { 0, 0 }, dpi: 72);
+
+            string output = Assert.Single(outputs);
+            Assert.True(File.Exists(output));
+            Assert.True(new FileInfo(output).Length > 0);
+            Assert.Single(Directory.GetFiles(folder));
+        }
+        finally
+        {
+            if (Directory.Exists(folder))
+                Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void PdfToImages_ReturnsNoFilesWhenEveryRequestedPageIsInvalid()
+    {
+        using var document = new PdfDocument();
+        document.AddPage();
+        using var pdfStream = new MemoryStream();
+        document.Save(pdfStream, false);
+
+        string folder = Path.Combine(Path.GetTempPath(), $"PdfEditor_InvalidImagePages_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(folder);
+        try
+        {
+            var outputs = OfficeConversionService.PdfToImages(
+                pdfStream.ToArray(), folder, "document", ExportImageFormat.Png, new[] { -1, 5 }, dpi: 72);
+
+            Assert.Empty(outputs);
+            Assert.Empty(Directory.GetFiles(folder));
+        }
+        finally
+        {
+            if (Directory.Exists(folder))
+                Directory.Delete(folder, recursive: true);
+        }
+    }
+
 }
