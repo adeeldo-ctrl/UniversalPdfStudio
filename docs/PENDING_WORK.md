@@ -152,6 +152,12 @@ Implementation commits: `0d00128`, `129720e`, `feff615`, `b2047cf`, `bd4f3ac`, `
 - [ ] Prepare the completion report and wait for the user's explicit instruction: **"Ab build banao"**.
 - [ ] Do not merge into `main` or create an installer/release without separate approval.
 
+## Viewport-safe page focus refinement (14 December 2026)
+
+- Page focus now updates the current page index without starting a render pass from a single page index.
+- The scroll/viewport handler remains the source of the complete visible-page range; this avoids trimming other pages that are simultaneously visible at reduced zoom.
+- This is a source-level correction. Multi-page viewport behavior at low zoom, tab switching, and high-DPI layouts still require Windows GUI acceptance.
+
 ## Current UI change in this continuation
 
 The application navigation's previously long, always-expanded quick-tools list is now grouped into four collapsible sections: Edit & Annotate, Organize Pages, Review & Optimize, and Create PDF. Existing control names, click handlers, and radio-tool tags were retained. Static source inspection found 83 named controls with no duplicate names, 119 unique event-handler references with no missing method names, and balanced opening/closing Expander tags. This is not a XAML compilation or runtime GUI test.
