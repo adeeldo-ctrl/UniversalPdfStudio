@@ -396,7 +396,7 @@ Additional tests authored across independent workflows rather than concentrating
 ## Atomic protected-PDF saving (14 December 2026)
 
 - Added a reusable same-directory atomic file writer that writes and flushes a temporary file, verifies its byte length, and replaces the destination only after the write is complete.
-- Protect PDF now uses the atomic writer instead of writing directly to the selected destination, preserving an existing file if the save is cancelled or fails before replacement.
+- Protect PDF now uses the atomic writer instead of writing directly to the selected destination, preserving an existing file if the save is cancelled or fails before replacement. The Add Page Numbers output path now uses the same writer.
 - Added regression tests for cancelled writes preserving existing bytes and successful complete replacement.
 - Source changes only; tests and Windows locked-file behavior have not been run or verified.
 
