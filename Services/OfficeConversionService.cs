@@ -1402,34 +1402,56 @@ public static class OfficeConversionService
         if (string.IsNullOrWhiteSpace(safeBaseName))
             safeBaseName = "document";
 
-        for (int idx = 0; idx < targets.Count; idx++)
+        try
         {
-            int pageIndex = targets[idx];
-            progress?.Report((idx + 1, targets.Count));
-            string fileName = $"{safeBaseName}_page_{pageIndex + 1}.{ext}";
-            string outPath = ReserveUniqueImageOutputPath(outputDir, fileName);
-            try
+            for (int idx = 0; idx < targets.Count; idx++)
             {
-                PdfRenderService.ExportPageAsImage(pdfBytes, pageIndex, outPath, format, dpi);
-                paths.Add(outPath);
-            }
-            catch
-            {
-                // The reserved file is an empty placeholder unless the atomic
-                // renderer successfully replaced it. Remove only that placeholder.
+                int pageIndex = targets[idx];
+                progress?.Report((idx + 1, targets.Count));
+                string fileName = $"{safeBaseName}_page_{pageIndex + 1}.{ext}";
+                string outPath = ReserveUniqueImageOutputPath(outputDir, fileName);
                 try
                 {
-                    if (File.Exists(outPath) && new FileInfo(outPath).Length == 0)
-                        File.Delete(outPath);
+                    PdfRenderService.ExportPageAsImage(pdfBytes, pageIndex, outPath, format, dpi);
+                    paths.Add(outPath);
                 }
                 catch
                 {
-                    // Preserve the original rendering exception.
+                    // The reserved file is an empty placeholder unless the atomic
+                    // renderer successfully replaced it. Remove only that placeholder.
+                    try
+                    {
+                        if (File.Exists(outPath) && new FileInfo(outPath).Length == 0)
+                            File.Delete(outPath);
+                    }
+                    catch
+                    {
+                        // Preserve the original rendering exception.
+                    }
+                    throw;
                 }
-                throw;
             }
+
+            return paths;
         }
-        return paths;
+        catch
+        {
+            // Treat a multi-page export as one operation: do not leave a partial
+            // set of newly created images when a later page or progress callback fails.
+            foreach (string createdPath in paths)
+            {
+                try
+                {
+                    if (File.Exists(createdPath))
+                        File.Delete(createdPath);
+                }
+                catch
+                {
+                    // Preserve the original export/cancellation exception.
+                }
+            }
+            throw;
+        }
     }
 
     private static string ReserveUniqueImageOutputPath(string outputDirectory, string fileName)
