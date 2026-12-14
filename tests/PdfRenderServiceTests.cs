@@ -138,7 +138,7 @@ public sealed class PdfRenderServiceTests
 
             string output = Assert.Single(outputs);
             Assert.NotEqual(existingPath, output);
-            Assert.EndsWith("document_page_1 (2).png", output, StringComparison.Ordinal);
+            Assert.Equal("document_page_1 (2).png", Path.GetFileName(output));
             Assert.Equal(sentinel, File.ReadAllBytes(existingPath));
             Assert.True(new FileInfo(output).Length > 0);
         }
