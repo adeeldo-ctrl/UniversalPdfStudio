@@ -20,6 +20,56 @@ public sealed class OfficeConversionTests
     public OfficeConversionTests() => PdfFontHelper.EnsureInitialized();
 
     [Fact]
+    public void PdfOfficeExports_PreserveExistingDestinationWhenConversionFailsMidWrite()
+    {
+        using var sourcePdf = new PdfDocument();
+        var page = sourcePdf.AddPage();
+        using (var graphics = XGraphics.FromPdfPage(page))
+            graphics.DrawString("Atomic export check", new XFont("Arial", 12), XBrushes.Black, new XPoint(40, 50));
+        using var pdfStream = new MemoryStream();
+        sourcePdf.Save(pdfStream, false);
+        byte[] sourceBytes = pdfStream.ToArray();
+
+        string folder = Path.Combine(Path.GetTempPath(), $"PdfEditor_AtomicOffice_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(folder);
+        var failProgress = new ThrowOnProgress<(int Current, int Total)>();
+        try
+        {
+            AssertDestinationPreserved("docx", path =>
+                OfficeConversionService.PdfToWord(sourceBytes, path, progress: failProgress));
+            AssertDestinationPreserved("xlsx", path =>
+                OfficeConversionService.PdfToExcel(sourceBytes, path, progress: failProgress));
+            AssertDestinationPreserved("visual.xlsx", path =>
+                OfficeConversionService.PdfToExcelVisual(sourceBytes, path, dpi: 72, progress: failProgress));
+            AssertDestinationPreserved("pptx", path =>
+                OfficeConversionService.PdfToPowerPoint(sourceBytes, path, dpi: 72, progress: failProgress));
+        }
+        finally
+        {
+            if (Directory.Exists(folder))
+                Directory.Delete(folder, recursive: true);
+        }
+
+        void AssertDestinationPreserved(string extension, Action<string> export)
+        {
+            string outputPath = Path.Combine(folder, $"existing.{extension}");
+            byte[] sentinel = System.Text.Encoding.UTF8.GetBytes("keep-existing-output");
+            File.WriteAllBytes(outputPath, sentinel);
+
+            Assert.Throws<InvalidOperationException>(() => export(outputPath));
+
+            Assert.Equal(sentinel, File.ReadAllBytes(outputPath));
+            string temporaryPattern = $".{Path.GetFileNameWithoutExtension(outputPath)}.*.tmp{Path.GetExtension(outputPath)}";
+            Assert.Empty(Directory.GetFiles(folder, temporaryPattern));
+        }
+    }
+
+    private sealed class ThrowOnProgress<T> : IProgress<T>
+    {
+        public void Report(T value) => throw new InvalidOperationException("Injected conversion failure.");
+    }
+
+    [Fact]
     public void PdfToWordPreservesMixedPageSizesAsSeparateSections()
     {
         using var sourcePdf = new PdfDocument();
