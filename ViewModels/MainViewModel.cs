@@ -26,6 +26,7 @@ public sealed class MainViewModel : ObservableObject
     private readonly Dictionary<string, DateTimeOffset> _lastOpenedUtc = new(StringComparer.OrdinalIgnoreCase);
     private static readonly SemaphoreSlim PdfRenderGate = new(2, 2);
     private readonly Dictionary<string, CancellationTokenSource> _renderCancellation = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, int[]> _lastVisiblePageIndices = new(StringComparer.Ordinal);
     private readonly HashSet<string> _renderingPageKeys = new(StringComparer.Ordinal);
     private readonly HashSet<string> _renderingThumbnailKeys = new(StringComparer.Ordinal);
     private readonly HashSet<PdfPageViewModel> _inspectingPages = [];
@@ -639,6 +640,7 @@ public sealed class MainViewModel : ObservableObject
             .Distinct()
             .ToArray();
         if (visible.Length == 0) visible = [Math.Clamp(tab.CurrentPageIndex, 0, tab.Pages.Count - 1)];
+        _lastVisiblePageIndices[tab.Id] = visible;
 
         int first = Math.Max(0, visible.Min() - 1);
         int last = Math.Min(tab.Pages.Count - 1, visible.Max() + 1);
@@ -686,6 +688,11 @@ public sealed class MainViewModel : ObservableObject
         // page image after the new render is ready so the whole document never blanks.
         if (pageIndex < 0 || pageIndex >= tab.Pages.Count) return;
 
+        int[] visiblePages = _lastVisiblePageIndices.TryGetValue(tab.Id, out var lastVisible)
+            ? lastVisible.Where(index => index >= 0 && index < tab.Pages.Count).Distinct().ToArray()
+            : [pageIndex];
+        if (visiblePages.Length == 0) visiblePages = [pageIndex];
+
         CancelTabRendering(tab);
         var cts = new CancellationTokenSource();
         _renderCancellation[tab.Id] = cts;
@@ -702,6 +709,12 @@ public sealed class MainViewModel : ObservableObject
         // with a single index here: its viewport-trimming policy could evict another
         // page that is simultaneously visible at the current zoom level.
         await RenderThumbnailAsync(tab, pageIndex, token);
+
+        // The edit refresh cancelled any in-flight viewport work because those jobs
+        // may have captured the previous PDF bytes. Re-queue the last complete visible
+        // range now that the edited page has its new bitmap, preserving multi-page views.
+        if (!token.IsCancellationRequested)
+            await EnsurePagesRenderedAsync(tab, visiblePages);
     }
 
     private async Task RefreshPageInspectionAsync(PdfDocumentTab tab, PdfPageViewModel page, int pageIndex)
@@ -832,6 +845,7 @@ public sealed class MainViewModel : ObservableObject
 
     private void CancelTabRendering(PdfDocumentTab tab)
     {
+        _lastVisiblePageIndices.Remove(tab.Id);
         if (_renderCancellation.Remove(tab.Id, out var cts))
         {
             cts.Cancel();
