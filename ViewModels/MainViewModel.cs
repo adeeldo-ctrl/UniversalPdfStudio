@@ -1112,42 +1112,17 @@ public sealed class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(CanRedo));
     }
 
-    public async Task RecordAnnotationChangeAsync(PdfDocumentTab tab, PageAnnotation ann)
+    public Task RecordAnnotationChangeAsync(PdfDocumentTab tab, PageAnnotation ann)
     {
-        if (!ann.IsNativePdfTextEdit)
-        {
-            if (!ReferenceEquals(ActiveTab, tab))
-            {
-                tab.IsDirty = true;
-                OnPropertyChanged(nameof(CanUndo));
-                OnPropertyChanged(nameof(CanRedo));
-            }
-            else
-            {
-                RecordAnnotationChange();
-            }
-            return;
-        }
-
-        try
-        {
-            byte[] editedBytes = await Task.Run(() => PdfEditorService.BakeAnnotations(tab.WorkingPdfBytes, [ann]));
-            tab.WorkingPdfBytes = editedBytes;
-            int editedPageIndex = ann.PageIndex;
-            if (editedPageIndex >= 0 && editedPageIndex < tab.Pages.Count)
-                tab.Pages[editedPageIndex].Annotations.Remove(ann);
-            if (ReferenceEquals(tab.SelectedAnnotation, ann)) tab.SelectedAnnotation = null;
-            tab.IsDirty = true;
-            await RefreshEditedPageAsync(tab, editedPageIndex);
-            StatusMessage = "Updated the selected PDF text object.";
-            OnPropertyChanged(nameof(CanUndo));
-            OnPropertyChanged(nameof(CanRedo));
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show($"The PDF text could not be updated with its original font encoding:\n{ex.Message}\n\nThe edit remains pending and the original PDF content has not been replaced.",
-                "Text Edit Not Applied", MessageBoxButton.OK, MessageBoxImage.Warning);
-        }
+        // Editing is deliberately non-destructive until the user presses Ctrl+S.
+        // Keep native PDF text edits as page annotations (preview overlays); baking
+        // them here used to rewrite the in-memory page on Enter/LostFocus, causing
+        // a page refresh and making text appear to jump before an explicit save.
+        tab.IsDirty = true;
+        OnPropertyChanged(nameof(CanUndo));
+        OnPropertyChanged(nameof(CanRedo));
+        StatusMessage = "Text change pending — press Ctrl+S to save.";
+        return Task.CompletedTask;
     }
 
     public void PushNativeTextEditUndoSnapshot(PdfDocumentTab tab, PageAnnotation ann) =>
