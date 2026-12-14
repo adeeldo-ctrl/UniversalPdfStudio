@@ -152,6 +152,12 @@ Implementation commits: `0d00128`, `129720e`, `feff615`, `b2047cf`, `bd4f3ac`, `
 - [ ] Prepare the completion report and wait for the user's explicit instruction: **"Ab build banao"**.
 - [ ] Do not merge into `main` or create an installer/release without separate approval.
 
+## Native text edit success-state correction (14 December 2026)
+
+- Separates the PDF-byte update from the optional detected-content inspection refresh. If re-inspection fails after the PDF edit has already been baked, the app now keeps the successful edit and reports that only the editable-content map needs retrying.
+- This avoids a misleading “text edit not applied” warning after the document bytes have already changed.
+- Source-level correction; verify with malformed/unsupported page content and a normal native-text edit in the Windows GUI.
+
 ## Edited-page render queue recovery (14 December 2026)
 
 - A native text edit cancels in-flight tab renders because they may have captured the previous PDF byte snapshot. The edit refresh now remembers the last viewport page set and re-queues that full set after the edited page's new raster and inspection are ready.
