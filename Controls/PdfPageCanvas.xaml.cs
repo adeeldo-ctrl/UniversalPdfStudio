@@ -356,9 +356,9 @@ public partial class PdfPageCanvas : UserControl
             {
                 Width = tb.Width + 4,
                 Height = tb.Height + 4,
-                BorderBrush = new SolidColorBrush(Color.FromArgb(165, 56, 189, 248)),
+                BorderBrush = Brushes.Transparent,
                 BorderThickness = new Thickness(1),
-                Background = new SolidColorBrush(Color.FromArgb(24, 56, 189, 248)),
+                Background = Brushes.Transparent,
                 Cursor = ActiveTool == ToolMode.EditContent ? Cursors.IBeam : Cursors.SizeAll,
                 ToolTip = $"Click to edit: \"{tb.Text}\""
             };
@@ -527,7 +527,7 @@ public partial class PdfPageCanvas : UserControl
         {
             Width = width,
             Height = height,
-            BorderBrush = new SolidColorBrush(Color.FromRgb(59, 130, 246)),
+            BorderBrush = Brushes.Transparent,
             BorderThickness = new Thickness(1.2),
             IsHitTestVisible = false
         };
@@ -557,7 +557,7 @@ public partial class PdfPageCanvas : UserControl
                 Margin = new Thickness(horizontal == HorizontalAlignment.Left || horizontal == HorizontalAlignment.Right ? -5 : 0,
                     vertical == VerticalAlignment.Top || vertical == VerticalAlignment.Bottom ? -5 : 0, 0, 0),
                 Cursor = cursor,
-                Background = new SolidColorBrush(Color.FromRgb(59, 130, 246)),
+                Background = Brushes.Transparent,
                 BorderBrush = Brushes.White,
                 BorderThickness = new Thickness(1),
                 ToolTip = "Resize selected group"
@@ -704,7 +704,7 @@ public partial class PdfPageCanvas : UserControl
         {
             host.Children.Add(new Border
             {
-                BorderBrush = new SolidColorBrush(Color.FromRgb(59, 130, 246)),
+                BorderBrush = Brushes.Transparent,
                 BorderThickness = new Thickness(1.2),
                 IsHitTestVisible = false
             });
@@ -844,7 +844,7 @@ public partial class PdfPageCanvas : UserControl
                         vertical == VerticalAlignment.Top ? -4 :
                         vertical == VerticalAlignment.Bottom ? -4 : 0, 0, 0),
                     Cursor = cursor,
-                    Background = new SolidColorBrush(Color.FromRgb(59, 130, 246)),
+                    Background = Brushes.Transparent,
                     BorderBrush = Brushes.White,
                     BorderThickness = new Thickness(0.8),
                     ToolTip = isLineLike ? "Drag endpoint" : "Resize object"
@@ -1103,7 +1103,7 @@ public partial class PdfPageCanvas : UserControl
             Background = new SolidColorBrush(Color.FromArgb(250, 255, 255, 255)),
             BorderThickness = new Thickness(0.8),
             ToolTip = "Edit text here. The PDF box stays in place; use the small move grip to move it and the corner handle to resize.",
-            BorderBrush = new SolidColorBrush(Color.FromArgb(115, 59, 130, 246)),
+            BorderBrush = Brushes.Transparent,
             Padding = new Thickness(2, 0, 2, 0),
             MinHeight = 8,
             MinWidth = 8,
@@ -1135,7 +1135,7 @@ public partial class PdfPageCanvas : UserControl
             VerticalAlignment = VerticalAlignment.Bottom,
             Margin = new Thickness(0, 0, -6, -6),
             Cursor = Cursors.SizeNWSE,
-            Background = new SolidColorBrush(Color.FromRgb(37, 99, 235)),
+            Background = Brushes.Transparent,
             BorderBrush = Brushes.White,
             BorderThickness = new Thickness(1),
             Focusable = false,
@@ -1199,10 +1199,10 @@ public partial class PdfPageCanvas : UserControl
             Margin = new Thickness(-2, -8, 0, 0),
             Cursor = Cursors.SizeAll,
             Background = Brushes.Transparent,
-            BorderBrush = new SolidColorBrush(Color.FromArgb(150, 37, 99, 235)),
+            BorderBrush = Brushes.Transparent,
             BorderThickness = new Thickness(1),
             Focusable = false,
-            Opacity = 0.65,
+            Opacity = 1.0,
             ToolTip = "Drag to move the complete text box"
         };
         AutomationProperties.SetName(inlineMoveGrip, "Move complete text box");
