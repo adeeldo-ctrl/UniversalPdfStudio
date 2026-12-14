@@ -24,11 +24,58 @@ namespace UniversalPdfStudio.Services;
 
 public static class OfficeConversionService
 {
+    private static void WriteOfficeOutputAtomically(string outputPath, Action<string> writeDocument)
+    {
+        if (string.IsNullOrWhiteSpace(outputPath))
+            throw new ArgumentException("Choose an output file path.", nameof(outputPath));
+
+        string fullPath = Path.GetFullPath(outputPath);
+        string directory = Path.GetDirectoryName(fullPath)
+            ?? throw new InvalidOperationException("The output folder could not be determined.");
+        Directory.CreateDirectory(directory);
+
+        string extension = Path.GetExtension(fullPath);
+        string temporaryPath = Path.Combine(directory,
+            $".{Path.GetFileNameWithoutExtension(fullPath)}.{Guid.NewGuid():N}.tmp{extension}");
+
+        try
+        {
+            writeDocument(temporaryPath);
+            var info = new FileInfo(temporaryPath);
+            if (!info.Exists || info.Length == 0)
+                throw new IOException("The conversion did not produce a valid output file.");
+
+            // Same-directory replacement keeps the final destination untouched until
+            // the complete Office package has been written and closed successfully.
+            File.Move(temporaryPath, fullPath, overwrite: true);
+        }
+        finally
+        {
+            try
+            {
+                if (File.Exists(temporaryPath))
+                    File.Delete(temporaryPath);
+            }
+            catch
+            {
+                // Do not hide the original conversion/replacement exception.
+            }
+        }
+    }
+
     public static void PdfToWord(
         byte[] pdfBytes,
         string outputDocxPath,
         IReadOnlyList<int>? pageIndices = null,
         IProgress<(int Current, int Total)>? progress = null)
+        => WriteOfficeOutputAtomically(outputDocxPath,
+            temporaryPath => PdfToWordCore(pdfBytes, temporaryPath, pageIndices, progress));
+
+    private static void PdfToWordCore(
+        byte[] pdfBytes,
+        string outputDocxPath,
+        IReadOnlyList<int>? pageIndices,
+        IProgress<(int Current, int Total)>? progress)
     {
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(pdfBytes);
         var targets = (pageIndices is { Count: > 0 }
@@ -669,6 +716,15 @@ public static class OfficeConversionService
         IReadOnlyList<int>? pageIndices = null,
         IProgress<(int Current, int Total)>? progress = null,
         bool separateWorksheets = true)
+        => WriteOfficeOutputAtomically(outputXlsxPath,
+            temporaryPath => PdfToExcelCore(pdfBytes, temporaryPath, pageIndices, progress, separateWorksheets));
+
+    private static void PdfToExcelCore(
+        byte[] pdfBytes,
+        string outputXlsxPath,
+        IReadOnlyList<int>? pageIndices,
+        IProgress<(int Current, int Total)>? progress,
+        bool separateWorksheets)
     {
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(pdfBytes);
         // Keep the caller's page order but remove duplicates. Duplicate page
@@ -880,6 +936,15 @@ public static class OfficeConversionService
         IReadOnlyList<int>? pageIndices = null,
         int dpi = 200,
         IProgress<(int Current, int Total)>? progress = null)
+        => WriteOfficeOutputAtomically(outputXlsxPath,
+            temporaryPath => PdfToExcelVisualCore(pdfBytes, temporaryPath, pageIndices, dpi, progress));
+
+    private static void PdfToExcelVisualCore(
+        byte[] pdfBytes,
+        string outputXlsxPath,
+        IReadOnlyList<int>? pageIndices,
+        int dpi,
+        IProgress<(int Current, int Total)>? progress)
     {
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(pdfBytes);
         var pageMetas = PdfRenderService.GetPageMetas(pdfBytes);
@@ -1348,6 +1413,15 @@ public static class OfficeConversionService
         IReadOnlyList<int>? pageIndices = null,
         int dpi = 200,
         IProgress<(int Current, int Total)>? progress = null)
+        => WriteOfficeOutputAtomically(outputPptxPath,
+            temporaryPath => PdfToPowerPointCore(pdfBytes, temporaryPath, pageIndices, dpi, progress));
+
+    private static void PdfToPowerPointCore(
+        byte[] pdfBytes,
+        string outputPptxPath,
+        IReadOnlyList<int>? pageIndices,
+        int dpi,
+        IProgress<(int Current, int Total)>? progress)
     {
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(pdfBytes);
         var pageMetas = PdfRenderService.GetPageMetas(pdfBytes);
