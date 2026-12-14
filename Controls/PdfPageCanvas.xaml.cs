@@ -1489,23 +1489,40 @@ public partial class PdfPageCanvas : UserControl
         };
     }
 
-    private static TextBlock CreateTextVisual(PageAnnotation ann) => new()
+    private static FrameworkElement CreateTextVisual(PageAnnotation ann)
     {
-        Text = ann.Text,
-        FontFamily = new FontFamily(ann.FontFamily),
-        FontSize = ann.FontSize,
-        FontWeight = ann.IsBold ? FontWeights.Bold : FontWeights.Normal,
-        FontStyle = ann.IsItalic ? FontStyles.Italic : FontStyles.Normal,
-        Foreground = ParseBrush(ann.ColorHex, ann.Opacity),
-        TextAlignment = ann.TextAlign switch
+        var text = new TextBlock
         {
-            TextAlignMode.Center => TextAlignment.Center,
-            TextAlignMode.Right => TextAlignment.Right,
-            _ => TextAlignment.Left
-        },
-        TextWrapping = TextWrapping.Wrap,
-        Padding = new Thickness(2, 0, 2, 0)
-    };
+            Text = ann.Text,
+            FontFamily = new FontFamily(ann.FontFamily),
+            FontSize = ann.FontSize,
+            FontWeight = ann.IsBold ? FontWeights.Bold : FontWeights.Normal,
+            FontStyle = ann.IsItalic ? FontStyles.Italic : FontStyles.Normal,
+            Foreground = ParseBrush(ann.ColorHex, ann.Opacity),
+            TextAlignment = ann.TextAlign switch
+            {
+                TextAlignMode.Center => TextAlignment.Center,
+                TextAlignMode.Right => TextAlignment.Right,
+                _ => TextAlignment.Left
+            },
+            TextWrapping = TextWrapping.Wrap,
+            Padding = new Thickness(2, 0, 2, 0)
+        };
+
+        // Pending edits are previews until Ctrl+S. Mask the source glyphs beneath
+        // an EditedText overlay so the original and replacement are never shown
+        // together while the document remains unsaved.
+        if (ann.Type == AnnotationType.EditedText)
+        {
+            return new Border
+            {
+                Background = ParseBrush(ann.BackgroundColorHex, 1.0),
+                Child = text
+            };
+        }
+
+        return text;
+    }
 
     private static FrameworkElement CreateStickyNoteVisual(PageAnnotation ann)
     {
