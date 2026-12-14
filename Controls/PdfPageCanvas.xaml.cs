@@ -1097,11 +1097,16 @@ public partial class PdfPageCanvas : UserControl
             // and never changes the position of surrounding PDF content.
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-            Background = new SolidColorBrush(Color.FromArgb(250, 255, 255, 255)),
-            BorderThickness = new Thickness(1.2),
-            ToolTip = "Edit text here. The PDF box stays in place; use the top handle to move and the corner handle to resize.",
-            BorderBrush = new SolidColorBrush(Color.FromRgb(59, 130, 246)),
-            Padding = new Thickness(2, 0, 2, 0),
+            // Native PDF text has already been covered by the edit overlay. Keep the
+            // live editor transparent so the user sees the page, not a second opaque box.
+            // Added-text annotations retain a white backing for legibility.
+            Background = ann.IsNativePdfTextEdit
+                ? Brushes.Transparent
+                : new SolidColorBrush(Color.FromArgb(245, 255, 255, 255)),
+            BorderThickness = new Thickness(0.8),
+            ToolTip = "Edit text here. The PDF box stays in place; use the small move grip to move it and the corner handle to resize.",
+            BorderBrush = new SolidColorBrush(Color.FromArgb(115, 59, 130, 246)),
+            Padding = new Thickness(0),
             MinHeight = 8,
             MinWidth = 8,
             VerticalContentAlignment = VerticalAlignment.Top
@@ -1187,18 +1192,20 @@ public partial class PdfPageCanvas : UserControl
         // normal caret placement inside the TextBox. This remains available in Edit PDF.
         var inlineMoveGrip = new Thumb
         {
-            Width = 64,
-            Height = 24,
+            // Compact transparent grip: keep the move affordance without hiding
+            // the document text beneath a large opaque blue MOVE badge.
+            Width = 16,
+            Height = 16,
             HorizontalAlignment = HorizontalAlignment.Left,
             VerticalAlignment = VerticalAlignment.Top,
-            Margin = new Thickness(-3, -10, 0, 0),
+            Margin = new Thickness(-2, -8, 0, 0),
             Cursor = Cursors.SizeAll,
-            Background = new SolidColorBrush(Color.FromRgb(29, 78, 216)),
-            BorderBrush = Brushes.White,
-            BorderThickness = new Thickness(1.2),
+            Background = Brushes.Transparent,
+            BorderBrush = new SolidColorBrush(Color.FromArgb(150, 37, 99, 235)),
+            BorderThickness = new Thickness(1),
             Focusable = false,
-            Opacity = 0.96,
-            ToolTip = "MOVE — drag this handle to move the complete text box"
+            Opacity = 0.65,
+            ToolTip = "Drag to move the complete text box"
         };
         AutomationProperties.SetName(inlineMoveGrip, "Move complete text box");
         Point moveStart = default;
@@ -1247,25 +1254,6 @@ public partial class PdfPageCanvas : UserControl
         };
         Panel.SetZIndex(inlineMoveGrip, 101);
         host.Children.Add(inlineMoveGrip);
-
-        // Give the move handle a clear label so users do not have to guess which
-        // blue control moves the complete text box. The label never captures input.
-        var moveGripLabel = new TextBlock
-        {
-            Text = "MOVE",
-            Width = 64,
-            Height = 24,
-            Margin = new Thickness(-3, -10, 0, 0),
-            HorizontalAlignment = HorizontalAlignment.Left,
-            VerticalAlignment = VerticalAlignment.Top,
-            TextAlignment = TextAlignment.Center,
-            FontSize = 9,
-            FontWeight = FontWeights.Bold,
-            Foreground = Brushes.White,
-            IsHitTestVisible = false
-        };
-        Panel.SetZIndex(moveGripLabel, 102);
-        host.Children.Add(moveGripLabel);
 
         void FocusEditorAtPendingCaret()
         {
