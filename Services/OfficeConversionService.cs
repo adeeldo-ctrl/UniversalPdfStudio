@@ -1398,15 +1398,58 @@ public static class OfficeConversionService
         };
 
         var paths = new List<string>(targets.Count);
+        string safeBaseName = Path.GetFileName(baseName);
+        if (string.IsNullOrWhiteSpace(safeBaseName))
+            safeBaseName = "document";
+
         for (int idx = 0; idx < targets.Count; idx++)
         {
             int pageIndex = targets[idx];
             progress?.Report((idx + 1, targets.Count));
-            string outPath = Path.Combine(outputDir, $"{baseName}_page_{pageIndex + 1}.{ext}");
-            PdfRenderService.ExportPageAsImage(pdfBytes, pageIndex, outPath, format, dpi);
-            paths.Add(outPath);
+            string fileName = $"{safeBaseName}_page_{pageIndex + 1}.{ext}";
+            string outPath = ReserveUniqueImageOutputPath(outputDir, fileName);
+            try
+            {
+                PdfRenderService.ExportPageAsImage(pdfBytes, pageIndex, outPath, format, dpi);
+                paths.Add(outPath);
+            }
+            catch
+            {
+                // The reserved file is an empty placeholder unless the atomic
+                // renderer successfully replaced it. Remove only that placeholder.
+                try
+                {
+                    if (File.Exists(outPath) && new FileInfo(outPath).Length == 0)
+                        File.Delete(outPath);
+                }
+                catch
+                {
+                    // Preserve the original rendering exception.
+                }
+                throw;
+            }
         }
         return paths;
+    }
+
+    private static string ReserveUniqueImageOutputPath(string outputDirectory, string fileName)
+    {
+        string extension = Path.GetExtension(fileName);
+        string name = Path.GetFileNameWithoutExtension(fileName);
+        for (int suffix = 1; ; suffix++)
+        {
+            string candidateName = suffix == 1 ? fileName : $"{name} ({suffix}){extension}";
+            string candidatePath = Path.Combine(outputDirectory, candidateName);
+            try
+            {
+                using var reservation = new FileStream(candidatePath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+                return candidatePath;
+            }
+            catch (IOException) when (File.Exists(candidatePath))
+            {
+                // Another export or existing user file owns this name; try the next.
+            }
+        }
     }
 
     public static void PdfToPowerPoint(
