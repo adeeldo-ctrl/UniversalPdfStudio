@@ -184,7 +184,7 @@ public sealed class OfficeConversionTests
             var headingStyle = styles.CellFormats!.Elements<CellFormat>().ElementAt(2);
             Assert.Equal(1U, headingStyle.FontId?.Value);
             Assert.Equal(0U, headingStyle.FillId?.Value);
-            var headingFont = styles.Fonts!.Elements<Font>().ElementAt(1);
+            var headingFont = styles.Fonts!.Elements<DocumentFormat.OpenXml.Spreadsheet.Font>().ElementAt(1);
             Assert.NotNull(headingFont.Bold);
             Assert.Equal("FF000000", headingFont.Color?.Rgb?.Value);
             Assert.Equal(PatternValues.None, styles.Fills!.Elements<Fill>().First()
