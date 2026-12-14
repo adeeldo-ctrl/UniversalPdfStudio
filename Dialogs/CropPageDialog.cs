@@ -16,8 +16,8 @@ public sealed class CropPageDialog : Window
     private readonly TextBox _right = CreateMarginBox("0");
     private readonly TextBox _bottom = CreateMarginBox("0");
 
-    public double Left => Read(_left);
-    public double Top => Read(_top);
+    public new double Left => Read(_left);
+    public new double Top => Read(_top);
     public double Right => Read(_right);
     public double Bottom => Read(_bottom);
 
