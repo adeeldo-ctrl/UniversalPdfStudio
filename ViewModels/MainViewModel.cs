@@ -698,7 +698,9 @@ public sealed class MainViewModel : ObservableObject
         _renderCancellation[tab.Id] = cts;
         var token = cts.Token;
         var page = tab.Pages[pageIndex];
-        page.ThumbnailImage = null;
+        // Keep the old thumbnail visible while its replacement is rendered. The full-size
+        // page bitmap is also retained until RenderPageImageAsync atomically assigns the new
+        // BitmapSource, avoiding a blank/flash frame during edit completion.
 
         await RenderPageImageAsync(tab, pageIndex, token, forceRefresh: true);
         if (token.IsCancellationRequested) return;
