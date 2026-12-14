@@ -11,6 +11,7 @@ using PdfSharp.Pdf.Content.Objects;
 using PdfSharp.Pdf.IO;
 using SkiaSharp;
 using UniversalPdfStudio.Models;
+using UniversalPdfStudio.Infrastructure;
 
 namespace UniversalPdfStudio.Services;
 
@@ -59,14 +60,57 @@ public sealed record ExtractedPdfImage(string FilePath, int PageNumber, int Imag
                     throw new InvalidDataException($"Image {imageNumber} on page {page.Number} exceeds the 100 MB extraction limit.");
 
                 string fileName = $"page_{page.Number:D3}_image_{imageNumber:D3}{extension}";
-                string path = Path.Combine(outputDirectory, fileName);
-                File.WriteAllBytes(path, bytes);
-                extracted.Add(new ExtractedPdfImage(path, page.Number, imageNumber,
-                    image.WidthInSamples, image.HeightInSamples, format));
+                string path = ReserveUniqueExtractedImagePath(outputDirectory, fileName);
+                try
+                {
+                    // Preserve any image already present in the destination folder.
+                    // The atomic writer replaces only this job's zero-byte reservation
+                    // after the complete image bytes have been flushed and verified.
+                    AtomicFileWriter.WriteAllBytesAsync(path, bytes).GetAwaiter().GetResult();
+                    extracted.Add(new ExtractedPdfImage(path, page.Number, imageNumber,
+                        image.WidthInSamples, image.HeightInSamples, format));
+                }
+                catch
+                {
+                    try
+                    {
+                        if (File.Exists(path) && new FileInfo(path).Length == 0)
+                            File.Delete(path);
+                    }
+                    catch
+                    {
+                        // Preserve the original extraction failure.
+                    }
+                    throw;
+                }
             }
         }
 
         return extracted;
+    }
+
+    private static string ReserveUniqueExtractedImagePath(string outputDirectory, string fileName)
+    {
+        string name = Path.GetFileNameWithoutExtension(fileName);
+        string extension = Path.GetExtension(fileName);
+        for (int suffix = 1; suffix < 10000; suffix++)
+        {
+            string candidateName = suffix == 1
+                ? fileName
+                : $"{name} ({suffix}){extension}";
+            string candidate = Path.Combine(outputDirectory, candidateName);
+            try
+            {
+                using var reservation = new FileStream(candidate, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+                return candidate;
+            }
+            catch (IOException) when (File.Exists(candidate))
+            {
+                // A prior extraction or another process owns this name; try the next.
+            }
+        }
+
+        throw new IOException("Could not reserve a unique filename for the extracted image.");
     }
 
     public static byte[] CreateBlankPdf(double widthPt = 612, double heightPt = 792)
