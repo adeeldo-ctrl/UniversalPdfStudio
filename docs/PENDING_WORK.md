@@ -392,6 +392,14 @@ Additional tests authored across independent workflows rather than concentrating
 - Render results remain guarded by the source-byte snapshot and page-model identity checks; cancellation does not force a full-document reload.
 - Source inspection only. This change has not been compiled or run; confirm on Windows that the edited page updates without a whole-document flash, that scroll position is stable, and that neighbouring pages and edits remain intact.
 
+
+## Atomic protected-PDF saving (14 December 2026)
+
+- Added a reusable same-directory atomic file writer that writes and flushes a temporary file, verifies its byte length, and replaces the destination only after the write is complete.
+- Protect PDF now uses the atomic writer instead of writing directly to the selected destination, preserving an existing file if the save is cancelled or fails before replacement.
+- Added regression tests for cancelled writes preserving existing bytes and successful complete replacement.
+- Source changes only; tests and Windows locked-file behavior have not been run or verified.
+
 ## Atomic PDF-to-image output protection (14 December 2026)
 
 - PDF page image export (PNG, JPEG, WebP, and BMP) now renders to a unique temporary file in the destination directory.
