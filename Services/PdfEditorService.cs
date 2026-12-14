@@ -32,9 +32,11 @@ public sealed record ExtractedPdfImage(string FilePath, int PageNumber, int Imag
         var extracted = new List<ExtractedPdfImage>();
         const int maxImageBytes = 100 * 1024 * 1024;
 
-        foreach (var page in document.GetPages())
+        try
         {
-            int imageNumber = 0;
+            foreach (var page in document.GetPages())
+            {
+                int imageNumber = 0;
             foreach (var image in page.GetImages())
             {
                 imageNumber++;
@@ -84,6 +86,26 @@ public sealed record ExtractedPdfImage(string FilePath, int PageNumber, int Imag
                     throw;
                 }
             }
+            }
+        }
+        catch
+        {
+            // A multi-image extraction is one user operation. If a later image fails,
+            // remove only files successfully created by this run; earlier user files
+            // and files from previous extractions are never touched.
+            foreach (var createdImage in extracted)
+            {
+                try
+                {
+                    if (File.Exists(createdImage.FilePath))
+                        File.Delete(createdImage.FilePath);
+                }
+                catch
+                {
+                    // Preserve the original extraction exception.
+                }
+            }
+            throw;
         }
 
         return extracted;
