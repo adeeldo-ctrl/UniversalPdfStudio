@@ -783,15 +783,14 @@ public sealed record ExtractedPdfImage(string FilePath, int PageNumber, int Imag
         if (annotations.Count == 0) return pdfBytes;
         PdfFontHelper.EnsureInitialized();
 
-        // Keep unchanged native text objects in PDFium when the user only moves
-        // them or changes the editor box size. Rewriting the whole page through
-        // PdfSharp can subtly alter unrelated glyph metrics/positions. Actual text,
-        // font, color, or rotated-page edits continue through the searchable
-        // cover-and-redraw fallback so unsupported encodings remain safe.
+        // Route native text edits through the existing searchable cover-and-redraw
+        // path. PDFium's page-content regeneration can subtly alter the coordinates
+        // of unrelated text objects even when only one page object is transformed.
+        // The geometry-only PDFium path failed the neighbour-position regressions,
+        // so do not use it for persisted edits until it can preserve untouched glyphs.
         var effectiveAnnotations = annotations.Select(annotation =>
         {
-            if (!annotation.IsNativePdfTextEdit ||
-                PdfiumTextEditingService.CanApplyGeometryOnlyEdit(pdfBytes, annotation))
+            if (!annotation.IsNativePdfTextEdit)
                 return annotation;
 
             var replacement = annotation.Clone();
