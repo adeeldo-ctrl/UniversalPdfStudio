@@ -691,6 +691,7 @@ public sealed class MainViewModel : ObservableObject
         _renderCancellation[tab.Id] = cts;
         var token = cts.Token;
         var page = tab.Pages[pageIndex];
+        page.ThumbnailImage = null;
 
         await Task.WhenAll(
             RenderPageImageAsync(tab, pageIndex, token, forceRefresh: true),
