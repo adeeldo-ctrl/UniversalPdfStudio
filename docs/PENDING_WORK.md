@@ -152,6 +152,13 @@ Implementation commits: `0d00128`, `129720e`, `feff615`, `b2047cf`, `bd4f3ac`, `
 - [ ] Prepare the completion report and wait for the user's explicit instruction: **"Ab build banao"**.
 - [ ] Do not merge into `main` or create an installer/release without separate approval.
 
+## Atomic PDF-to-Office output protection (14 December 2026)
+
+- PDF-to-Word, editable PDF-to-Excel, visual PDF-to-Excel, and PDF-to-PowerPoint now write to a unique temporary file in the destination folder.
+- The final path is replaced only after the Office package has been fully written, closed, and confirmed non-empty. Failed conversions clean up their own temporary output and leave an existing destination untouched.
+- Added a regression test that injects a mid-conversion progress failure into all four exporters and checks that an existing destination remains byte-for-byte unchanged and no temporary files remain.
+- Regression tests are authored but have **not** been executed; Office package validity, replacement behavior on Windows, and locked-destination handling still need runtime verification.
+
 ## Native text edit success-state correction (14 December 2026)
 
 - Separates the PDF-byte update from the optional detected-content inspection refresh. If re-inspection fails after the PDF edit has already been baked, the app now keeps the successful edit and reports that only the editable-content map needs retrying.
