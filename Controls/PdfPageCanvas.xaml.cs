@@ -848,7 +848,7 @@ public partial class PdfPageCanvas : UserControl
                     Background = Brushes.Transparent,
                     BorderBrush = Brushes.Transparent,
                     BorderThickness = new Thickness(0.8),
-                    ToolTip = isLineLike ? "Drag endpoint" : "Resize object"
+                    ToolTip = "Resize object"
                 };
                 double pendingResizeX = 0;
                 double pendingResizeY = 0;
