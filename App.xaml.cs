@@ -17,10 +17,11 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        base.OnStartup(e);
+
         // PdfSharp's process-wide font settings must be configured before any PDF
         // object or XFont is created; changing them later throws at runtime.
         PdfFontHelper.EnsureInitialized();
-        base.OnStartup(e);
 
         _instanceMutex = new Mutex(true, MutexName, out bool isPrimary);
         if (!isPrimary)
