@@ -358,3 +358,11 @@ Additional tests authored across independent workflows rather than concentrating
 - Compare remains source-preserving with text/visual matching and a bounded ordinal fallback for very large page-pair matrices. Accuracy for difficult scans, moved/cropped pages, and low-contrast changes still needs representative-document review.
 - Secure redaction remains deliberately unimplemented until underlying text, vector, image, annotation, metadata, and hidden-content removal can be demonstrated. A visual black overlay is not an acceptable substitute.
 - No build, compile, automated test, Windows GUI test, Office application test, EXE, installer, or release was run/created in this continuation.
+
+## Native PDF text edit: page-local refresh (14 December 2026)
+
+- Fixed the native-text edit completion path that previously called `ReloadTabPagesAsync`, clearing and recreating every page view-model after each committed text edit.
+- Native text edits now preserve all existing page view-models and their current page images, invalidate only the edited page's render, and replace that page bitmap only after the new render completes. Other pages remain visually intact.
+- Only the edited page's detected text/image inspection is refreshed. Neighbour pages are eligible for the existing adjacent-page render cache, without rebuilding their page models.
+- Render results remain guarded by the source-byte snapshot and page-model identity checks; cancellation does not force a full-document reload.
+- Source inspection only. This change has not been compiled or run; confirm on Windows that the edited page updates without a whole-document flash, that scroll position is stable, and that neighbouring pages and edits remain intact.
