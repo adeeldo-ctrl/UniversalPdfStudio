@@ -43,10 +43,14 @@ public static class OcrService
                 double pageArea = Math.Max(1, page.Width * page.Height);
                 double textDensity = text.Length / pageArea;
 
-                // Avoid launching OCR on genuinely blank pages. A low-resolution
-                // render is sufficient to distinguish a blank page from a scanned page
-                // and keeps the detection pass much cheaper than the full OCR render.
-                if (text.Length < 80 || textDensity < 0.00025)
+                // A page with a substantial selectable text layer is not a scan,
+                // even when its text is sparse on a large page. Without this guard,
+                // the rendered native glyphs themselves look like image ink and cause
+                // a false-positive OCR prompt. Sparse/short text pages still get the
+                // visual check so image-only scans and mixed pages are detected.
+                int nativeWordCount = page.GetWords().Count();
+                bool hasSubstantialNativeText = text.Length >= 80 && nativeWordCount >= 8;
+                if (!hasSubstantialNativeText && (text.Length < 80 || textDensity < 0.00025))
                 {
                     cancellationToken.ThrowIfCancellationRequested();
                     if (await HasVisiblePageContentAsync(pdfBytes, index, cancellationToken))
