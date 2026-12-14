@@ -1121,7 +1121,9 @@ public sealed class MainViewModel : ObservableObject
         tab.IsDirty = true;
         OnPropertyChanged(nameof(CanUndo));
         OnPropertyChanged(nameof(CanRedo));
-        StatusMessage = "Text change pending — press Ctrl+S to save.";
+        StatusMessage = ann.IsTextType
+            ? "Text change pending — press Ctrl+S to save."
+            : "Document changes pending — press Ctrl+S to save.";
         return Task.CompletedTask;
     }
 
