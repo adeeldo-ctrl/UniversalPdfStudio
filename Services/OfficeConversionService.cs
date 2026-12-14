@@ -1383,8 +1383,10 @@ public static class OfficeConversionService
     {
         Directory.CreateDirectory(outputDir);
         int count = PdfRenderService.GetPageMetas(pdfBytes).Count;
+        // A page should produce exactly one output file even if a caller
+        // accidentally supplies the same page index more than once.
         var targets = (pageIndices is { Count: > 0 }
-            ? pageIndices.Where(i => i >= 0 && i < count)
+            ? pageIndices.Where(i => i >= 0 && i < count).Distinct()
             : Enumerable.Range(0, count)).ToList();
 
         string ext = format switch
