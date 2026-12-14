@@ -149,4 +149,45 @@ public sealed class PdfRenderServiceTests
         }
     }
 
+    [Fact]
+    public void PdfToImages_RemovesNewlyCreatedPagesWhenBatchFailsMidway()
+    {
+        using var document = new PdfDocument();
+        document.AddPage();
+        document.AddPage();
+        using var pdfStream = new MemoryStream();
+        document.Save(pdfStream, false);
+
+        string folder = Path.Combine(Path.GetTempPath(), $"PdfEditor_ImageBatchFailure_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(folder);
+        string existingPath = Path.Combine(folder, "keep.txt");
+        byte[] sentinel = System.Text.Encoding.UTF8.GetBytes("do-not-delete");
+        try
+        {
+            File.WriteAllBytes(existingPath, sentinel);
+
+            Assert.Throws<InvalidOperationException>(() =>
+                OfficeConversionService.PdfToImages(
+                    pdfStream.ToArray(), folder, "document", ExportImageFormat.Png,
+                    new[] { 0, 1 }, dpi: 72, progress: new ThrowOnSecondProgress()));
+
+            Assert.Equal(sentinel, File.ReadAllBytes(existingPath));
+            Assert.Equal(new[] { existingPath }, Directory.GetFiles(folder));
+        }
+        finally
+        {
+            if (Directory.Exists(folder))
+                Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    private sealed class ThrowOnSecondProgress : IProgress<(int Current, int Total)>
+    {
+        public void Report((int Current, int Total) value)
+        {
+            if (value.Current == 2)
+                throw new InvalidOperationException("Injected image batch failure.");
+        }
+    }
+
 }
