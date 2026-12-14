@@ -2871,7 +2871,7 @@ public sealed class MainViewModel : ObservableObject
                 dialog.IncludeTotalPages,
                 dialog.PageNumberFontSize,
                 dialog.Position));
-            await File.WriteAllBytesAsync(saveDialog.FileName, numberedPdf);
+            await AtomicFileWriter.WriteAllBytesAsync(saveDialog.FileName, numberedPdf);
         });
 
         StatusMessage = $"Numbered PDF copy saved: {Path.GetFileName(saveDialog.FileName)}. The open source document was not changed.";
