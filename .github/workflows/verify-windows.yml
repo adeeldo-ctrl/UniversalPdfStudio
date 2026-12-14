@@ -2,6 +2,9 @@ name: Windows x64 Verification (no release package)
 run-name: PDF EDITOR verification #${{ github.run_number }}
 
 on:
+  push:
+    branches:
+      - feature/premium-hybrid-workspaces
   workflow_dispatch:
 
 permissions:
