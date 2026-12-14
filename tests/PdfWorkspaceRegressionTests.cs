@@ -726,7 +726,7 @@ public sealed class PdfWorkspaceRegressionTests
         };
 
         byte[] result = PdfEditorService.BakeAnnotations(source, new[] { move });
-        Console.WriteLine($"DIAG move: source={GetNeighbourBottom(source):R}; PdfSharpNoOp={GetNeighbourBottom(PdfSharpNoOpRoundTrip(source)):R}; baked={GetNeighbourBottom(result):R}");
+        Console.WriteLine($"DIAG move edited-object baseline: source={GetWordBottom(source, "old"):R}; PdfSharpNoOp={GetWordBottom(PdfSharpNoOpRoundTrip(source), "old"):R}; baked={GetWordBottom(result, "old"):R}");
         using var originalPdf = PdfPigDocument.Open(new MemoryStream(source));
         using var movedPdf = PdfPigDocument.Open(new MemoryStream(result));
 
@@ -765,7 +765,7 @@ public sealed class PdfWorkspaceRegressionTests
         };
 
         byte[] result = PdfEditorService.BakeAnnotations(source, new[] { resize });
-        Console.WriteLine($"DIAG resize: source={GetNeighbourBottom(source):R}; PdfSharpNoOp={GetNeighbourBottom(PdfSharpNoOpRoundTrip(source)):R}; baked={GetNeighbourBottom(result):R}");
+        Console.WriteLine($"DIAG resize edited-object baseline: source={GetWordBottom(source, "old"):R}; PdfSharpNoOp={GetWordBottom(PdfSharpNoOpRoundTrip(source), "old"):R}; baked={GetWordBottom(result, "old"):R}");
         using var originalPdf = PdfPigDocument.Open(new MemoryStream(source));
         using var resizedPdf = PdfPigDocument.Open(new MemoryStream(result));
 
@@ -1322,10 +1322,10 @@ public sealed class PdfWorkspaceRegressionTests
         return output.ToArray();
     }
 
-    private static double GetNeighbourBottom(byte[] source)
+    private static double GetWordBottom(byte[] source, string text)
     {
         using var document = PdfPigDocument.Open(new MemoryStream(source));
-        return Assert.Single(document.GetPage(1).GetWords().Where(word => word.Text == "NEIGHBOR")).BoundingBox.Bottom;
+        return Assert.Single(document.GetPage(1).GetWords().Where(word => word.Text == text)).BoundingBox.Bottom;
     }
 
     private static byte[] CreateTwoTextObjectPdf()
