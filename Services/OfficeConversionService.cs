@@ -79,7 +79,7 @@ public static class OfficeConversionService
     {
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(pdfBytes);
         var targets = (pageIndices is { Count: > 0 }
-            ? pageIndices.Where(i => i >= 0 && i < pdf.NumberOfPages)
+            ? pageIndices.Where(i => i >= 0 && i < pdf.NumberOfPages).Distinct()
             : Enumerable.Range(0, pdf.NumberOfPages)).ToList();
         if (targets.Count == 0) throw new InvalidOperationException("The selected page range contains no pages.");
 
