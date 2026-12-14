@@ -803,7 +803,7 @@ public partial class MainWindow : Window
 
             var protectedBytes = await Task.Run(() =>
                 UniversalPdfStudio.Services.PdfSecurityService.Protect(sourceBytes, dialog.Options));
-            await System.IO.File.WriteAllBytesAsync(saveDialog.FileName, protectedBytes);
+            await AtomicFileWriter.WriteAllBytesAsync(saveDialog.FileName, protectedBytes);
 
             ViewModel.StatusMessage = "Password-protected PDF saved.";
             MessageBox.Show(this, "Your protected PDF was saved successfully.\n\n" + saveDialog.FileName,
