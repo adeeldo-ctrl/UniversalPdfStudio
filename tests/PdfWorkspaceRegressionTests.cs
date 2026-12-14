@@ -56,6 +56,23 @@ public sealed class PdfWorkspaceRegressionTests
     }
 
     [Fact]
+    public void PdfiumTextInspection_UsesVisibleGlyphBoundsNotLeadingWhitespace()
+    {
+        byte[] source = CreateTextPdf("          Visible text");
+
+        var detected = PdfInspectService.InspectPage(source, 0).TextBlocks;
+        var block = Assert.Single(detected);
+
+        using var pdf = PdfPigDocument.Open(new MemoryStream(source));
+        var visibleWord = Assert.Single(pdf.GetPage(1).GetWords().Where(word => word.Text == "Visible"));
+
+        // The edit target must begin at the first visible glyph, not at the
+        // text object's origin, which includes the ten leading spaces.
+        Assert.InRange(Math.Abs(block.X - visibleWord.BoundingBox.Left), 0, 2.5);
+        Assert.True(block.X > 30, $"Expected visible text to start after leading whitespace, got X={block.X:0.##}.");
+    }
+
+    [Fact]
     public void Ocr_RtlScriptsUseSearchableOnlyReconstructionSafetyPath()
     {
         Assert.True(OcrService.ContainsRightToLeftScript("اردو متن"));
