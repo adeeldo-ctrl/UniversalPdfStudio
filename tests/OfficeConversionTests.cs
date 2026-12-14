@@ -450,4 +450,28 @@ public sealed class OfficeConversionTests
         }
     }
 
+    [Fact]
+    public void PdfToWord_DeduplicatesRepeatedPageSelections()
+    {
+        using var sourcePdf = new PdfDocument();
+        sourcePdf.AddPage();
+        using var pdfStream = new MemoryStream();
+        sourcePdf.Save(pdfStream, false);
+
+        string outputPath = Path.Combine(Path.GetTempPath(), $"PdfEditor_WordDuplicatePages_{Guid.NewGuid():N}.docx");
+        try
+        {
+            OfficeConversionService.PdfToWord(pdfStream.ToArray(), outputPath, new[] { 0, 0 });
+
+            using var word = WordprocessingDocument.Open(outputPath, false);
+            var sections = word.MainDocumentPart!.Document!.Body!.Descendants<SectionProperties>().ToList();
+            Assert.Single(sections);
+        }
+        finally
+        {
+            if (File.Exists(outputPath))
+                File.Delete(outputPath);
+        }
+    }
+
 }
