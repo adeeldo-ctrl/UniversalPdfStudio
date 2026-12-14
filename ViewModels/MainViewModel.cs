@@ -698,8 +698,10 @@ public sealed class MainViewModel : ObservableObject
             RefreshPageInspectionAsync(tab, page, pageIndex));
         if (token.IsCancellationRequested) return;
 
-        if (ReferenceEquals(ActiveTab, tab))
-            await EnsurePagesRenderedAsync(tab, [pageIndex]);
+        // Refresh only this page's thumbnail too. Do not call EnsurePagesRenderedAsync
+        // with a single index here: its viewport-trimming policy could evict another
+        // page that is simultaneously visible at the current zoom level.
+        await RenderThumbnailAsync(tab, pageIndex, token);
     }
 
     private async Task RefreshPageInspectionAsync(PdfDocumentTab tab, PdfPageViewModel page, int pageIndex)
