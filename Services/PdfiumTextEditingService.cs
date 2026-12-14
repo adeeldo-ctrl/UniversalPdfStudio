@@ -35,6 +35,43 @@ internal static class PdfiumTextEditingService
         }
     }
 
+    public static bool CanApplyGeometryOnlyEdit(byte[] pdfBytes, PageAnnotation edit)
+    {
+        if (!edit.IsNativePdfTextEdit || edit.OriginalBounds is null ||
+            Math.Abs(edit.RotationDegrees) > 0.01 ||
+            Math.Abs(edit.FontSize - edit.OriginalNativeFontSize) > 0.01 ||
+            !string.Equals(edit.ColorHex, edit.OriginalNativeColorHex, StringComparison.OrdinalIgnoreCase) ||
+            edit.IsBold || edit.IsItalic)
+            return false;
+
+        lock (Gate)
+        {
+            EnsureInitialized();
+            using var memory = new PinnedBytes(pdfBytes);
+            var document = fpdfview.FPDF_LoadMemDocument64(memory.Pointer, (ulong)pdfBytes.Length, null);
+            if (document.__Instance == IntPtr.Zero) return false;
+
+            try
+            {
+                if (edit.PageIndex < 0 || edit.PageIndex >= fpdfview.FPDF_GetPageCount(document))
+                    return false;
+                var page = fpdfview.FPDF_LoadPage(document, edit.PageIndex);
+                if (page.__Instance == IntPtr.Zero) return false;
+                try
+                {
+                    // Visual-to-PDF translation is direct only for unrotated pages.
+                    if (fpdf_edit.FPDFPageGetRotation(page) != 0) return false;
+                    var original = ReadTextObjects(page, edit.PageIndex)
+                        .FirstOrDefault(block => block.PdfiumObjectIndex == edit.PdfiumObjectIndex);
+                    return original is not null &&
+                        string.Equals(original.Text, edit.Text, StringComparison.Ordinal);
+                }
+                finally { fpdfview.FPDF_ClosePage(page); }
+            }
+            finally { fpdfview.FPDF_CloseDocument(document); }
+        }
+    }
+
     public static byte[] ApplyEdits(byte[] pdfBytes, IReadOnlyList<PageAnnotation> edits)
     {
         var applicable = edits.Where(a => a.IsNativePdfTextEdit && a.PdfiumObjectIndex >= 0).ToList();
@@ -86,6 +123,18 @@ internal static class PdfiumTextEditingService
                                     if (fpdf_edit.FPDFPageObjSetFillColor(obj, red, green, blue, 255) == 0)
                                         throw new InvalidOperationException("PDFium could not apply the selected text color.");
                                 }
+                                // Native text move: translate only the selected object.
+                                // The resize handles change its editing box, not glyph scale.
+                                // PDF coordinates use a bottom-left origin, while the editor
+                                // stores visual Y from the top of an unrotated page.
+                                if (edit.OriginalBounds is { } originalBounds)
+                                {
+                                    double deltaX = edit.X - originalBounds.X;
+                                    double deltaY = edit.Y - originalBounds.Y;
+                                    if (Math.Abs(deltaX) > 0.01 || Math.Abs(deltaY) > 0.01)
+                                        fpdf_edit.FPDFPageObjTransform(obj, 1, 0, 0, 1, deltaX, -deltaY);
+                                }
+
                                 var textPage = fpdf_text.FPDFTextLoadPage(page);
                                 if (textPage.__Instance == IntPtr.Zero)
                                     throw new InvalidOperationException("PDFium could not validate the edited text.");
