@@ -1,5 +1,7 @@
 using System.IO;
 using PdfSharp.Pdf;
+using PdfSharp.Drawing;
+using SkiaSharp;
 using UniversalPdfStudio.Models;
 using UniversalPdfStudio.Services;
 using Xunit;
@@ -187,6 +189,47 @@ public sealed class PdfRenderServiceTests
         {
             if (value.Current == 2)
                 throw new InvalidOperationException("Injected image batch failure.");
+        }
+    }
+
+    [Fact]
+    public void ExtractImages_DoesNotOverwriteImagesFromPreviousExtraction()
+    {
+        byte[] pngBytes;
+        using (var bitmap = new SKBitmap(8, 8))
+        using (var image = SKImage.FromBitmap(bitmap))
+        using (var encoded = image.Encode(SKEncodedImageFormat.Png, 100))
+            pngBytes = encoded.ToArray();
+
+        using var document = new PdfDocument();
+        var page = document.AddPage();
+        using (var image = XImage.FromStream(() => new MemoryStream(pngBytes)))
+        using (var graphics = XGraphics.FromPdfPage(page))
+            graphics.DrawImage(image, 20, 20, 40, 40);
+        using var pdfStream = new MemoryStream();
+        document.Save(pdfStream, false);
+
+        string folder = Path.Combine(Path.GetTempPath(), $"PdfEditor_ExtractImageCollision_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(folder);
+        try
+        {
+            var first = PdfEditorService.ExtractImages(pdfStream.ToArray(), folder);
+            var second = PdfEditorService.ExtractImages(pdfStream.ToArray(), folder);
+
+            string firstPath = Assert.Single(first).FilePath;
+            string secondPath = Assert.Single(second).FilePath;
+            Assert.NotEqual(firstPath, secondPath);
+            Assert.True(File.Exists(firstPath));
+            Assert.True(File.Exists(secondPath));
+            Assert.True(new FileInfo(firstPath).Length > 0);
+            Assert.True(new FileInfo(secondPath).Length > 0);
+            Assert.Equal("page_001_image_001.png", Path.GetFileName(firstPath));
+            Assert.Equal("page_001_image_001 (2).png", Path.GetFileName(secondPath));
+        }
+        finally
+        {
+            if (Directory.Exists(folder))
+                Directory.Delete(folder, recursive: true);
         }
     }
 
