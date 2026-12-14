@@ -17,12 +17,67 @@
         <Style x:Key="SidebarToolGroupExpanderStyle" TargetType="{x:Type Expander}">
             <Setter Property="Foreground" Value="{DynamicResource SidebarTextBrush}"/>
             <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Margin" Value="0,3,0,3"/>
-            <Setter Property="Padding" Value="9,8"/>
-            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Margin" Value="0,4,0,4"/>
+            <Setter Property="Padding" Value="10,9"/>
+            <Setter Property="FontSize" Value="11.5"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
-            <Setter Property="BorderThickness" Value="0,0,0,1"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type Expander}">
+                        <Border x:Name="GroupSurface" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="9">
+                            <StackPanel>
+                                <ToggleButton x:Name="GroupHeader" IsChecked="{Binding IsExpanded, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
+                                              Background="Transparent" BorderThickness="0" Padding="{TemplateBinding Padding}"
+                                              Foreground="{TemplateBinding Foreground}" FontSize="{TemplateBinding FontSize}"
+                                              FontWeight="{TemplateBinding FontWeight}" HorizontalContentAlignment="Stretch"
+                                              Focusable="False">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="18"/></Grid.ColumnDefinitions>
+                                        <ContentPresenter ContentSource="Header" RecognizesAccessKey="True"
+                                                          VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="GroupChevron" Grid.Column="1" Text="⌄"
+                                                   Foreground="{DynamicResource SidebarMutedBrush}"
+                                                   FontSize="14" HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center">
+                                            <TextBlock.RenderTransform>
+                                                <RotateTransform Angle="0"/>
+                                            </TextBlock.RenderTransform>
+                                        </TextBlock>
+                                    </Grid>
+                                </ToggleButton>
+                                <Border x:Name="GroupContent" Visibility="Collapsed"
+                                        BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="0,1,0,0"
+                                        Background="{DynamicResource BgSurfaceBrush}" CornerRadius="0,0,8,8"
+                                        Padding="5,5,5,7">
+                                    <ContentPresenter ContentSource="Content"/>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsExpanded" Value="True">
+                                <Setter TargetName="GroupContent" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="GroupSurface" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                <Setter TargetName="GroupChevron" Property="RenderTransform">
+                                    <Setter.Value><RotateTransform Angle="180"/></Setter.Value>
+                                </Setter>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="GroupSurface" Property="Background" Value="{DynamicResource SidebarHoverBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="GroupSurface" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="GroupSurface" Property="Opacity" Value="0.45"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
     </Window.Resources>
 
