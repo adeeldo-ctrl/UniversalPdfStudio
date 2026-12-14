@@ -700,9 +700,21 @@ public sealed class MainViewModel : ObservableObject
         var page = tab.Pages[pageIndex];
         page.ThumbnailImage = null;
 
-        await Task.WhenAll(
-            RenderPageImageAsync(tab, pageIndex, token, forceRefresh: true),
-            RefreshPageInspectionAsync(tab, page, pageIndex));
+        await RenderPageImageAsync(tab, pageIndex, token, forceRefresh: true);
+        if (token.IsCancellationRequested) return;
+
+        // The PDF edit has already been baked into WorkingPdfBytes. A text/image
+        // inspection failure must not be reported as if the edit itself failed.
+        try
+        {
+            await RefreshPageInspectionAsync(tab, page, pageIndex);
+        }
+        catch
+        {
+            page.IsInspected = false;
+            if (ReferenceEquals(ActiveTab, tab))
+                StatusMessage = $"Page {pageIndex + 1} was updated, but its editable-content map could not be refreshed. Re-enter Edit mode to retry.";
+        }
         if (token.IsCancellationRequested) return;
 
         // Refresh only this page's thumbnail too. Do not call EnsurePagesRenderedAsync
