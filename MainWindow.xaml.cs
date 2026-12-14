@@ -2077,7 +2077,9 @@ public partial class MainWindow : Window
         if (ViewModel.ActiveTab is { } tab)
         {
             tab.CurrentPageIndex = page.PageIndex;
-            _ = ViewModel.EnsurePagesRenderedAsync(tab, [page.PageIndex]);
+            // The scroll/viewport handler owns render-window calculation. Rendering
+            // from a single focused index here would trim other pages that may also
+            // be visible at reduced zoom, causing avoidable blanking and rerenders.
         }
     }
 
