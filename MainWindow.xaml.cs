@@ -2977,12 +2977,30 @@ public partial class MainWindow : Window
         ClearOrganizerDropIndicator();
         var list = sender as ListBox ?? OrganizerPageList;
         var targetItem = FindAncestor<ListBoxItem>((DependencyObject)e.OriginalSource);
-        int insertAt = ViewModel.ActiveTab?.PageCount ?? 0;
+        int pageCount = ViewModel.ActiveTab?.PageCount ?? 0;
+        int[] sourceIndices = e.Data.GetDataPresent(typeof(int[]))
+            ? (int[])e.Data.GetData(typeof(int[]))
+            : [];
+        int insertAt = pageCount;
         if (targetItem?.DataContext is PdfPageViewModel targetPage)
         {
             var pointer = e.GetPosition(targetItem);
-            insertAt = targetPage.PageIndex +
-                (pointer.X >= targetItem.ActualWidth / 2 ? 1 : 0);
+            int beforeTarget = targetPage.PageIndex;
+            int afterTarget = targetPage.PageIndex + 1;
+            insertAt = pointer.X >= targetItem.ActualWidth / 2 ? afterTarget : beforeTarget;
+
+            // When a user grabs near the left edge of a thumbnail and drops it on
+            // the immediately adjacent page to the right (or vice versa), the same
+            // pointer offset can select the no-op half of the target card. If that
+            // insertion would leave the page order unchanged, use the opposite half
+            // so a natural page-to-page drag still reorders the pages.
+            if (sourceIndices.Length > 0 &&
+                !WouldReorderPages(sourceIndices, insertAt, pageCount))
+            {
+                int alternate = insertAt == beforeTarget ? afterTarget : beforeTarget;
+                if (WouldReorderPages(sourceIndices, alternate, pageCount))
+                    insertAt = alternate;
+            }
         }
 
         if (e.Data.GetDataPresent(DataFormats.FileDrop) &&
@@ -3000,7 +3018,6 @@ public partial class MainWindow : Window
         }
 
         if (!e.Data.GetDataPresent(typeof(int[]))) return;
-        var sourceIndices = (int[])e.Data.GetData(typeof(int[]));
         if (ViewModel.ActiveTab is { } activeTab)
         {
             var oldOrder = Enumerable.Range(0, activeTab.PageCount).ToList();
@@ -3037,6 +3054,25 @@ public partial class MainWindow : Window
                 AnimateOrganizerPageReflow(list, oldPositions, expectedOrder);
         }
         e.Handled = true;
+    }
+
+
+    private static bool WouldReorderPages(IReadOnlyCollection<int> pageIndices, int targetIndex, int pageCount)
+    {
+        var selected = pageIndices.Distinct()
+            .Where(index => index >= 0 && index < pageCount)
+            .Order()
+            .ToList();
+        if (selected.Count == 0 || targetIndex < 0 || targetIndex > pageCount ||
+            (targetIndex < pageCount && selected.Contains(targetIndex)))
+            return false;
+
+        var order = Enumerable.Range(0, pageCount)
+            .Where(index => !selected.Contains(index))
+            .ToList();
+        int insertionIndex = targetIndex - selected.Count(index => index < targetIndex);
+        order.InsertRange(Math.Clamp(insertionIndex, 0, order.Count), selected);
+        return !order.SequenceEqual(Enumerable.Range(0, pageCount));
     }
 
     private void OrganizerPanel_DragOver(object sender, DragEventArgs e)
