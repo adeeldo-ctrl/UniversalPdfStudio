@@ -505,7 +505,7 @@ public partial class MainWindow : Window
                         try
                         {
                             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
-                                "explorer.exe", $"/select,\\"{capturedPath}\\"") { UseShellExecute = true });
+                                "explorer.exe", $"/select,\"{capturedPath}\"") { UseShellExecute = true });
                         }
                         catch (Exception ex)
                         {
