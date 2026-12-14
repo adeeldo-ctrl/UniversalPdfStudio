@@ -398,4 +398,5 @@ Additional tests authored across independent workflows rather than concentrating
 - The destination is replaced only after rendering completes and a non-empty output is confirmed. A rendering failure leaves any existing destination untouched.
 - Temporary output is cleaned up without masking the original rendering/replacement exception.
 - Added a regression test that injects an invalid page index and checks that the existing destination bytes remain unchanged and no temporary file remains.
+- Added success-path coverage for all four supported image formats (PNG, JPEG, BMP, and WebP), asserting each produces a non-empty file.
 - Source changes only; the regression test has not been run. Windows file-lock/replacement behavior and real image output integrity remain part of the authorized verification pass.
