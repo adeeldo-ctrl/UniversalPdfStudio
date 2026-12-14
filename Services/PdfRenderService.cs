@@ -56,6 +56,12 @@ public static class PdfRenderService
 
     public static void ExportPageAsImage(byte[] pdfBytes, int pageIndex, string outputPath, ExportImageFormat format, int dpi = 200)
     {
+        ArgumentNullException.ThrowIfNull(pdfBytes);
+        if (pdfBytes.Length == 0)
+            throw new InvalidDataException("The source PDF is empty.");
+        if (string.IsNullOrWhiteSpace(outputPath))
+            throw new ArgumentException("An output path is required.", nameof(outputPath));
+
         var options = new RenderOptions
         {
             Dpi = dpi,
@@ -64,23 +70,64 @@ public static class PdfRenderService
             AntiAliasing = PdfAntiAliasing.All
         };
 
-        using var fs = File.Create(outputPath);
-        switch (format)
+        WriteImageOutputAtomically(outputPath, stream =>
         {
-            case ExportImageFormat.Png:
-                Conversion.SavePng(fs, pdfBytes, page: pageIndex, options: options);
-                break;
-            case ExportImageFormat.Jpg:
-                Conversion.SaveJpeg(fs, pdfBytes, page: pageIndex, options: options);
-                break;
-            case ExportImageFormat.Webp:
-                Conversion.SaveWebp(fs, pdfBytes, page: pageIndex, options: options);
-                break;
-            case ExportImageFormat.Bmp:
+            switch (format)
             {
-                using var skBitmap = Conversion.ToImage(pdfBytes, page: pageIndex, options: options);
-                WriteSkBitmapAsBmp(skBitmap, fs);
-                break;
+                case ExportImageFormat.Png:
+                    Conversion.SavePng(stream, pdfBytes, page: pageIndex, options: options);
+                    break;
+                case ExportImageFormat.Jpg:
+                    Conversion.SaveJpeg(stream, pdfBytes, page: pageIndex, options: options);
+                    break;
+                case ExportImageFormat.Webp:
+                    Conversion.SaveWebp(stream, pdfBytes, page: pageIndex, options: options);
+                    break;
+                case ExportImageFormat.Bmp:
+                {
+                    using var skBitmap = Conversion.ToImage(pdfBytes, page: pageIndex, options: options);
+                    WriteSkBitmapAsBmp(skBitmap, stream);
+                    break;
+                }
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(format), format, "Unsupported image export format.");
+            }
+        });
+    }
+
+    private static void WriteImageOutputAtomically(string outputPath, Action<Stream> writeImage)
+    {
+        string fullPath = Path.GetFullPath(outputPath);
+        string directory = Path.GetDirectoryName(fullPath)
+            ?? throw new InvalidOperationException("The output directory could not be resolved.");
+        string extension = Path.GetExtension(fullPath);
+        string name = Path.GetFileNameWithoutExtension(fullPath);
+        string temporaryPath = Path.Combine(directory, $".{name}.{Guid.NewGuid():N}.tmp{extension}");
+
+        try
+        {
+            using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                writeImage(stream);
+                stream.Flush(flushToDisk: true);
+            }
+
+            var info = new FileInfo(temporaryPath);
+            if (!info.Exists || info.Length == 0)
+                throw new InvalidDataException("The image export did not produce a valid output file.");
+
+            File.Move(temporaryPath, fullPath, overwrite: true);
+        }
+        finally
+        {
+            try
+            {
+                if (File.Exists(temporaryPath))
+                    File.Delete(temporaryPath);
+            }
+            catch
+            {
+                // Preserve the original rendering or replacement exception.
             }
         }
     }
