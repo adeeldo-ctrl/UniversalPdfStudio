@@ -418,9 +418,9 @@ public partial class PdfPageCanvas : UserControl
             {
                 Width = img.Width,
                 Height = img.Height,
-                BorderBrush = new SolidColorBrush(Color.FromArgb(200, 168, 85, 247)),
+                BorderBrush = Brushes.Transparent,
                 BorderThickness = new Thickness(1.5),
-                Background = new SolidColorBrush(Color.FromArgb(25, 168, 85, 247)),
+                Background = Brushes.Transparent,
                 Cursor = Cursors.SizeAll,
                 ToolTip = "Click to move, resize, replace, or delete this image"
             };
