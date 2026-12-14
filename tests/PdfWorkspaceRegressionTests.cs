@@ -780,6 +780,47 @@ public sealed class PdfWorkspaceRegressionTests
         Assert.Equal(originalNeighbour.BoundingBox.Bottom, resizedNeighbour.BoundingBox.Bottom, 2);
     }
 
+    [Theory]
+    [InlineData(TextAlignMode.Center)]
+    [InlineData(TextAlignMode.Right)]
+    public void BakeAnnotations_AlignedNativeTextKeepsOriginalBaseline(TextAlignMode alignment)
+    {
+        byte[] source = CreateTwoTextObjectPdf();
+        const double boxX = 24;
+        const double boxWidth = 100;
+        var edit = new PageAnnotation
+        {
+            PageIndex = 0,
+            Type = AnnotationType.EditedText,
+            IsNativePdfTextEdit = true,
+            PdfiumObjectIndex = 0,
+            OriginalBounds = new RectPt(24, 28, 100, 18),
+            X = boxX,
+            Y = 28,
+            Width = boxWidth,
+            Height = 18,
+            Text = "replacement",
+            FontFamily = "Arial",
+            FontSize = 12,
+            OriginalNativeFontSize = 12,
+            ColorHex = "#000000",
+            OriginalNativeColorHex = "#000000",
+            TextAlign = alignment
+        };
+
+        byte[] result = PdfEditorService.BakeAnnotations(source, new[] { edit });
+        using var originalPdf = PdfPigDocument.Open(new MemoryStream(source));
+        using var editedPdf = PdfPigDocument.Open(new MemoryStream(result));
+        var originalText = Assert.Single(originalPdf.GetPage(1).GetWords().Where(word => word.Text == "old"));
+        var replacement = Assert.Single(editedPdf.GetPage(1).GetWords().Where(word => word.Text == "replacement"));
+
+        Assert.Equal(originalText.BoundingBox.Bottom, replacement.BoundingBox.Bottom, 2);
+        if (alignment == TextAlignMode.Center)
+            Assert.Equal(boxX + boxWidth / 2, replacement.BoundingBox.Centroid.X, 2);
+        else
+            Assert.Equal(boxX + boxWidth, replacement.BoundingBox.Right, 2);
+    }
+
     [Fact]
     public void BakeAnnotations_PreservesAllWordsWhenReplacingNativeTextWithSpaces()
     {
