@@ -391,3 +391,11 @@ Additional tests authored across independent workflows rather than concentrating
 - Only the edited page's detected text/image inspection and thumbnail are refreshed. The update deliberately avoids invoking the viewport-trimming render routine with a single page index, which could otherwise evict another page that is simultaneously visible at the current zoom.
 - Render results remain guarded by the source-byte snapshot and page-model identity checks; cancellation does not force a full-document reload.
 - Source inspection only. This change has not been compiled or run; confirm on Windows that the edited page updates without a whole-document flash, that scroll position is stable, and that neighbouring pages and edits remain intact.
+
+## Atomic PDF-to-image output protection (14 December 2026)
+
+- PDF page image export (PNG, JPEG, WebP, and BMP) now renders to a unique temporary file in the destination directory.
+- The destination is replaced only after rendering completes and a non-empty output is confirmed. A rendering failure leaves any existing destination untouched.
+- Temporary output is cleaned up without masking the original rendering/replacement exception.
+- Added a regression test that injects an invalid page index and checks that the existing destination bytes remain unchanged and no temporary file remains.
+- Source changes only; the regression test has not been run. Windows file-lock/replacement behavior and real image output integrity remain part of the authorized verification pass.
