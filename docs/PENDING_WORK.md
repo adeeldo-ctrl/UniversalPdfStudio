@@ -66,6 +66,10 @@ Implementation commits: `0d00128`, `129720e`, `feff615`, `b2047cf`, `bd4f3ac`, `
 - [ ] Complete runtime acceptance for multi-select, right-click menus, drag/drop reorder, undo/redo, and large-document responsiveness.
 
 ### 5. Edit PDF and Properties/Inspector
+- [x] Keep text edits as unsaved in-memory preview annotations until explicit Ctrl+S; do not rewrite the in-memory PDF page on Enter or LostFocus (source change committed; Windows runtime/save-close-reopen acceptance pending).
+- [x] Mask the original glyphs beneath pending EditedText previews so the source text and replacement are not displayed together before save (source change committed; non-white/complex page backgrounds need real-file validation).
+- [ ] Verify that Enter/LostFocus only finishes the inline editor, Ctrl+S writes the pending edits, and closing without saving follows the unsaved-changes prompt.
+- [ ] Verify text position/baseline remains stable before save and after save-close-reopen on representative PDFs; no runtime claim until tested.
 - [ ] Keep Select, Edit Text, Add Text, Image, Link, and object tools in a predictable contextual toolbar.
 - [ ] Show formatting controls only for compatible selections.
 - [ ] Make selection bounds, handles, move/resize/rotate actions, and keyboard shortcuts clear.
