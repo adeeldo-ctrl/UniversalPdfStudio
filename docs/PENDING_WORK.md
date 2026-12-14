@@ -393,6 +393,15 @@ Additional tests authored across independent workflows rather than concentrating
 - Source inspection only. This change has not been compiled or run; confirm on Windows that the edited page updates without a whole-document flash, that scroll position is stable, and that neighbouring pages and edits remain intact.
 
 
+
+## PDF edit overlay and page-refresh refinement (14 December 2026)
+
+- Replaced the large opaque blue MOVE badge with a compact 16×16 transparent move grip. The drag affordance and tooltip remain, but the document text is no longer hidden by a wide filled label.
+- Native PDF inline text editing now uses a transparent editor surface over the existing white replacement cover, with a lighter outline and zero editor padding. Added-text annotations retain their white backing for legibility.
+- Edit refresh no longer clears the edited page's thumbnail before its replacement is ready. The page bitmap was already assigned only after the new render completed; keeping both old images visible avoids an unnecessary blank interval.
+- Existing organizer code already uses a WrapPanel, horizontal drag-threshold detection, a pointer-following drag adorner, left/right drop indicators, and a reflow animation. The reported rightward-drag failure still needs a real Windows GUI reproduction before changing insertion semantics; no unsupported claim of a verified fix is made.
+- Source changes only; no build, automated test, or Windows GUI validation has been run.
+
 ## Atomic protected-PDF saving (14 December 2026)
 
 - Added a reusable same-directory atomic file writer that writes and flushes a temporary file, verifies its byte length, and replaces the destination only after the write is complete.
