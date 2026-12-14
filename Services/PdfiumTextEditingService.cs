@@ -153,6 +153,11 @@ internal static class PdfiumTextEditingService
                     finally { fpdfview.FPDF_ClosePage(page); }
                 }
 
+                // Geometry-only edits must not rewrite every untouched text
+                // object in the document. PDFium's incremental save preserves the
+                // original page content streams and appends only changed objects.
+                // Text/font replacements still require a full regenerated copy.
+                bool geometryOnlySave = applicable.All(edit => CanApplyGeometryOnlyEdit(pdfBytes, edit));
                 using var output = new MemoryStream();
                 var writer = new FPDF_FILEWRITE_ { Version = 1 };
                 writer.WriteBlock = (thisPtr, data, size) =>
@@ -165,7 +170,7 @@ internal static class PdfiumTextEditingService
                 };
                 try
                 {
-                    if (fpdf_save.FPDF_SaveAsCopy(document, writer, 0) == 0)
+                    if (fpdf_save.FPDF_SaveAsCopy(document, writer, geometryOnlySave ? 1 : 0) == 0)
                         throw new InvalidOperationException("PDFium could not save the edited PDF.");
                     return output.ToArray();
                 }
