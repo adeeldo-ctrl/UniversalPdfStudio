@@ -152,6 +152,12 @@ Implementation commits: `0d00128`, `129720e`, `feff615`, `b2047cf`, `bd4f3ac`, `
 - [ ] Prepare the completion report and wait for the user's explicit instruction: **"Ab build banao"**.
 - [ ] Do not merge into `main` or create an installer/release without separate approval.
 
+## Edited-page render queue recovery (14 December 2026)
+
+- A native text edit cancels in-flight tab renders because they may have captured the previous PDF byte snapshot. The edit refresh now remembers the last viewport page set and re-queues that full set after the edited page's new raster and inspection are ready.
+- This prevents an in-flight render cancellation from leaving other simultaneously visible pages blank until the user scrolls again.
+- Source-level change only; validate with a multi-page low-zoom document while editing text and switching tabs during rendering.
+
 ## Viewport-safe page focus refinement (14 December 2026)
 
 - Page focus now updates the current page index without starting a render pass from a single page index.
