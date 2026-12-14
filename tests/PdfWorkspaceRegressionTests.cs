@@ -726,7 +726,7 @@ public sealed class PdfWorkspaceRegressionTests
         };
 
         byte[] result = PdfEditorService.BakeAnnotations(source, new[] { move });
-        Console.WriteLine($"DIAG move: source={GetNeighbourLeft(source):R}; PdfSharpNoOp={GetNeighbourLeft(PdfSharpNoOpRoundTrip(source)):R}; baked={GetNeighbourLeft(result):R}");
+        Console.WriteLine($"DIAG move: source={GetNeighbourBottom(source):R}; PdfSharpNoOp={GetNeighbourBottom(PdfSharpNoOpRoundTrip(source)):R}; baked={GetNeighbourBottom(result):R}");
         using var originalPdf = PdfPigDocument.Open(new MemoryStream(source));
         using var movedPdf = PdfPigDocument.Open(new MemoryStream(result));
 
@@ -765,7 +765,7 @@ public sealed class PdfWorkspaceRegressionTests
         };
 
         byte[] result = PdfEditorService.BakeAnnotations(source, new[] { resize });
-        Console.WriteLine($"DIAG resize: source={GetNeighbourLeft(source):R}; PdfSharpNoOp={GetNeighbourLeft(PdfSharpNoOpRoundTrip(source)):R}; baked={GetNeighbourLeft(result):R}");
+        Console.WriteLine($"DIAG resize: source={GetNeighbourBottom(source):R}; PdfSharpNoOp={GetNeighbourBottom(PdfSharpNoOpRoundTrip(source)):R}; baked={GetNeighbourBottom(result):R}");
         using var originalPdf = PdfPigDocument.Open(new MemoryStream(source));
         using var resizedPdf = PdfPigDocument.Open(new MemoryStream(result));
 
@@ -1322,10 +1322,10 @@ public sealed class PdfWorkspaceRegressionTests
         return output.ToArray();
     }
 
-    private static double GetNeighbourLeft(byte[] source)
+    private static double GetNeighbourBottom(byte[] source)
     {
         using var document = PdfPigDocument.Open(new MemoryStream(source));
-        return Assert.Single(document.GetPage(1).GetWords().Where(word => word.Text == "NEIGHBOR")).BoundingBox.Left;
+        return Assert.Single(document.GetPage(1).GetWords().Where(word => word.Text == "NEIGHBOR")).BoundingBox.Bottom;
     }
 
     private static byte[] CreateTwoTextObjectPdf()
