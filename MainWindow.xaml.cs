@@ -1136,6 +1136,7 @@ public partial class MainWindow : Window
                 }
                 else
                 {
+                    if (NavHome is not null)
                     NavHome.IsChecked = true;
                 }
                 UpdateTextContextToolbar();
