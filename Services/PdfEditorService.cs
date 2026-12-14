@@ -804,6 +804,13 @@ public sealed record ExtractedPdfImage(string FilePath, int PageNumber, int Imag
         if (nativeTextEdits.Count > 0)
             pdfBytes = PdfiumTextEditingService.ApplyEdits(pdfBytes, nativeTextEdits);
 
+        // A geometry-only native edit is already a complete PDFium document edit.
+        // Do not round-trip it through PdfSharp: saving an otherwise untouched
+        // document rewrites existing page content streams and can shift unrelated
+        // glyph coordinates even though those text objects were never edited.
+        if (effectiveAnnotations.All(annotation => annotation.IsNativePdfTextEdit))
+            return pdfBytes;
+
         using var inMs = new MemoryStream(pdfBytes);
         using var doc = PdfReader.Open(inMs, PdfDocumentOpenMode.Modify);
 
