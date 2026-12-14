@@ -987,13 +987,13 @@ public partial class MainWindow : Window
         AppNavigationSidebar.BeginAnimation(FrameworkElement.WidthProperty, null);
         if (_reduceMotion)
         {
-            AppNavigationSidebar.Width = _isAppNavigationCollapsed ? 76 : 236;
+            AppNavigationSidebar.Width = _isAppNavigationCollapsed ? 76 : 260;
         }
         else
         {
             AppNavigationSidebar.BeginAnimation(FrameworkElement.WidthProperty, new DoubleAnimation(
                 AppNavigationSidebar.ActualWidth,
-                _isAppNavigationCollapsed ? 76 : 236,
+                _isAppNavigationCollapsed ? 76 : 260,
                 TimeSpan.FromMilliseconds(180))
             {
                 EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
