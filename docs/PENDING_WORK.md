@@ -404,7 +404,7 @@ Additional tests authored across independent workflows rather than concentrating
 
 - PDF image extraction now reserves a unique destination name with numeric suffixes instead of overwriting a file from an earlier extraction.
 - Each extracted image is written through the shared atomic file writer; the destination is replaced only after the complete image bytes have been flushed and verified.
-- Failed writes remove only the empty reservation owned by that extraction attempt.
+- Failed writes remove only the empty reservation owned by that extraction attempt. If a later image fails, outputs created earlier in the same extraction run are also cleaned up; pre-existing files are untouched.
 - Added a regression test that extracts the same embedded image twice into one folder and checks that both output files remain present with distinct names.
 - Source and test changes are committed; automated tests and Windows execution remain unverified.
 
