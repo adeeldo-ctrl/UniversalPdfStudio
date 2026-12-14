@@ -102,8 +102,8 @@ public sealed class PdfWorkspaceRegressionTests
             {
                 using var stream = File.OpenRead(result.OutputPath!);
                 using var pdf = PdfReader.Open(stream, PdfDocumentOpenMode.Import);
-                foreach (var page in pdf.Pages.ToArray())
-                    Assert.Equal(90, page.Rotate);
+                for (int pageIndex = 0; pageIndex < pdf.PageCount; pageIndex++)
+                    Assert.Equal(90, pdf.Pages[pageIndex].Rotate);
             });
         }
         finally
@@ -265,7 +265,7 @@ public sealed class PdfWorkspaceRegressionTests
         using var pdf = PdfReader.Open(stream, PdfDocumentOpenMode.Import);
         Assert.Equal(4, pdf.PageCount);
         Assert.Equal(new[] { 120d, 100d, 130d, 110d },
-            pdf.Pages.ToArray().Select(page => page.Width.Point).ToArray());
+            Enumerable.Range(0, pdf.PageCount).Select(pageIndex => pdf.Pages[pageIndex].Width.Point).ToArray());
     }
 
     [Fact]
@@ -281,7 +281,7 @@ public sealed class PdfWorkspaceRegressionTests
         using var pdf = PdfReader.Open(stream, PdfDocumentOpenMode.Import);
         Assert.Equal(4, pdf.PageCount);
         Assert.Equal(new[] { 100d, 300d, 110d, 120d },
-            pdf.Pages.Select(page => page.Width.Point).ToArray());
+            Enumerable.Range(0, pdf.PageCount).Select(pageIndex => pdf.Pages[pageIndex].Width.Point).ToArray());
         Assert.Equal(400, pdf.Pages[1].Height.Point, 1);
     }
 
