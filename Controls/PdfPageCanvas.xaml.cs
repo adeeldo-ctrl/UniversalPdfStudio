@@ -558,7 +558,7 @@ public partial class PdfPageCanvas : UserControl
                     vertical == VerticalAlignment.Top || vertical == VerticalAlignment.Bottom ? -5 : 0, 0, 0),
                 Cursor = cursor,
                 Background = Brushes.Transparent,
-                BorderBrush = Brushes.White,
+                BorderBrush = Brushes.Transparent,
                 BorderThickness = new Thickness(1),
                 ToolTip = "Resize selected group"
             };
@@ -724,8 +724,8 @@ public partial class PdfPageCanvas : UserControl
                     VerticalAlignment = VerticalAlignment.Top,
                     Margin = new Thickness(0, -25, 0, 0),
                     Cursor = Cursors.Hand,
-                    Background = new SolidColorBrush(Color.FromRgb(16, 185, 129)),
-                    BorderBrush = Brushes.White,
+                    Background = Brushes.Transparent,
+                    BorderBrush = Brushes.Transparent,
                     BorderThickness = new Thickness(1),
                     ToolTip = "Rotate object"
                 };
@@ -845,7 +845,7 @@ public partial class PdfPageCanvas : UserControl
                         vertical == VerticalAlignment.Bottom ? -4 : 0, 0, 0),
                     Cursor = cursor,
                     Background = Brushes.Transparent,
-                    BorderBrush = Brushes.White,
+                    BorderBrush = Brushes.Transparent,
                     BorderThickness = new Thickness(0.8),
                     ToolTip = isLineLike ? "Drag endpoint" : "Resize object"
                 };
@@ -1136,7 +1136,7 @@ public partial class PdfPageCanvas : UserControl
             Margin = new Thickness(0, 0, -6, -6),
             Cursor = Cursors.SizeNWSE,
             Background = Brushes.Transparent,
-            BorderBrush = Brushes.White,
+            BorderBrush = Brushes.Transparent,
             BorderThickness = new Thickness(1),
             Focusable = false,
             ToolTip = "Resize text box (only changes when you drag this handle)"
