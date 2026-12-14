@@ -399,4 +399,5 @@ Additional tests authored across independent workflows rather than concentrating
 - Temporary output is cleaned up without masking the original rendering/replacement exception.
 - Added a regression test that injects an invalid page index and checks that the existing destination bytes remain unchanged and no temporary file remains.
 - Added success-path coverage for all four supported image formats (PNG, JPEG, BMP, and WebP), asserting each produces a non-empty file.
+- PDF-to-image page selection now removes duplicate page indices so one requested page cannot overwrite its own output repeatedly; tests cover duplicate and entirely invalid page selections.
 - Source changes only; the regression test has not been run. Windows file-lock/replacement behavior and real image output integrity remain part of the authorized verification pass.
