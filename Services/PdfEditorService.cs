@@ -783,14 +783,15 @@ public sealed record ExtractedPdfImage(string FilePath, int PageNumber, int Imag
         if (annotations.Count == 0) return pdfBytes;
         PdfFontHelper.EnsureInitialized();
 
-        // Replacing an existing PDF font's character codes is not generally safe:
-        // subset fonts may not contain the requested glyphs even when PDFium accepts
-        // the call. Use the same non-raster cover-and-redraw path for every native text
-        // edit so unsupported encodings get a compatible installed-font fallback and
-        // the replacement remains real, searchable PDF text.
+        // Keep unchanged native text objects in PDFium when the user only moves
+        // them or changes the editor box size. Rewriting the whole page through
+        // PdfSharp can subtly alter unrelated glyph metrics/positions. Actual text,
+        // font, color, or rotated-page edits continue through the searchable
+        // cover-and-redraw fallback so unsupported encodings remain safe.
         var effectiveAnnotations = annotations.Select(annotation =>
         {
-            if (!annotation.IsNativePdfTextEdit)
+            if (!annotation.IsNativePdfTextEdit ||
+                PdfiumTextEditingService.CanApplyGeometryOnlyEdit(pdfBytes, annotation))
                 return annotation;
 
             var replacement = annotation.Clone();
