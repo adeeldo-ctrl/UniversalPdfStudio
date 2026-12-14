@@ -401,4 +401,5 @@ Additional tests authored across independent workflows rather than concentrating
 - Added success-path coverage for all four supported image formats (PNG, JPEG, BMP, and WebP), asserting each produces a non-empty file.
 - PDF-to-image page selection now removes duplicate page indices so one requested page cannot overwrite its own output repeatedly; tests cover duplicate and entirely invalid page selections.
 - Multi-page image export now reserves collision-safe filenames (`(2)`, `(3)`, etc.) instead of silently overwriting existing user files; failed renders remove only their own empty reservation. A regression test checks that an existing file remains unchanged.
+- A later-page/render/progress failure now removes image files created earlier in that same batch, while leaving pre-existing files untouched. A mid-batch injected-failure regression test covers this cleanup.
 - Source changes only; the regression test has not been run. Windows file-lock/replacement behavior and real image output integrity remain part of the authorized verification pass.
