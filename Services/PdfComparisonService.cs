@@ -155,6 +155,9 @@ public static class PdfComparisonService
         CancellationToken cancellationToken)
     {
         var hashes = new ulong?[pageTexts.Count];
+        // Reuse one fixed-size sample buffer across pages; stackalloc inside this
+        // loop accumulates stack usage until the method returns on long PDFs.
+        Span<double> samples = stackalloc double[64];
         for (int pageIndex = 0; pageIndex < pageTexts.Count; pageIndex++)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -163,7 +166,6 @@ public static class PdfComparisonService
             byte[] png = PdfRenderService.RenderPagePngBytes(pdfBytes, pageIndex, 48);
             using var bitmap = SKBitmap.Decode(png)
                 ?? throw new InvalidDataException($"Could not decode scanned page {pageIndex + 1} for comparison.");
-            Span<double> samples = stackalloc double[64];
             double average = 0;
             for (int y = 0; y < 8; y++)
             {
