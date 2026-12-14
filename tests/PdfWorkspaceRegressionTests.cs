@@ -5,6 +5,7 @@ using PdfSharp.Pdf.Advanced;
 using PdfSharp.Pdf;
 using PdfSharp.Pdf.IO;
 using UniversalPdfStudio.Services;
+using UniversalPdfStudio.Infrastructure;
 using UniversalPdfStudio.Models;
 using SkiaSharp;
 using Xunit;
@@ -1375,4 +1376,55 @@ public sealed class PdfWorkspaceRegressionTests
         Directory.CreateDirectory(path);
         return path;
     }
+    [Fact]
+    public async Task AtomicFileWriter_PreservesExistingDestinationWhenWriteIsCancelled()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), $"PdfEditor_AtomicWrite_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(folder);
+        string outputPath = Path.Combine(folder, "protected.pdf");
+        byte[] existing = System.Text.Encoding.UTF8.GetBytes("existing-output");
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+
+        try
+        {
+            await File.WriteAllBytesAsync(outputPath, existing);
+
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+                AtomicFileWriter.WriteAllBytesAsync(outputPath, new byte[] { 1, 2, 3, 4 }, cancellation.Token));
+
+            Assert.Equal(existing, await File.ReadAllBytesAsync(outputPath));
+            Assert.Empty(Directory.GetFiles(folder, ".protected.*.tmp.pdf"));
+        }
+        finally
+        {
+            if (Directory.Exists(folder))
+                Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task AtomicFileWriter_ReplacesDestinationOnlyAfterCompleteWrite()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), $"PdfEditor_AtomicWriteSuccess_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(folder);
+        string outputPath = Path.Combine(folder, "protected.pdf");
+        byte[] existing = System.Text.Encoding.UTF8.GetBytes("old-output");
+        byte[] replacement = System.Text.Encoding.UTF8.GetBytes("complete-new-output");
+
+        try
+        {
+            await File.WriteAllBytesAsync(outputPath, existing);
+            await AtomicFileWriter.WriteAllBytesAsync(outputPath, replacement);
+
+            Assert.Equal(replacement, await File.ReadAllBytesAsync(outputPath));
+            Assert.Empty(Directory.GetFiles(folder, ".protected.*.tmp.pdf"));
+        }
+        finally
+        {
+            if (Directory.Exists(folder))
+                Directory.Delete(folder, recursive: true);
+        }
+    }
+
 }
