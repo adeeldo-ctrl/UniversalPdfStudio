@@ -1097,16 +1097,14 @@ public partial class PdfPageCanvas : UserControl
             // and never changes the position of surrounding PDF content.
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-            // Native PDF text has already been covered by the edit overlay. Keep the
-            // live editor transparent so the user sees the page, not a second opaque box.
-            // Added-text annotations retain a white backing for legibility.
-            Background = ann.IsNativePdfTextEdit
-                ? Brushes.Transparent
-                : new SolidColorBrush(Color.FromArgb(245, 255, 255, 255)),
+            // Keep the editor surface opaque while editing native PDF text so the
+            // original glyphs underneath are not drawn twice. The move grip itself is
+            // transparent and compact, independent of this text-entry surface.
+            Background = new SolidColorBrush(Color.FromArgb(250, 255, 255, 255)),
             BorderThickness = new Thickness(0.8),
             ToolTip = "Edit text here. The PDF box stays in place; use the small move grip to move it and the corner handle to resize.",
             BorderBrush = new SolidColorBrush(Color.FromArgb(115, 59, 130, 246)),
-            Padding = new Thickness(0),
+            Padding = new Thickness(2, 0, 2, 0),
             MinHeight = 8,
             MinWidth = 8,
             VerticalContentAlignment = VerticalAlignment.Top
