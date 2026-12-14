@@ -679,10 +679,62 @@ public sealed class MainViewModel : ObservableObject
         await Task.WhenAll(pageTasks.Concat(thumbnailTasks));
     }
 
-    private async Task RenderPageImageAsync(PdfDocumentTab tab, int pageIndex, CancellationToken token)
+    private async Task RefreshEditedPageAsync(PdfDocumentTab tab, int pageIndex)
+    {
+        // A native text edit changes PDF bytes but not page count or page geometry.
+        // Keep every page view-model and its bitmap in place; replace only the edited
+        // page image after the new render is ready so the whole document never blanks.
+        if (pageIndex < 0 || pageIndex >= tab.Pages.Count) return;
+
+        CancelTabRendering(tab);
+        var cts = new CancellationTokenSource();
+        _renderCancellation[tab.Id] = cts;
+        var token = cts.Token;
+        var page = tab.Pages[pageIndex];
+
+        await Task.WhenAll(
+            RenderPageImageAsync(tab, pageIndex, token, forceRefresh: true),
+            RefreshPageInspectionAsync(tab, page, pageIndex));
+        token.ThrowIfCancellationRequested();
+
+        if (ReferenceEquals(ActiveTab, tab))
+            await EnsurePagesRenderedAsync(tab, [pageIndex]);
+    }
+
+    private async Task RefreshPageInspectionAsync(PdfDocumentTab tab, PdfPageViewModel page, int pageIndex)
+    {
+        var bytesSnapshot = tab.WorkingPdfBytes;
+        var (blocks, images) = await Task.Run(() =>
+            PdfInspectService.InspectPage(bytesSnapshot, pageIndex));
+
+        if (!ReferenceEquals(bytesSnapshot, tab.WorkingPdfBytes) ||
+            pageIndex >= tab.Pages.Count || !ReferenceEquals(page, tab.Pages[pageIndex]))
+            return;
+
+        var dispatcher = Application.Current?.Dispatcher;
+        void ApplyInspection()
+        {
+            if (!ReferenceEquals(bytesSnapshot, tab.WorkingPdfBytes) ||
+                pageIndex >= tab.Pages.Count || !ReferenceEquals(page, tab.Pages[pageIndex]))
+                return;
+
+            page.DetectedTextBlocks.Clear();
+            foreach (var block in blocks) page.DetectedTextBlocks.Add(block);
+            page.DetectedImages.Clear();
+            foreach (var image in images) page.DetectedImages.Add(image);
+            page.IsInspected = true;
+        }
+
+        if (dispatcher is null || dispatcher.CheckAccess())
+            ApplyInspection();
+        else
+            await dispatcher.InvokeAsync(ApplyInspection);
+    }
+
+    private async Task RenderPageImageAsync(PdfDocumentTab tab, int pageIndex, CancellationToken token, bool forceRefresh = false)
     {
         var page = tab.Pages[pageIndex];
-        if (page.PageImage is not null) return;
+        if (!forceRefresh && page.PageImage is not null) return;
         string key = $"{tab.Id}:{pageIndex}:{token.GetHashCode()}";
         lock (_renderStateLock)
             if (!_renderingPageKeys.Add(key)) return;
@@ -1050,11 +1102,12 @@ public sealed class MainViewModel : ObservableObject
         {
             byte[] editedBytes = await Task.Run(() => PdfEditorService.BakeAnnotations(tab.WorkingPdfBytes, [ann]));
             tab.WorkingPdfBytes = editedBytes;
-            if (ann.PageIndex >= 0 && ann.PageIndex < tab.Pages.Count)
-                tab.Pages[ann.PageIndex].Annotations.Remove(ann);
+            int editedPageIndex = ann.PageIndex;
+            if (editedPageIndex >= 0 && editedPageIndex < tab.Pages.Count)
+                tab.Pages[editedPageIndex].Annotations.Remove(ann);
             if (ReferenceEquals(tab.SelectedAnnotation, ann)) tab.SelectedAnnotation = null;
             tab.IsDirty = true;
-            await ReloadTabPagesAsync(tab, preserveAnnotations: true);
+            await RefreshEditedPageAsync(tab, editedPageIndex);
             StatusMessage = "Updated the selected PDF text object.";
             OnPropertyChanged(nameof(CanUndo));
             OnPropertyChanged(nameof(CanRedo));
