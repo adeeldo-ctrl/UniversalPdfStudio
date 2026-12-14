@@ -363,6 +363,6 @@ Additional tests authored across independent workflows rather than concentrating
 
 - Fixed the native-text edit completion path that previously called `ReloadTabPagesAsync`, clearing and recreating every page view-model after each committed text edit.
 - Native text edits now preserve all existing page view-models and their current page images, invalidate only the edited page's render, and replace that page bitmap only after the new render completes. Other pages remain visually intact.
-- Only the edited page's detected text/image inspection is refreshed. Neighbour pages are eligible for the existing adjacent-page render cache, without rebuilding their page models.
+- Only the edited page's detected text/image inspection and thumbnail are refreshed. The update deliberately avoids invoking the viewport-trimming render routine with a single page index, which could otherwise evict another page that is simultaneously visible at the current zoom.
 - Render results remain guarded by the source-byte snapshot and page-model identity checks; cancellation does not force a full-document reload.
 - Source inspection only. This change has not been compiled or run; confirm on Windows that the edited page updates without a whole-document flash, that scroll position is stable, and that neighbouring pages and edits remain intact.
