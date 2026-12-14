@@ -66,6 +66,7 @@ Implementation commits: `0d00128`, `129720e`, `feff615`, `b2047cf`, `bd4f3ac`, `
 - [ ] Complete runtime acceptance for multi-select, right-click menus, drag/drop reorder, undo/redo, and large-document responsiveness.
 
 ### 5. Edit PDF and Properties/Inspector
+- Text-edit interaction visuals: detected-text outlines/fills, selected-object/group frames, blue resize handles, inline resize grip, and move-grip border/fill are transparent; drag hit targets and move/resize handlers remain in place. The inline editor retains its opaque white text surface to mask source glyphs while typing. Windows GUI confirmation is still pending.
 - [x] Keep text edits as unsaved in-memory preview annotations until explicit Ctrl+S; do not rewrite the in-memory PDF page on Enter or LostFocus (source change committed; Windows runtime/save-close-reopen acceptance pending).
 - [x] Mask the original glyphs beneath pending EditedText previews so the source text and replacement are not displayed together before save (source change committed; non-white/complex page backgrounds need real-file validation).
 - [ ] Verify that Enter/LostFocus only finishes the inline editor, Ctrl+S writes the pending edits, and closing without saving follows the unsaved-changes prompt.
