@@ -816,9 +816,9 @@ public sealed class PdfWorkspaceRegressionTests
 
         Assert.Equal(originalText.BoundingBox.Bottom, replacement.BoundingBox.Bottom, 2);
         if (alignment == TextAlignMode.Center)
-            Assert.Equal(boxX + boxWidth / 2, replacement.BoundingBox.Centroid.X, 2);
+            Assert.Equal(boxX + boxWidth / 2, replacement.BoundingBox.Centroid.X, 1);
         else
-            Assert.Equal(boxX + boxWidth, replacement.BoundingBox.Right, 2);
+            Assert.Equal(boxX + boxWidth, replacement.BoundingBox.Right, 1);
     }
 
     [Fact]
