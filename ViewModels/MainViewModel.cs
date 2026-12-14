@@ -695,7 +695,7 @@ public sealed class MainViewModel : ObservableObject
         await Task.WhenAll(
             RenderPageImageAsync(tab, pageIndex, token, forceRefresh: true),
             RefreshPageInspectionAsync(tab, page, pageIndex));
-        token.ThrowIfCancellationRequested();
+        if (token.IsCancellationRequested) return;
 
         if (ReferenceEquals(ActiveTab, tab))
             await EnsurePagesRenderedAsync(tab, [pageIndex]);
