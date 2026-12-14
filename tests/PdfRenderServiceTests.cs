@@ -203,7 +203,8 @@ public sealed class PdfRenderServiceTests
 
         using var document = new PdfDocument();
         var page = document.AddPage();
-        using (var image = XImage.FromStream(() => new MemoryStream(pngBytes)))
+        using (var imageStream = new MemoryStream(pngBytes))
+        using (var image = XImage.FromStream(imageStream))
         using (var graphics = XGraphics.FromPdfPage(page))
             graphics.DrawImage(image, 20, 20, 40, 40);
         using var pdfStream = new MemoryStream();
