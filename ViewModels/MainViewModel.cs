@@ -713,7 +713,7 @@ public sealed class MainViewModel : ObservableObject
         {
             page.IsInspected = false;
             if (ReferenceEquals(ActiveTab, tab))
-                StatusMessage = $"Page {pageIndex + 1} was updated, but its editable-content map could not be refreshed. Re-enter Edit mode to retry.";
+                StatusMessage = $"Page {pageIndex + 1} was updated; editable-content detection will retry when this page is revisited.";
         }
         if (token.IsCancellationRequested) return;
 
