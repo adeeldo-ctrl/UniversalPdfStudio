@@ -394,6 +394,14 @@ Additional tests authored across independent workflows rather than concentrating
 
 
 
+## Safe repeated image extraction (14 December 2026)
+
+- PDF image extraction now reserves a unique destination name with numeric suffixes instead of overwriting a file from an earlier extraction.
+- Each extracted image is written through the shared atomic file writer; the destination is replaced only after the complete image bytes have been flushed and verified.
+- Failed writes remove only the empty reservation owned by that extraction attempt.
+- Added a regression test that extracts the same embedded image twice into one folder and checks that both output files remain present with distinct names.
+- Source and test changes are committed; automated tests and Windows execution remain unverified.
+
 ## PDF edit overlay and page-refresh refinement (14 December 2026)
 
 - Replaced the large opaque blue MOVE badge with a compact 16×16 transparent move grip. The drag affordance and tooltip remain, but the document text is no longer hidden by a wide filled label.
