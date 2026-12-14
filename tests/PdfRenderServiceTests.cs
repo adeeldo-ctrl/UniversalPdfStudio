@@ -117,4 +117,36 @@ public sealed class PdfRenderServiceTests
         }
     }
 
+    [Fact]
+    public void PdfToImages_DoesNotOverwriteExistingUserFiles()
+    {
+        using var document = new PdfDocument();
+        document.AddPage();
+        using var pdfStream = new MemoryStream();
+        document.Save(pdfStream, false);
+
+        string folder = Path.Combine(Path.GetTempPath(), $"PdfEditor_ImageCollision_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(folder);
+        string existingPath = Path.Combine(folder, "document_page_1.png");
+        byte[] sentinel = System.Text.Encoding.UTF8.GetBytes("existing-user-file");
+        try
+        {
+            File.WriteAllBytes(existingPath, sentinel);
+
+            var outputs = OfficeConversionService.PdfToImages(
+                pdfStream.ToArray(), folder, "document", ExportImageFormat.Png, new[] { 0 }, dpi: 72);
+
+            string output = Assert.Single(outputs);
+            Assert.NotEqual(existingPath, output);
+            Assert.EndsWith("document_page_1 (2).png", output, StringComparison.Ordinal);
+            Assert.Equal(sentinel, File.ReadAllBytes(existingPath));
+            Assert.True(new FileInfo(output).Length > 0);
+        }
+        finally
+        {
+            if (Directory.Exists(folder))
+                Directory.Delete(folder, recursive: true);
+        }
+    }
+
 }
