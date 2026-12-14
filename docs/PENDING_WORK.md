@@ -394,6 +394,12 @@ Additional tests authored across independent workflows rather than concentrating
 
 
 
+## Sidebar tool-group presentation (14 December 2026)
+
+- Replaced the basic expander presentation for sidebar tool groups with bordered rounded sections, distinct content surfaces, hover/focus feedback, and a chevron that changes direction when expanded.
+- Tool actions and existing command wiring are unchanged; this is a presentation-only refinement.
+- XAML source was updated, but the WPF window has not yet been built or visually checked on Windows.
+
 ## Safe repeated image extraction (14 December 2026)
 
 - PDF image extraction now reserves a unique destination name with numeric suffixes instead of overwriting a file from an earlier extraction.
