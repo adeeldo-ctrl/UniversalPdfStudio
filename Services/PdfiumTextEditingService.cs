@@ -170,7 +170,7 @@ internal static class PdfiumTextEditingService
                 };
                 try
                 {
-                    if (fpdf_save.FPDF_SaveAsCopy(document, writer, geometryOnlySave ? 1 : 0) == 0)
+                    if (fpdf_save.FPDF_SaveAsCopy(document, writer, geometryOnlySave ? 1UL : 0UL) == 0)
                         throw new InvalidOperationException("PDFium could not save the edited PDF.");
                     return output.ToArray();
                 }
