@@ -38,4 +38,31 @@ public sealed class PdfRenderServiceTests
                 Directory.Delete(folder, recursive: true);
         }
     }
+    [Theory]
+    [InlineData(ExportImageFormat.Png, ".png")]
+    [InlineData(ExportImageFormat.Jpg, ".jpg")]
+    [InlineData(ExportImageFormat.Bmp, ".bmp")]
+    [InlineData(ExportImageFormat.Webp, ".webp")]
+    public void ImageExport_WritesNonEmptyOutputForEverySupportedFormat(ExportImageFormat format, string extension)
+    {
+        using var document = new PdfDocument();
+        document.AddPage();
+        using var pdfStream = new MemoryStream();
+        document.Save(pdfStream, false);
+
+        string outputPath = Path.Combine(Path.GetTempPath(), $"PdfEditor_Image_{Guid.NewGuid():N}{extension}");
+        try
+        {
+            PdfRenderService.ExportPageAsImage(pdfStream.ToArray(), 0, outputPath, format, dpi: 72);
+
+            Assert.True(File.Exists(outputPath));
+            Assert.True(new FileInfo(outputPath).Length > 0);
+        }
+        finally
+        {
+            if (File.Exists(outputPath))
+                File.Delete(outputPath);
+        }
+    }
+
 }
