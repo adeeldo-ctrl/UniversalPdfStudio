@@ -1146,7 +1146,8 @@ public partial class MainWindow : Window
             {
                 // Every dedicated workspace has a predictable Escape route back to Home.
                 // WorkspaceNavigation_Checked still owns unsaved Forms/Edit confirmations.
-                NavHome.IsChecked = true;
+                if (NavHome is not null)
+                    NavHome.IsChecked = true;
             }
             return;
         }
