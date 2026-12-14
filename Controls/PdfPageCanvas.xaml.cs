@@ -799,6 +799,7 @@ public partial class PdfPageCanvas : UserControl
                 AddResizeHandle(HorizontalAlignment.Center, VerticalAlignment.Bottom, Cursors.SizeNS, 0, 1);
                 AddResizeHandle(HorizontalAlignment.Right, VerticalAlignment.Bottom, Cursors.SizeNWSE, 1, 1);
             }
+            }
 
             void AddResizeHandle(HorizontalAlignment horizontal, VerticalAlignment vertical,
                 Cursor cursor, int horizontalEdge, int verticalEdge)
