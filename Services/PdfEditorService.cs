@@ -783,19 +783,14 @@ public sealed record ExtractedPdfImage(string FilePath, int PageNumber, int Imag
         if (annotations.Count == 0) return pdfBytes;
         PdfFontHelper.EnsureInitialized();
 
-        // PDFium's native text-object replacement can collapse whitespace for some
-        // embedded/subset fonts. Multi-word replacements use the existing cover-and-redraw
-        // path so every word and space is retained in the saved PDF.
+        // Replacing an existing PDF font's character codes is not generally safe:
+        // subset fonts may not contain the requested glyphs even when PDFium accepts
+        // the call. Use the same non-raster cover-and-redraw path for every native text
+        // edit so unsupported encodings get a compatible installed-font fallback and
+        // the replacement remains real, searchable PDF text.
         var effectiveAnnotations = annotations.Select(annotation =>
         {
-            bool hasMultiWordText = annotation.Text.Any(char.IsWhiteSpace);
-            bool hasMovedOrResized = annotation.OriginalBounds is { } originalBounds &&
-                (Math.Abs(annotation.X - originalBounds.X) > 0.5 ||
-                 Math.Abs(annotation.Y - originalBounds.Y) > 0.5 ||
-                 Math.Abs(annotation.Width - originalBounds.Width) > 0.5 ||
-                 Math.Abs(annotation.Height - originalBounds.Height) > 0.5 ||
-                 Math.Abs(annotation.RotationDegrees) > 0.01);
-            if (!annotation.IsNativePdfTextEdit || (!hasMultiWordText && !hasMovedOrResized))
+            if (!annotation.IsNativePdfTextEdit)
                 return annotation;
 
             var replacement = annotation.Clone();
@@ -946,7 +941,12 @@ public sealed record ExtractedPdfImage(string FilePath, int PageNumber, int Imag
 
                 foreach (var line in lines)
                 {
-                    var layout = new XRect(ann.X + 2, y, Math.Max(1, ann.Width - 4), lineHeight);
+                    // Existing PDF text bounds are already measured to the glyph edge.
+                    // Added text retains its small inset; edited text must start at the
+                    // original X coordinate or every saved replacement shifts right.
+                    double textInset = ann.Type == AnnotationType.EditedText ? 0 : 2;
+                    var layout = new XRect(ann.X + textInset, y,
+                        Math.Max(1, ann.Width - textInset * 2), lineHeight);
                     gfx.DrawString(line, font, brush, layout, format);
                     y += lineHeight;
                 }
