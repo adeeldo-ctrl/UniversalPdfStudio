@@ -952,12 +952,20 @@ public sealed record ExtractedPdfImage(string FilePath, int PageNumber, int Imag
                     // Added text retains its small inset; edited text must start at the
                     // original X coordinate or every saved replacement shifts right.
                     double textInset = ann.Type == AnnotationType.EditedText ? 0 : 2;
-                    if (ann.Type == AnnotationType.EditedText && ann.TextAlign == TextAlignMode.Left)
+                    if (ann.Type == AnnotationType.EditedText)
                     {
                         // Edited-text Y is the top of the measured source bounds, while
-                        // XPoint is a baseline anchor. Preserve the original baseline by
-                        // placing the glyph baseline one font size below that top edge.
-                        gfx.DrawString(line, font, brush, new XPoint(ann.X + textInset, y + ann.FontSize));
+                        // XPoint is a baseline anchor. Use the same baseline for every
+                        // alignment; XRect TopLeft/TopCenter/TopRight applies font-metric
+                        // padding that can move replacement glyphs vertically.
+                        double lineWidth = gfx.MeasureString(line, font).Width;
+                        double alignedX = ann.TextAlign switch
+                        {
+                            TextAlignMode.Center => ann.X + (ann.Width - lineWidth) / 2,
+                            TextAlignMode.Right => ann.X + ann.Width - lineWidth,
+                            _ => ann.X + textInset
+                        };
+                        gfx.DrawString(line, font, brush, new XPoint(alignedX, y + ann.FontSize));
                     }
                     else
                     {
