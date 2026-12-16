@@ -1122,8 +1122,8 @@ public partial class PdfPageCanvas : UserControl
 
         _activeInlineBox = tb;
         _activeInlineAnnotation = ann;
-        // Keep the editor on the exact source bounds. Typing must never resize or
-        // reposition the PDF object; only the explicit move/resize grips may do that.
+        // Keep the editor on the exact source bounds. Typing may extend its right edge only.
+        Border? activeTextFrame = null;
         tb.Width = Math.Clamp(ann.Width, 8, Math.Max(8, (_vm?.WidthPt ?? 612) - ann.X));
         if (ann.IsNativePdfTextEdit)
         {
@@ -1159,7 +1159,6 @@ public partial class PdfPageCanvas : UserControl
 
         // A separate non-hit-testable outline keeps the editor's text origin unchanged.
         // Only this active object gets a blue frame; all other text hit targets stay invisible.
-        Border? activeTextFrame = null;
         if (ann.IsNativePdfTextEdit)
         {
             activeTextFrame = new Border
