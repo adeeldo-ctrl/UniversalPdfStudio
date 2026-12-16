@@ -154,8 +154,9 @@ internal static class PdfiumTextEditingService
             float left = 0, bottom = 0, right = 0, top = 0;
             if (fpdf_edit.FPDFPageObjGetBounds(obj, ref left, ref bottom, ref right, ref top) == 0) continue;
             var rect = ToVisualRect(left, bottom, right, top, pageWidth, pageHeight, rotation);
+            (double X, double Y, double Width, double Height) firstVisibleRect = default;
             bool hasVisibleGlyphBounds = prefixLength > 0 &&
-                TryGetFirstVisibleCharacterRect(obj, textPage, pageCharCount, pageWidth, pageHeight, rotation, out var firstVisibleRect);
+                TryGetFirstVisibleCharacterRect(obj, textPage, pageCharCount, pageWidth, pageHeight, rotation, out firstVisibleRect);
             if (hasVisibleGlyphBounds)
             {
                 // Only remove the original prefix from the live editor when PDFium can
