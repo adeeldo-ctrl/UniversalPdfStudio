@@ -496,9 +496,12 @@ public partial class PdfPageCanvas : UserControl
             AcceptsReturn = true,
             TextWrapping = TextWrapping.Wrap,
             Background = new SolidColorBrush(Color.FromArgb(250, 255, 255, 255)),
-            BorderThickness = new Thickness(1.2),
-            BorderBrush = new SolidColorBrush(Color.FromRgb(59, 130, 246)),
-            Padding = new Thickness(2, 0, 2, 0),
+            // Keep the editable glyph origin aligned with the first visible PDF glyph.
+            // Any TextBox border/padding adds an artificial left inset and makes replacement
+            // text appear shifted even though the native PDF text matrix is unchanged.
+            BorderThickness = new Thickness(0),
+            BorderBrush = Brushes.Transparent,
+            Padding = new Thickness(0),
             MinHeight = Math.Max(20, ann.Height),
             MinWidth = Math.Max(60, ann.Width),
             VerticalContentAlignment = VerticalAlignment.Top
