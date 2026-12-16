@@ -300,6 +300,15 @@ internal static class PdfiumTextEditingService
                bounds.Width > 0.01 && bounds.Height > 0.01;
     }
 
+    private static (double X, double Y, double Width, double Height) ToVisualRect(
+        double left, double bottom, double right, double top, double pageWidth, double pageHeight, int rotation) => rotation switch
+    {
+        1 => (pageHeight - top, left, top - bottom, right - left),
+        2 => (pageWidth - right, pageHeight - top, right - left, top - bottom),
+        3 => (bottom, pageWidth - right, top - bottom, right - left),
+        _ => (left, pageHeight - top, right - left, top - bottom)
+    };
+
     private static string ReadObjectText(FpdfPageobjectT obj, FpdfTextpageT textPage)
     {
         ushort probe = 0;
