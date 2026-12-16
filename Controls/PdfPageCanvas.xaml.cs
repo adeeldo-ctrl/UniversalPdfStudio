@@ -1100,12 +1100,10 @@ public partial class PdfPageCanvas : UserControl
             // and never changes the position of surrounding PDF content.
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-            // Keep the editor surface opaque while editing native PDF text so the
-            // original glyphs underneath are not drawn twice. The move grip itself is
-            // transparent and compact, independent of this text-entry surface.
-            Background = new SolidColorBrush(Color.FromArgb(250, 255, 255, 255)),
-            // Only the active text object receives a visible selection frame. Its fill
-            // masks the original glyphs to prevent doubled text while the outline stays clear.
+            // Match Acrobat's inline editing surface: the PDF page remains visible
+            // around the selected glyphs. The original glyphs are masked by the
+            // annotation's tightly measured source bounds, not by an opaque TextBox.
+            Background = Brushes.Transparent,
             BorderThickness = new Thickness(0),
             ToolTip = "Edit text here. The PDF box stays in place; use the small move grip to move it and the corner handle to resize.",
             BorderBrush = Brushes.Transparent,
