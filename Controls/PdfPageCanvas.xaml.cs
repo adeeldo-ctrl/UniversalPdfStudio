@@ -1106,9 +1106,9 @@ public partial class PdfPageCanvas : UserControl
             Background = new SolidColorBrush(Color.FromArgb(250, 255, 255, 255)),
             // Only the active text object receives a visible selection frame. Its fill
             // masks the original glyphs to prevent doubled text while the outline stays clear.
-            BorderThickness = new Thickness(0.8),
+            BorderThickness = new Thickness(0),
             ToolTip = "Edit text here. The PDF box stays in place; use the small move grip to move it and the corner handle to resize.",
-            BorderBrush = new SolidColorBrush(Color.FromArgb(190, 37, 99, 235)),
+            BorderBrush = Brushes.Transparent,
             Padding = new Thickness(0),
             MinHeight = 8,
             MinWidth = 8,
@@ -1133,14 +1133,22 @@ public partial class PdfPageCanvas : UserControl
             tb.TextChanged += (_, _) =>
             {
                 if (!host.Children.Contains(tb)) return;
-                tb.Measure(new Size(double.PositiveInfinity, Math.Max(8, ann.Height)));
                 double pageRight = _vm?.WidthPt ?? 612;
                 double maxWidth = Math.Max(8, pageRight - ann.X);
-                double expandedWidth = Math.Clamp(tb.DesiredSize.Width + 2, initialWidth, maxWidth);
-                if (expandedWidth > tb.Width + 0.25)
+                // Remove the explicit current width for measurement; otherwise WPF
+                // reports the old width and the editor cannot grow as text is appended.
+                double currentWidth = tb.Width;
+                tb.Width = double.NaN;
+                tb.Measure(new Size(maxWidth, Math.Max(8, ann.Height)));
+                double measuredWidth = tb.DesiredSize.Width;
+                tb.Width = currentWidth;
+                double expandedWidth = Math.Clamp(measuredWidth + 2, initialWidth, maxWidth);
+                if (expandedWidth > currentWidth + 0.25)
                 {
                     tb.Width = expandedWidth;
+                    host.Width = expandedWidth;
                     ann.Width = expandedWidth;
+                    if (activeTextFrame is not null) activeTextFrame.Width = expandedWidth;
                 }
             };
         }
@@ -1148,6 +1156,24 @@ public partial class PdfPageCanvas : UserControl
         tb.HorizontalAlignment = HorizontalAlignment.Left;
         tb.VerticalAlignment = VerticalAlignment.Top;
         host.Children.Add(tb);
+
+        // A separate non-hit-testable outline keeps the editor's text origin unchanged.
+        // Only this active object gets a blue frame; all other text hit targets stay invisible.
+        Border? activeTextFrame = null;
+        if (ann.IsNativePdfTextEdit)
+        {
+            activeTextFrame = new Border
+            {
+                Width = tb.Width,
+                Height = tb.Height,
+                BorderBrush = new SolidColorBrush(Color.FromArgb(190, 37, 99, 235)),
+                BorderThickness = new Thickness(0.8),
+                Background = Brushes.Transparent,
+                IsHitTestVisible = false
+            };
+            Panel.SetZIndex(activeTextFrame, 50);
+            host.Children.Add(activeTextFrame);
+        }
 
         // Keep a visible resize grip above the editor while typing. Resizing updates the
         // annotation geometry without ending the inline edit session.
@@ -1198,6 +1224,12 @@ public partial class PdfPageCanvas : UserControl
             appliedInlineResizeY = totalY;
             tb.Width = ann.Width;
             tb.Height = ann.Height;
+            host.Width = ann.Width;
+            if (activeTextFrame is not null)
+            {
+                activeTextFrame.Width = ann.Width;
+                activeTextFrame.Height = ann.Height;
+            }
         };
         inlineResizeGrip.DragCompleted += (_, _) =>
         {
