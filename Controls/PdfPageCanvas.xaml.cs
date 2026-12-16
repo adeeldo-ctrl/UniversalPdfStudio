@@ -1104,9 +1104,11 @@ public partial class PdfPageCanvas : UserControl
             // original glyphs underneath are not drawn twice. The move grip itself is
             // transparent and compact, independent of this text-entry surface.
             Background = new SolidColorBrush(Color.FromArgb(250, 255, 255, 255)),
-            BorderThickness = new Thickness(0),
+            // Only the active text object receives a visible selection frame. Its fill
+            // masks the original glyphs to prevent doubled text while the outline stays clear.
+            BorderThickness = new Thickness(0.8),
             ToolTip = "Edit text here. The PDF box stays in place; use the small move grip to move it and the corner handle to resize.",
-            BorderBrush = Brushes.Transparent,
+            BorderBrush = new SolidColorBrush(Color.FromArgb(190, 37, 99, 235)),
             Padding = new Thickness(0),
             MinHeight = 8,
             MinWidth = 8,
