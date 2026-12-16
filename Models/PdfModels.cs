@@ -98,6 +98,9 @@ public sealed class DetectedTextBlock
     public int PdfiumObjectIndex { get; init; } = -1;
     public int PageIndex { get; init; }
     public string Text { get; init; } = string.Empty;
+    // Leading whitespace advances the original PDF text matrix but has no visible glyph.
+    // Keep it separate so the inline editor starts exactly at the first visible character.
+    public string NativeTextPrefix { get; init; } = string.Empty;
     public double X { get; init; }
     public double Y { get; init; }
     public double Width { get; init; }
