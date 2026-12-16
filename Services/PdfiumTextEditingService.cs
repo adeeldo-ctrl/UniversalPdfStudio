@@ -74,7 +74,8 @@ internal static class PdfiumTextEditingService
                             }
                             else
                             {
-                                SetUnicodeText(obj, edit.Text);
+                                string textToWrite = edit.NativeTextPrefix + edit.Text;
+                                SetUnicodeText(obj, textToWrite);
                                 double fontScale = GetTextObjectFontScale(obj);
                                 if (Math.Abs(edit.FontSize - edit.OriginalNativeFontSize) > 0.01 &&
                                     fpdf_edit.FPDFTextObjSetFontSize(obj, (float)(edit.FontSize / fontScale)) == 0)
@@ -91,7 +92,7 @@ internal static class PdfiumTextEditingService
                                     throw new InvalidOperationException("PDFium could not validate the edited text.");
                                 try
                                 {
-                                    if (ReadObjectText(obj, textPage) != edit.Text)
+                                    if (ReadObjectText(obj, textPage) != textToWrite)
                                         throw new InvalidOperationException("The selected PDF font cannot represent the requested text exactly. The original PDF has not been saved with this edit.");
                                 }
                                 finally { fpdf_text.FPDFTextClosePage(textPage); }
@@ -134,45 +135,113 @@ internal static class PdfiumTextEditingService
         double pageHeight = fpdfview.FPDF_GetPageHeight(page);
         int rotation = ((fpdf_edit.FPDFPageGetRotation(page) % 4) + 4) % 4;
 
-        for (int i = 0; i < count; i++)
-        {
-            var obj = fpdf_edit.FPDFPageGetObject(page, i);
-            if (obj.__Instance == IntPtr.Zero || fpdf_edit.FPDFPageObjGetType(obj) != TextPageObject) continue;
-            var textPage = fpdf_text.FPDFTextLoadPage(page);
-            if (textPage.__Instance == IntPtr.Zero) continue;
-            string text;
-            try { text = ReadObjectText(obj, textPage); }
-            finally { fpdf_text.FPDFTextClosePage(textPage); }
-            if (string.IsNullOrWhiteSpace(text)) continue;
+        var textPage = fpdf_text.FPDFTextLoadPage(page);
+        if (textPage.__Instance == IntPtr.Zero) return blocks;
 
-            float left = 0, bottom = 0, right = 0, top = 0;
-            if (fpdf_edit.FPDFPageObjGetBounds(obj, ref left, ref bottom, ref right, ref top) == 0) continue;
-            var rect = ToVisualRect(left, bottom, right, top, pageWidth, pageHeight, rotation);
-            float size = 12;
-            fpdf_edit.FPDFTextObjGetFontSize(obj, ref size);
-            // PDFium returns the raw Tf font size. For files that apply a page/object
-            // CTM (for example cb.pdf's 0.05 scale), WPF must use the transformed size
-            // or the live TextBox renders far larger than PDFium's page renderer.
-            double effectiveFontSize = size * GetTextObjectFontScale(obj);
-            var color = ReadFillColor(obj);
-            string pdfFontName = ReadFontName(obj);
-            blocks.Add(new DetectedTextBlock
+        try
+        {
+            int pageCharCount = fpdf_text.FPDFTextCountChars(textPage);
+            for (int i = 0; i < count; i++)
             {
-                PageIndex = pageIndex,
-                PdfiumObjectIndex = i,
-                Text = text,
-                X = rect.X,
-                Y = rect.Y,
-                Width = Math.Max(4, rect.Width),
-                Height = Math.Max(4, rect.Height),
-                FontSize = Math.Clamp(effectiveFontSize, 6, 144),
-                FontName = ResolveFontFamily(pdfFontName),
-                IsBold = pdfFontName.Contains("Bold", StringComparison.OrdinalIgnoreCase),
-                IsItalic = pdfFontName.Contains("Italic", StringComparison.OrdinalIgnoreCase),
-                ColorHex = color
-            });
+                var obj = fpdf_edit.FPDFPageGetObject(page, i);
+                if (obj.__Instance == IntPtr.Zero || fpdf_edit.FPDFPageObjGetType(obj) != TextPageObject)
+                    continue;
+
+                string text = ReadObjectText(obj, textPage);
+                if (string.IsNullOrWhiteSpace(text))
+                    continue;
+
+                int prefixLength = text.Length - text.TrimStart().Length;
+                string candidateNativeTextPrefix = prefixLength > 0 ? text[..prefixLength] : string.Empty;
+                string nativeTextPrefix = string.Empty;
+
+                float left = 0, bottom = 0, right = 0, top = 0;
+                if (fpdf_edit.FPDFPageObjGetBounds(obj, ref left, ref bottom, ref right, ref top) == 0)
+                    continue;
+
+                var originalRect = ToVisualRect(left, bottom, right, top, pageWidth, pageHeight, rotation);
+                var editRect = originalRect;
+                (double X, double Y, double Width, double Height) firstVisibleRect = default;
+                bool hasVisibleGlyphBounds = prefixLength > 0 &&
+                    TryGetFirstVisibleCharacterRect(obj, textPage, pageCharCount, pageWidth, pageHeight, rotation, out firstVisibleRect);
+
+                if (hasVisibleGlyphBounds)
+                {
+                    // The object bounds include leading advance/whitespace. Anchor the editor
+                    // at the first visible glyph while retaining the original object origin
+                    // and whitespace separately for the native PDF save operation.
+                    nativeTextPrefix = candidateNativeTextPrefix;
+                    double objectRight = originalRect.X + originalRect.Width;
+                    double visibleLeft = Math.Clamp(firstVisibleRect.X, originalRect.X, objectRight);
+                    if (visibleLeft > originalRect.X + 0.01)
+                        editRect = (visibleLeft, originalRect.Y, Math.Max(4, objectRight - visibleLeft), originalRect.Height);
+                }
+
+                float size = 12;
+                fpdf_edit.FPDFTextObjGetFontSize(obj, ref size);
+                // PDFium returns the raw Tf font size. For files that apply a page/object
+                // CTM (for example cb.pdf's 0.05 scale), WPF must use the transformed size
+                // or the live TextBox renders far larger than PDFium's page renderer.
+                double effectiveFontSize = size * GetTextObjectFontScale(obj);
+                var color = ReadFillColor(obj);
+                string pdfFontName = ReadFontName(obj);
+
+                blocks.Add(new DetectedTextBlock
+                {
+                    PageIndex = pageIndex,
+                    PdfiumObjectIndex = i,
+                    Text = text,
+                    NativeTextPrefix = nativeTextPrefix,
+                    NativeTextEditBounds = hasVisibleGlyphBounds ? new RectPt(editRect.X, editRect.Y, editRect.Width, editRect.Height) : null,
+                    X = originalRect.X,
+                    Y = originalRect.Y,
+                    Width = Math.Max(4, originalRect.Width),
+                    Height = Math.Max(4, originalRect.Height),
+                    FontSize = Math.Clamp(effectiveFontSize, 6, 144),
+                    FontName = ResolveFontFamily(pdfFontName),
+                    IsBold = pdfFontName.Contains("Bold", StringComparison.OrdinalIgnoreCase),
+                    IsItalic = pdfFontName.Contains("Italic", StringComparison.OrdinalIgnoreCase),
+                    ColorHex = color
+                });
+            }
         }
+        finally
+        {
+            fpdf_text.FPDFTextClosePage(textPage);
+        }
+
         return blocks;
+    }
+
+    private static bool TryGetFirstVisibleCharacterRect(
+        FpdfPageobjectT targetObject,
+        FpdfTextpageT textPage,
+        int characterCount,
+        double pageWidth,
+        double pageHeight,
+        int rotation,
+        out (double X, double Y, double Width, double Height) visualRect)
+    {
+        visualRect = default;
+        for (int index = 0; index < characterCount; index++)
+        {
+            var characterObject = fpdf_text.FPDFTextGetTextObject(textPage, index);
+            if (characterObject.__Instance == IntPtr.Zero ||
+                characterObject.__Instance != targetObject.__Instance)
+                continue;
+
+            uint unicode = fpdf_text.FPDFTextGetUnicode(textPage, index);
+            if (unicode == 0 || unicode > char.MaxValue || char.IsWhiteSpace((char)unicode))
+                continue;
+
+            double left = 0, right = 0, bottom = 0, top = 0;
+            if (fpdf_text.FPDFTextGetCharBox(textPage, index, ref left, ref right, ref bottom, ref top) == 0)
+                continue;
+
+            visualRect = ToVisualRect(left, bottom, right, top, pageWidth, pageHeight, rotation);
+            return true;
+        }
+        return false;
     }
 
     private static (double X, double Y, double Width, double Height) ToVisualRect(

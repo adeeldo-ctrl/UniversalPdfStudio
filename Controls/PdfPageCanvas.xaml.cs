@@ -186,13 +186,19 @@ public partial class PdfPageCanvas : UserControl
         foreach (var tb in _vm.DetectedTextBlocks)
         {
             if (tb.IsEdited) continue;
-            var border = new Border
+            var selectionBounds = ActiveTool == ToolMode.EditContent && tb.NativeTextEditBounds is { } editBounds
+                ? editBounds
+                : new RectPt(tb.X, tb.Y, tb.Width, tb.Height);
+            // Acrobat-style text boundaries: thin dotted outlines with no filled
+            // selection surface. The transparent fill remains hit-testable.
+            var border = new Rectangle
             {
-                Width = tb.Width + 4,
-                Height = tb.Height + 4,
-                BorderBrush = new SolidColorBrush(Color.FromArgb(165, 56, 189, 248)),
-                BorderThickness = new Thickness(1),
-                Background = new SolidColorBrush(Color.FromArgb(24, 56, 189, 248)),
+                Width = selectionBounds.Width + 4,
+                Height = selectionBounds.Height + 4,
+                Stroke = new SolidColorBrush(Color.FromRgb(125, 125, 125)),
+                StrokeThickness = 0.7,
+                StrokeDashArray = new DoubleCollection { 1, 2 },
+                Fill = Brushes.Transparent,
                 Cursor = ActiveTool == ToolMode.EditContent ? Cursors.IBeam : Cursors.SizeAll,
                 ToolTip = $"Click to edit: \"{tb.Text}\""
             };
@@ -210,7 +216,9 @@ public partial class PdfPageCanvas : UserControl
                     tb.IsEdited = true; RebuildDetectedLayer(); AnnotationCreated?.Invoke(_vm, move); return;
                 }
                 var click = args.GetPosition(border);
-                _pendingInlineCaretPoint = new Point(click.X + 2, click.Y + 2);
+                // The hit-test border starts two points above/left of the text bounds.
+                // Translate its local click point into the text editor's local coordinates.
+                _pendingInlineCaretPoint = new Point(Math.Max(0, click.X + 2), Math.Max(0, click.Y + 2));
                 tb.IsEdited = true;
                 var ann = new PageAnnotation
                 {
@@ -220,11 +228,12 @@ public partial class PdfPageCanvas : UserControl
                     PdfiumObjectIndex = tb.PdfiumObjectIndex,
                     IsNativePdfTextEdit = true,
                     OriginalBounds = new RectPt(tb.X, tb.Y, tb.Width, tb.Height),
-                    X = tb.X,
-                    Y = tb.Y,
-                    Width = Math.Max(80, tb.Width + 28),
-                    Height = Math.Max(tb.FontSize * 1.45, tb.Height + 6),
-                    Text = tb.Text,
+                    X = selectionBounds.X,
+                    Y = selectionBounds.Y,
+                    Width = Math.Max(60, selectionBounds.Width),
+                    Height = Math.Max(tb.FontSize * 1.45, selectionBounds.Height + 4),
+                    Text = tb.Text[tb.NativeTextPrefix.Length..],
+                    NativeTextPrefix = tb.NativeTextPrefix,
                     FontFamily = tb.FontName,
                     FontSize = tb.FontSize,
                     OriginalNativeFontSize = tb.FontSize,
@@ -238,8 +247,8 @@ public partial class PdfPageCanvas : UserControl
                 RebuildDetectedLayer();
                 AnnotationCreated?.Invoke(_vm, ann);
             };
-            Canvas.SetLeft(border, tb.X - 2);
-            Canvas.SetTop(border, tb.Y - 2);
+            Canvas.SetLeft(border, selectionBounds.X - 2);
+            Canvas.SetTop(border, selectionBounds.Y - 2);
             DetectedLayer.Children.Add(border);
         }
 
@@ -491,10 +500,13 @@ public partial class PdfPageCanvas : UserControl
             Text = ann.Text,
             AcceptsReturn = true,
             TextWrapping = TextWrapping.Wrap,
-            Background = new SolidColorBrush(Color.FromArgb(250, 255, 255, 255)),
-            BorderThickness = new Thickness(1.2),
-            BorderBrush = new SolidColorBrush(Color.FromRgb(59, 130, 246)),
-            Padding = new Thickness(2, 0, 2, 0),
+            Background = Brushes.Transparent,
+            // Keep the editable glyph origin aligned with the first visible PDF glyph.
+            // Any TextBox border/padding adds an artificial left inset and makes replacement
+            // text appear shifted even though the native PDF text matrix is unchanged.
+            BorderThickness = new Thickness(0),
+            BorderBrush = Brushes.Transparent,
+            Padding = new Thickness(0),
             MinHeight = Math.Max(20, ann.Height),
             MinWidth = Math.Max(60, ann.Width),
             VerticalContentAlignment = VerticalAlignment.Top
