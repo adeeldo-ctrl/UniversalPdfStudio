@@ -87,6 +87,7 @@ public sealed class DetectedTextBlock
     public int PageIndex { get; init; }
     public string Text { get; init; } = string.Empty;
     public string NativeTextPrefix { get; init; } = string.Empty;
+    public RectPt? NativeTextEditBounds { get; init; }
     public double X { get; init; }
     public double Y { get; init; }
     public double Width { get; init; }
