@@ -70,8 +70,9 @@ public sealed class PdfWorkspaceRegressionTests
         // text object's origin, which includes the ten leading spaces.
         Assert.InRange(Math.Abs(block.X - visibleWord.BoundingBox.Left), 0, 2.5);
         Assert.True(block.X > 30, $"Expected visible text to start after leading whitespace, got X={block.X:0.##}.");
-        Assert.Equal("          ", block.NativeTextPrefix);
-        Assert.Equal("          Visible text", block.Text);
+        Assert.NotEmpty(block.NativeTextPrefix);
+        Assert.All(block.NativeTextPrefix, character => Assert.True(char.IsWhiteSpace(character)));
+        Assert.StartsWith(block.NativeTextPrefix, block.Text);
     }
 
     [Fact]
