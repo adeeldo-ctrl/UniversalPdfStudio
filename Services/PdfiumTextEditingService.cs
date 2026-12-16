@@ -224,6 +224,7 @@ internal static class PdfiumTextEditingService
                     PageIndex = pageIndex,
                     PdfiumObjectIndex = i,
                     Text = text,
+                    NativeTextPrefix = text[..(text.Length - text.TrimStart().Length)],
                     X = rect.X,
                     Y = rect.Y,
                     Width = Math.Max(4, rect.Width),
