@@ -148,16 +148,20 @@ internal static class PdfiumTextEditingService
             if (string.IsNullOrWhiteSpace(text)) continue;
 
             int prefixLength = text.Length - text.TrimStart().Length;
-            string nativeTextPrefix = prefixLength > 0 ? text[..prefixLength] : string.Empty;
+            string candidateNativeTextPrefix = prefixLength > 0 ? text[..prefixLength] : string.Empty;
+            string nativeTextPrefix = string.Empty;
 
             float left = 0, bottom = 0, right = 0, top = 0;
             if (fpdf_edit.FPDFPageObjGetBounds(obj, ref left, ref bottom, ref right, ref top) == 0) continue;
             var rect = ToVisualRect(left, bottom, right, top, pageWidth, pageHeight, rotation);
-            if (prefixLength > 0 && TryGetFirstVisibleCharacterRect(obj, textPage, pageCharCount, pageWidth, pageHeight, rotation, out var firstVisibleRect))
+            bool hasVisibleGlyphBounds = prefixLength > 0 &&
+                TryGetFirstVisibleCharacterRect(obj, textPage, pageCharCount, pageWidth, pageHeight, rotation, out var firstVisibleRect);
+            if (hasVisibleGlyphBounds)
             {
-                // The object bounds include leading advance/whitespace. Anchor the editor
-                // at the first visible glyph while retaining the original object origin
-                // and whitespace separately for the native PDF save operation.
+                // Only remove the original prefix from the live editor when PDFium can
+                // identify the first visible glyph. Otherwise leave the text untouched
+                // in the editor so its visual origin cannot shift.
+                nativeTextPrefix = candidateNativeTextPrefix;
                 double objectRight = rect.X + rect.Width;
                 double visibleLeft = Math.Clamp(firstVisibleRect.X, rect.X, objectRight);
                 if (visibleLeft > rect.X + 0.01)
@@ -177,7 +181,7 @@ internal static class PdfiumTextEditingService
                 PdfiumObjectIndex = i,
                 Text = text,
                 NativeTextPrefix = nativeTextPrefix,
-                NativeTextEditBounds = prefixLength > 0 ? rect : null,
+                NativeTextEditBounds = hasVisibleGlyphBounds ? rect : null,
                 X = ToVisualRect(left, bottom, right, top, pageWidth, pageHeight, rotation).X,
                 Y = ToVisualRect(left, bottom, right, top, pageWidth, pageHeight, rotation).Y,
                 Width = Math.Max(4, ToVisualRect(left, bottom, right, top, pageWidth, pageHeight, rotation).Width),
