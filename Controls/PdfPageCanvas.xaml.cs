@@ -371,7 +371,7 @@ public partial class PdfPageCanvas : UserControl
                 {
                     var move = new PageAnnotation { PageIndex = _vm.PageIndex, Type = AnnotationType.EditedText,
                         SourceDetectedId = tb.Id, OriginalBounds = new RectPt(tb.X, tb.Y, tb.Width, tb.Height),
-                        X = tb.X, Y = tb.Y, Width = tb.Width, Height = tb.Height, Text = tb.Text,
+                        X = tb.X, Y = tb.Y, Width = tb.Width, Height = tb.Height, Text = tb.Text[tb.NativeTextPrefix.Length..],
                         FontFamily = tb.FontName, FontSize = tb.FontSize, IsBold = tb.IsBold, IsItalic = tb.IsItalic,
                         ColorHex = tb.ColorHex, BackgroundColorHex = "#FFFFFFFF" };
                     tb.IsEdited = true; RebuildDetectedLayer(); AnnotationCreated?.Invoke(_vm, move); return;
