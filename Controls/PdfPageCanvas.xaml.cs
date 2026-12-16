@@ -848,7 +848,7 @@ public partial class PdfPageCanvas : UserControl
                     Cursor = cursor,
                     Background = Brushes.Transparent,
                     BorderBrush = Brushes.Transparent,
-                    BorderThickness = new Thickness(0),
+                    BorderThickness = new Thickness(0.8),
                     ToolTip = "Resize object"
                 };
                 double pendingResizeX = 0;
@@ -1103,7 +1103,7 @@ public partial class PdfPageCanvas : UserControl
             // original glyphs underneath are not drawn twice. The move grip itself is
             // transparent and compact, independent of this text-entry surface.
             Background = new SolidColorBrush(Color.FromArgb(250, 255, 255, 255)),
-            BorderThickness = new Thickness(0.8),
+            BorderThickness = new Thickness(0),
             ToolTip = "Edit text here. The PDF box stays in place; use the small move grip to move it and the corner handle to resize.",
             BorderBrush = Brushes.Transparent,
             Padding = new Thickness(0),
