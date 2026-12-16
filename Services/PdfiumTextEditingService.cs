@@ -111,7 +111,10 @@ internal static class PdfiumTextEditingService
                             }
                             else
                             {
-                                SetUnicodeText(obj, edit.Text);
+                                // Restore the original invisible leading advances before the edited
+                                // visible text so replacing characters cannot shift the text left.
+                                string nativeText = edit.NativeTextPrefix + edit.Text;
+                                SetUnicodeText(obj, nativeText);
                                 double fontScale = GetTextObjectFontScale(obj);
                                 if (Math.Abs(edit.FontSize - edit.OriginalNativeFontSize) > 0.01 &&
                                     fpdf_edit.FPDFTextObjSetFontSize(obj, (float)(edit.FontSize / fontScale)) == 0)
@@ -140,7 +143,7 @@ internal static class PdfiumTextEditingService
                                     throw new InvalidOperationException("PDFium could not validate the edited text.");
                                 try
                                 {
-                                    if (ReadObjectText(obj, textPage) != edit.Text)
+                                    if (ReadObjectText(obj, textPage) != nativeText)
                                         throw new InvalidOperationException("The selected PDF font cannot represent the requested text exactly. The original PDF has not been saved with this edit.");
                                 }
                                 finally { fpdf_text.FPDFTextClosePage(textPage); }
