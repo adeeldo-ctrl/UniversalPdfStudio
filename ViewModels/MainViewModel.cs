@@ -914,10 +914,16 @@ public sealed class MainViewModel : ObservableObject
             }
         }
         catch (OperationCanceledException) { }
-        catch
+        catch (Exception ex)
         {
+            System.Diagnostics.Debug.WriteLine($"PDF page {pageIndex + 1} inspection failed: {ex}");
             if (ReferenceEquals(ActiveTab, tab))
-                StatusMessage = $"Page {pageIndex + 1} could not be inspected. Try selecting it again.";
+            {
+                string reason = ex.GetBaseException().Message;
+                StatusMessage = string.IsNullOrWhiteSpace(reason)
+                    ? $"Page {pageIndex + 1} inspection failed. Check the application log for details."
+                    : $"Page {pageIndex + 1} inspection failed: {reason}";
+            }
         }
         finally
         {
