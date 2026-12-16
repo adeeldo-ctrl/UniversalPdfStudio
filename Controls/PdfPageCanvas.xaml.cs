@@ -354,10 +354,10 @@ public partial class PdfPageCanvas : UserControl
             if (tb.IsEdited) continue;
             var border = new Border
             {
-                Width = tb.Width + 4,
-                Height = tb.Height + 4,
+                Width = tb.Width,
+                Height = tb.Height,
                 BorderBrush = Brushes.Transparent,
-                BorderThickness = new Thickness(1),
+                BorderThickness = new Thickness(0),
                 Background = Brushes.Transparent,
                 Cursor = ActiveTool == ToolMode.EditContent ? Cursors.IBeam : Cursors.SizeAll,
                 ToolTip = $"Click to edit: \"{tb.Text}\""
@@ -377,7 +377,8 @@ public partial class PdfPageCanvas : UserControl
                     tb.IsEdited = true; RebuildDetectedLayer(); AnnotationCreated?.Invoke(_vm, move); return;
                 }
                 var click = args.GetPosition(border);
-                _pendingInlineCaretPoint = new Point(click.X + 2, click.Y + 2);
+                // The hit target and editor now share the exact visible-glyph origin.
+                _pendingInlineCaretPoint = new Point(click.X, click.Y);
                 tb.IsEdited = true;
                 var ann = new PageAnnotation
                 {
@@ -391,7 +392,7 @@ public partial class PdfPageCanvas : UserControl
                     Y = tb.Y,
                     Width = Math.Max(8, tb.Width),
                     Height = Math.Max(8, tb.Height),
-                    Text = tb.Text,
+                    Text = tb.Text[tb.NativeTextPrefix.Length..],
                     FontFamily = tb.FontName,
                     FontSize = tb.FontSize,
                     OriginalNativeFontSize = tb.FontSize,
@@ -405,8 +406,8 @@ public partial class PdfPageCanvas : UserControl
                 RebuildDetectedLayer();
                 AnnotationCreated?.Invoke(_vm, ann);
             };
-            Canvas.SetLeft(border, tb.X - 2);
-            Canvas.SetTop(border, tb.Y - 2);
+            Canvas.SetLeft(border, tb.X);
+            Canvas.SetTop(border, tb.Y);
             DetectedLayer.Children.Add(border);
         }
 
@@ -847,7 +848,7 @@ public partial class PdfPageCanvas : UserControl
                     Cursor = cursor,
                     Background = Brushes.Transparent,
                     BorderBrush = Brushes.Transparent,
-                    BorderThickness = new Thickness(0.8),
+                    BorderThickness = new Thickness(0),
                     ToolTip = "Resize object"
                 };
                 double pendingResizeX = 0;
@@ -1105,7 +1106,7 @@ public partial class PdfPageCanvas : UserControl
             BorderThickness = new Thickness(0.8),
             ToolTip = "Edit text here. The PDF box stays in place; use the small move grip to move it and the corner handle to resize.",
             BorderBrush = Brushes.Transparent,
-            Padding = new Thickness(2, 0, 2, 0),
+            Padding = new Thickness(0),
             MinHeight = 8,
             MinWidth = 8,
             VerticalContentAlignment = VerticalAlignment.Top
