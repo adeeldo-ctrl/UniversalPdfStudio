@@ -175,6 +175,8 @@ public sealed class PageAnnotation : ObservableObject
     public string? SourceDetectedId { get; set; }
     public int PdfiumObjectIndex { get; set; } = -1;
     public bool IsNativePdfTextEdit { get; set; }
+    // Preserve invisible leading advances when replacing the visible text of a native PDF object.
+    public string NativeTextPrefix { get; set; } = string.Empty;
     public double OriginalNativeFontSize { get => _originalNativeFontSize; set => SetProperty(ref _originalNativeFontSize, value); }
     public string OriginalNativeColorHex { get => _originalNativeColorHex; set => SetProperty(ref _originalNativeColorHex, value); }
     public List<InkPoint> InkPoints { get => _inkPoints; set => SetProperty(ref _inkPoints, value ?? []); }
@@ -212,6 +214,7 @@ public sealed class PageAnnotation : ObservableObject
         SourceDetectedId = SourceDetectedId,
         PdfiumObjectIndex = PdfiumObjectIndex,
         IsNativePdfTextEdit = IsNativePdfTextEdit,
+        NativeTextPrefix = NativeTextPrefix,
         OriginalNativeFontSize = OriginalNativeFontSize,
         OriginalNativeColorHex = OriginalNativeColorHex,
         X = X,
