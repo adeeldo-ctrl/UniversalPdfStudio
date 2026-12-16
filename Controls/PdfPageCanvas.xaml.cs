@@ -189,13 +189,16 @@ public partial class PdfPageCanvas : UserControl
             var selectionBounds = ActiveTool == ToolMode.EditContent && tb.NativeTextEditBounds is { } editBounds
                 ? editBounds
                 : new RectPt(tb.X, tb.Y, tb.Width, tb.Height);
-            var border = new Border
+            // Acrobat-style text boundaries: thin dotted outlines with no filled
+            // selection surface. The transparent fill remains hit-testable.
+            var border = new Rectangle
             {
                 Width = selectionBounds.Width + 4,
                 Height = selectionBounds.Height + 4,
-                BorderBrush = new SolidColorBrush(Color.FromArgb(165, 56, 189, 248)),
-                BorderThickness = new Thickness(1),
-                Background = new SolidColorBrush(Color.FromArgb(24, 56, 189, 248)),
+                Stroke = new SolidColorBrush(Color.FromRgb(125, 125, 125)),
+                StrokeThickness = 0.7,
+                StrokeDashArray = new DoubleCollection { 1, 2 },
+                Fill = Brushes.Transparent,
                 Cursor = ActiveTool == ToolMode.EditContent ? Cursors.IBeam : Cursors.SizeAll,
                 ToolTip = $"Click to edit: \"{tb.Text}\""
             };
@@ -497,7 +500,7 @@ public partial class PdfPageCanvas : UserControl
             Text = ann.Text,
             AcceptsReturn = true,
             TextWrapping = TextWrapping.Wrap,
-            Background = new SolidColorBrush(Color.FromArgb(250, 255, 255, 255)),
+            Background = Brushes.Transparent,
             // Keep the editable glyph origin aligned with the first visible PDF glyph.
             // Any TextBox border/padding adds an artificial left inset and makes replacement
             // text appear shifted even though the native PDF text matrix is unchanged.
