@@ -387,6 +387,7 @@ public partial class PdfPageCanvas : UserControl
                     SourceDetectedId = tb.Id,
                     PdfiumObjectIndex = tb.PdfiumObjectIndex,
                     IsNativePdfTextEdit = true,
+                    NativeTextPrefix = tb.NativeTextPrefix,
                     OriginalBounds = new RectPt(tb.X, tb.Y, tb.Width, tb.Height),
                     X = tb.X,
                     Y = tb.Y,
@@ -1122,6 +1123,25 @@ public partial class PdfPageCanvas : UserControl
         // Keep the editor on the exact source bounds. Typing must never resize or
         // reposition the PDF object; only the explicit move/resize grips may do that.
         tb.Width = Math.Clamp(ann.Width, 8, Math.Max(8, (_vm?.WidthPt ?? 612) - ann.X));
+        if (ann.IsNativePdfTextEdit)
+        {
+            // A replacement may grow to the right, but its left edge is fixed at
+            // the original visible-glyph origin. Never expand into leading whitespace.
+            tb.TextWrapping = TextWrapping.NoWrap;
+            tb.TextChanged += (_, _) =>
+            {
+                if (!host.Children.Contains(tb)) return;
+                tb.Measure(new Size(double.PositiveInfinity, Math.Max(8, ann.Height)));
+                double pageRight = _vm?.WidthPt ?? 612;
+                double maxWidth = Math.Max(8, pageRight - ann.X);
+                double expandedWidth = Math.Clamp(tb.DesiredSize.Width + 2, initialWidth, maxWidth);
+                if (expandedWidth > tb.Width + 0.25)
+                {
+                    tb.Width = expandedWidth;
+                    ann.Width = expandedWidth;
+                }
+            };
+        }
         tb.Height = Math.Clamp(ann.Height, 8, Math.Max(8, (_vm?.HeightPt ?? 792) - ann.Y));
         tb.HorizontalAlignment = HorizontalAlignment.Left;
         tb.VerticalAlignment = VerticalAlignment.Top;
