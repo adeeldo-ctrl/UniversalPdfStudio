@@ -205,11 +205,28 @@ internal static class PdfiumTextEditingService
                 string text = ReadObjectText(obj, textPage);
                 if (string.IsNullOrWhiteSpace(text)) continue;
 
-                // Never fall back to the wider PDF text-object rectangle. If PDFium
-                // cannot map visible glyphs to this object, leave it unselectable
-                // rather than creating an edit target over unrelated blank space.
-                if (!TryGetVisibleGlyphBounds(textPage, obj, pageWidth, pageHeight, rotation, out var rect))
-                    continue;
+                // Prefer the visible glyph bounds so the edit target begins at the
+                // first printed character. Some valid PDFs (including text objects
+                // whose character map is not exposed by PDFium) do not provide an
+                // object-to-character mapping. Keep those objects editable by falling
+                // back to their own PDFium object bounds instead of silently returning
+                // zero text targets for the entire page.
+                bool hasVisibleGlyphBounds = TryGetVisibleGlyphBounds(
+                    textPage, obj, pageWidth, pageHeight, rotation, out var rect);
+                string nativeTextPrefix = hasVisibleGlyphBounds
+                    ? text[..(text.Length - text.TrimStart().Length)]
+                    : string.Empty;
+                if (!hasVisibleGlyphBounds)
+                {
+                    float left = 0, bottom = 0, right = 0, top = 0;
+                    if (fpdf_edit.FPDFPageObjGetBounds(obj, ref left, ref bottom, ref right, ref top) == 0)
+                        continue;
+                    rect = ToVisualRect(left, bottom, right, top, pageWidth, pageHeight, rotation);
+                    if (!double.IsFinite(rect.X) || !double.IsFinite(rect.Y) ||
+                        !double.IsFinite(rect.Width) || !double.IsFinite(rect.Height) ||
+                        rect.Width <= 0.01 || rect.Height <= 0.01)
+                        continue;
+                }
 
                 float size = 12;
                 fpdf_edit.FPDFTextObjGetFontSize(obj, ref size);
@@ -224,7 +241,7 @@ internal static class PdfiumTextEditingService
                     PageIndex = pageIndex,
                     PdfiumObjectIndex = i,
                     Text = text,
-                    NativeTextPrefix = text[..(text.Length - text.TrimStart().Length)],
+                    NativeTextPrefix = nativeTextPrefix,
                     X = rect.X,
                     Y = rect.Y,
                     Width = Math.Max(4, rect.Width),
