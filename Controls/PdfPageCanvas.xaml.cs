@@ -213,7 +213,9 @@ public partial class PdfPageCanvas : UserControl
                     tb.IsEdited = true; RebuildDetectedLayer(); AnnotationCreated?.Invoke(_vm, move); return;
                 }
                 var click = args.GetPosition(border);
-                _pendingInlineCaretPoint = new Point(click.X + 2, click.Y + 2);
+                // The hit-test border is positioned two points above/left of the actual
+                // text editor. Convert the click back into the editor's coordinate space.
+                _pendingInlineCaretPoint = new Point(Math.Max(0, click.X - 2), Math.Max(0, click.Y - 2));
                 tb.IsEdited = true;
                 var ann = new PageAnnotation
                 {
