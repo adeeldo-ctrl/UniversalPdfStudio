@@ -186,10 +186,13 @@ public partial class PdfPageCanvas : UserControl
         foreach (var tb in _vm.DetectedTextBlocks)
         {
             if (tb.IsEdited) continue;
+            var selectionBounds = ActiveTool == ToolMode.EditContent && tb.NativeTextEditBounds is { } editBounds
+                ? editBounds
+                : new RectPt(tb.X, tb.Y, tb.Width, tb.Height);
             var border = new Border
             {
-                Width = tb.Width + 4,
-                Height = tb.Height + 4,
+                Width = selectionBounds.Width + 4,
+                Height = selectionBounds.Height + 4,
                 BorderBrush = new SolidColorBrush(Color.FromArgb(165, 56, 189, 248)),
                 BorderThickness = new Thickness(1),
                 Background = new SolidColorBrush(Color.FromArgb(24, 56, 189, 248)),
@@ -220,10 +223,10 @@ public partial class PdfPageCanvas : UserControl
                     PdfiumObjectIndex = tb.PdfiumObjectIndex,
                     IsNativePdfTextEdit = true,
                     OriginalBounds = new RectPt(tb.X, tb.Y, tb.Width, tb.Height),
-                    X = tb.X,
-                    Y = tb.Y,
-                    Width = Math.Max(60, tb.Width),
-                    Height = Math.Max(tb.FontSize * 1.45, tb.Height + 4),
+                    X = selectionBounds.X,
+                    Y = selectionBounds.Y,
+                    Width = Math.Max(60, selectionBounds.Width),
+                    Height = Math.Max(tb.FontSize * 1.45, selectionBounds.Height + 4),
                     Text = tb.Text[tb.NativeTextPrefix.Length..],
                     NativeTextPrefix = tb.NativeTextPrefix,
                     FontFamily = tb.FontName,
@@ -239,8 +242,8 @@ public partial class PdfPageCanvas : UserControl
                 RebuildDetectedLayer();
                 AnnotationCreated?.Invoke(_vm, ann);
             };
-            Canvas.SetLeft(border, tb.X - 2);
-            Canvas.SetTop(border, tb.Y - 2);
+            Canvas.SetLeft(border, selectionBounds.X - 2);
+            Canvas.SetTop(border, selectionBounds.Y - 2);
             DetectedLayer.Children.Add(border);
         }
 
