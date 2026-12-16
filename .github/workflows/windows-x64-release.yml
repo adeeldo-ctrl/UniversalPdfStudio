@@ -2,6 +2,9 @@ name: Windows x64 Release Build
 run-name: Final PDF EDITOR x64 build #${{ github.run_number }}
 
 on:
+  push:
+    branches:
+      - fix/premium-native-text-leading-whitespace
   workflow_dispatch:
 
 permissions:
@@ -20,7 +23,7 @@ jobs:
       - name: Check out feature branch source
         uses: actions/checkout@v4
         with:
-          ref: feature/premium-hybrid-workspaces
+          ref: ${{ github.ref }}
 
       - name: Set up .NET 10
         uses: actions/setup-dotnet@v4
