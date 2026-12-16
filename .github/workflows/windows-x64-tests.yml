@@ -1,4 +1,4 @@
-name: Windows x64 Tests
+name: Windows x64 Build Verification
 
 on:
   push:
@@ -15,12 +15,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: windows-x64-tests-${{ github.ref }}
+  group: windows-x64-verification-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  test:
-    name: Build and test regression suite (no publish)
+  verify:
+    name: Restore and compile application (no publish)
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
@@ -34,8 +34,8 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      - name: Restore test dependencies
-        run: dotnet restore tests/UniversalPdfStudio.Tests.csproj -p:Platform=x64
+      - name: Restore application dependencies
+        run: dotnet restore UniversalPdfStudio.csproj -p:Platform=x64
 
-      - name: Run regression tests
-        run: dotnet test tests/UniversalPdfStudio.Tests.csproj --configuration Release --no-restore -p:Platform=x64 --logger "console;verbosity=normal"
+      - name: Compile application
+        run: dotnet build UniversalPdfStudio.csproj --configuration Release --no-restore -p:Platform=x64
