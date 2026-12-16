@@ -4,7 +4,7 @@ run-name: PDF EDITOR verification #${{ github.run_number }}
 on:
   push:
     branches:
-      - feature/premium-hybrid-workspaces
+      - fix/premium-native-text-leading-whitespace
   workflow_dispatch:
 
 permissions:
