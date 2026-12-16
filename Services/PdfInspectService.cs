@@ -10,41 +10,50 @@ public static class PdfInspectService
 {
     public static (List<DetectedTextBlock> TextBlocks, List<DetectedPdfImage> Images) InspectPage(byte[] pdfBytes, int pageIndex)
     {
-        var textBlocks = new List<DetectedTextBlock>();
+        // Text editing is backed by PDFium's native page objects. Run it first and
+        // independently: a PdfPig parsing/image-extraction limitation must not make
+        // an otherwise editable PDF page appear completely uninspectable.
+        var textBlocks = PdfiumTextEditingService.InspectPage(pdfBytes, pageIndex);
         var images = new List<DetectedPdfImage>();
 
-        using var doc = PdfDocument.Open(pdfBytes);
-        if (pageIndex < 0 || pageIndex >= doc.NumberOfPages)
-            return (textBlocks, images);
-
-        var page = doc.GetPage(pageIndex + 1);
-        double rawW = page.Width;
-        double rawH = page.Height;
-        int rot = ((page.Rotation.Value % 360) + 360) % 360;
-        // PDFium exposes page text objects as editable objects. Keeping one editor
-        // per object preserves the exact object identity used by the save path.
-        textBlocks.AddRange(PdfiumTextEditingService.InspectPage(pdfBytes, pageIndex));
-
-        foreach (var img in page.GetImages())
+        try
         {
-            var rect = ToVisualTopLeftRect(img.Bounds, rawW, rawH, rot);
-            if (rect.Width < 4 || rect.Height < 4) continue;
+            using var doc = PdfDocument.Open(pdfBytes);
+            if (pageIndex < 0 || pageIndex >= doc.NumberOfPages)
+                return (textBlocks, images);
 
-            byte[]? pngBytes = null;
-            if (img.TryGetPng(out var png))
-                pngBytes = png;
-            else if (img.RawMemory.Length > 0)
-                pngBytes = img.RawMemory.ToArray();
+            var page = doc.GetPage(pageIndex + 1);
+            double rawW = page.Width;
+            double rawH = page.Height;
+            int rot = ((page.Rotation.Value % 360) + 360) % 360;
 
-            images.Add(new DetectedPdfImage
+            foreach (var img in page.GetImages())
             {
-                PageIndex = pageIndex,
-                X = rect.X,
-                Y = rect.Y,
-                Width = rect.Width,
-                Height = rect.Height,
-                PngBytes = pngBytes
-            });
+                var rect = ToVisualTopLeftRect(img.Bounds, rawW, rawH, rot);
+                if (rect.Width < 4 || rect.Height < 4) continue;
+
+                byte[]? pngBytes = null;
+                if (img.TryGetPng(out var png))
+                    pngBytes = png;
+                else if (img.RawMemory.Length > 0)
+                    pngBytes = img.RawMemory.ToArray();
+
+                images.Add(new DetectedPdfImage
+                {
+                    PageIndex = pageIndex,
+                    X = rect.X,
+                    Y = rect.Y,
+                    Width = rect.Width,
+                    Height = rect.Height,
+                    PngBytes = pngBytes
+                });
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Image discovery is supplementary. Keep the native text targets
+            // available even when PdfPig cannot parse a particular PDF feature.
+            System.Diagnostics.Debug.WriteLine($"PDF image inspection skipped on page {pageIndex + 1}: {ex}");
         }
 
         return (textBlocks, images);
